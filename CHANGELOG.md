@@ -4,6 +4,12 @@ All notable changes to Veqsio (community edition). The format follows [Keep a Ch
 version numbers follow [Semantic Versioning](https://semver.org/). Every `## [x.y.z]` section is published as the notes of the GitHub
 release `vx.y.z` (see `scripts/release.sh`). The enterprise edition (`veqsio-ee`) uses the same version numbers.
 
+## [1.4.0] - 2026-12-07
+
+### Changed
+- Licensed seats: service-desk customers who only use the customer portal are no longer counted as users.
+- About page: clearer wording about the open-source core and the paid modules, in every interface language.
+
 ## [1.3.1] - 2026-11-24
 
 [security]

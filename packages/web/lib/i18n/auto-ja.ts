@@ -2697,7 +2697,6 @@ export const autoJa: Record<string, string> = {
   "Values are in": "値の単位:",
   "Velocity window": "ベロシティの対象期間",
   "Veqsio Cloud plan and usage": "Veqsio Cloud のプランと使用状況",
-  "Veqsio is free software licensed under the GNU Affero General Public License, version 3 only (AGPL-3.0-only). Parts of the repository under the": "Veqsio は、GNU Affero General Public License バージョン3のみ (AGPL-3.0-only) の下でライセンスされるフリーソフトウェアです。リポジトリのうち、次の配下の部分:",
   "Verify the server certificate": "サーバー証明書を検証する",
   "Version": "バージョン",
   "Version and updates": "バージョンと更新",
@@ -2848,7 +2847,6 @@ export const autoJa: Record<string, string> = {
   "days (": "日 (",
   "days · busiest day": "日 · 最も多い日",
   "details, components, versions and access.": "詳細、コンポーネント、バージョン、アクセス。",
-  "directory are licensed under the Veqsio Enterprise License and need a licence key to use. The names and logos of Veqsio are trademarks of the project and are not covered by the AGPL.": "ディレクトリは Veqsio Enterprise License の下でライセンスされており、使用にはライセンスキーが必要です。Veqsio の名称とロゴはプロジェクトの商標であり、AGPL の対象外です。",
   "does not equal": "と等しくない",
   "done (": "完了 (",
   "done ·": "完了 ·",
@@ -4913,4 +4911,5 @@ export const autoJa: Record<string, string> = {
   "Fixed": "修正済み",
   "Incomplete": "未完了",
   "Won't Fix": "対応しない",
+  "Veqsio is free software licensed under the GNU Affero General Public License, version 3 only (AGPL-3.0-only). The paid modules (ITSM, Assets, Plans, Timesheets) are not part of the open-source code: they are licensed under the Veqsio Enterprise License and need a licence key to use. The names and logos of Veqsio are trademarks of the project and are not covered by the AGPL.": "Veqsio は GNU Affero General Public License バージョン 3 のみ（AGPL-3.0-only）でライセンスされたフリーソフトウェアです。有料モジュール（ITSM、Assets、Plans、Timesheets）はオープンソースコードには含まれず、Veqsio Enterprise License でライセンスされ、使用にはライセンスキーが必要です。Veqsio の名称とロゴはプロジェクトの商標であり、AGPL の対象外です。",
 }

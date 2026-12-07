@@ -223,4 +223,19 @@ describe('Portal hardening: limits, attachments, IDOR', () => {
     expect((await call(admin, 'GET', `/rest/api/2/pages/${pageId}`)).status).toBe(200);
   });
 
+  test('portal-only customers take no seat; a customer who is also staff does', async () => {
+    const { countActiveUsers } = await import('../../src/license/seats');
+    const db = createTestDb(testSql);
+    const humans = (await db.select().from(schema.users)).filter((u) => u.active !== false && !u.username.startsWith('agent:')).length;
+    // carol, dave and erin are customers of the desk and nothing else
+    expect(await countActiveUsers()).toBe(humans - 3);
+    // the admin enrols as a customer too, but stays internal: still a seat
+    await call(admin, 'GET', '/rest/servicedeskapi/portal/hardening');
+    expect(await countActiveUsers()).toBe(humans - 3);
+    // a deactivated customer is not subtracted twice
+    await db.update(schema.users).set({ active: false }).where(eq(schema.users.username, 'erin'));
+    expect(await countActiveUsers()).toBe(humans - 1 - 2);
+    await db.update(schema.users).set({ active: true }).where(eq(schema.users.username, 'erin'));
+  });
+
 });

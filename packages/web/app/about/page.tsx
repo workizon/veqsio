@@ -43,7 +43,7 @@ export default function AboutPage() {
         <section className="veqsio-card p-5 space-y-3 text-sm" aria-labelledby="about-licences">
           <h2 id="about-licences" className="text-heading-3">{tr('Licences and source code')}</h2>
           <p>
-            {tr('Veqsio is free software licensed under the GNU Affero General Public License, version 3 only (AGPL-3.0-only). Parts of the repository under the')} <code>ee/</code> {tr('directory are licensed under the Veqsio Enterprise License and need a licence key to use. The names and logos of Veqsio are trademarks of the project and are not covered by the AGPL.')} </p>
+            {tr('Veqsio is free software licensed under the GNU Affero General Public License, version 3 only (AGPL-3.0-only). The paid modules (ITSM, Assets, Plans, Timesheets) are not part of the open-source code: they are licensed under the Veqsio Enterprise License and need a licence key to use. The names and logos of Veqsio are trademarks of the project and are not covered by the AGPL.')}</p>
           <p>
             {tr('Third-party components are used under their own open-source licences; the package manifests in the repository list them.')} </p>
           <ul className="list-disc pl-5 space-y-1">

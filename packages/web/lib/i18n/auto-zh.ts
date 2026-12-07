@@ -2697,7 +2697,6 @@ export const autoZh: Record<string, string> = {
   "Values are in": "值的单位为",
   "Velocity window": "速度窗口",
   "Veqsio Cloud plan and usage": "Veqsio Cloud 套餐和用量",
-  "Veqsio is free software licensed under the GNU Affero General Public License, version 3 only (AGPL-3.0-only). Parts of the repository under the": "Veqsio 是依据 GNU Affero 通用公共许可证第 3 版（仅限 AGPL-3.0-only）授权的自由软件。仓库中位于以下位置的部分：",
   "Verify the server certificate": "验证服务器证书",
   "Version": "版本",
   "Version and updates": "版本和更新",
@@ -2849,7 +2848,6 @@ export const autoZh: Record<string, string> = {
   "days (": "天（",
   "days · busiest day": "天 · 最繁忙的一天",
   "details, components, versions and access.": "详情、组件、版本和访问权限。",
-  "directory are licensed under the Veqsio Enterprise License and need a licence key to use. The names and logos of Veqsio are trademarks of the project and are not covered by the AGPL.": "目录依据 Veqsio 企业许可证授权，使用时需要许可证密钥。Veqsio 的名称和徽标是本项目的商标，不在 AGPL 涵盖范围内。",
   "does not equal": "不等于",
   "done (": "已完成（",
   "done ·": "已完成 ·",
@@ -4921,4 +4919,5 @@ export const autoZh: Record<string, string> = {
   "Fixed": "已修复",
   "Incomplete": "未完成",
   "Won't Fix": "不予修复",
+  "Veqsio is free software licensed under the GNU Affero General Public License, version 3 only (AGPL-3.0-only). The paid modules (ITSM, Assets, Plans, Timesheets) are not part of the open-source code: they are licensed under the Veqsio Enterprise License and need a licence key to use. The names and logos of Veqsio are trademarks of the project and are not covered by the AGPL.": "Veqsio 是依据 GNU Affero 通用公共许可证第 3 版（仅限，AGPL-3.0-only）授权的自由软件。付费模块（ITSM、Assets、Plans、Timesheets）不属于开源代码：它们依据 Veqsio Enterprise License 授权，需要许可证密钥才能使用。Veqsio 的名称和徽标是本项目的商标，不受 AGPL 约束。",
 }

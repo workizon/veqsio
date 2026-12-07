@@ -1,11 +1,13 @@
-import { sql } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import * as schema from '@veqsio/db'
 import { db } from '../db'
 import { getLicenseInfo } from './index'
 import { planLimits } from '../cloud/limits'
+import { isInternalUser } from '../middleware/permissions'
 
 /**
- * Seat limit. A seat is an active human user (`active` is not false). AI agents (username prefix `agent:`) are service accounts and do not use a seat. The limit comes from the licence and only applies
+ * Seat limit. A seat is an active human user (`active` is not false). AI agents (username prefix `agent:`) are service accounts and do not use a seat,
+ * and neither do portal-only customers of a service desk (see `isInternalUser`): the pricing promises that requesters are free. The limit comes from the licence and only applies
  * while the licence is valid or in its grace period; with no licence, or after it expired for good, the instance
  * runs as the community edition without a seat limit. Existing users are never deactivated by the limit: it only
  * refuses NEW active users (create, reactivate, auto-provision).
@@ -26,9 +28,24 @@ export class SeatLimitError extends Error {
   }
 }
 
+const activeHuman = sql`${schema.users.active} is not false and ${schema.users.username} not like 'agent:%'`
+
+/** Active users that are service desk customers and nothing else: they take no seat. */
+export async function countPortalOnlyUsers(): Promise<number> {
+  const customers = await db.selectDistinct({ user: schema.users }).from(schema.users)
+    .innerJoin(schema.serviceDeskCustomers, eq(schema.serviceDeskCustomers.userId, schema.users.id))
+    .where(activeHuman)
+  if (customers.length === 0) return 0
+  const projectIds = (await db.select({ id: schema.projects.id }).from(schema.projects)).map((p) => p.id)
+  let n = 0
+  for (const { user } of customers) if (!(await isInternalUser(user, { knownCustomer: true, projectIds }))) n++
+  return n
+}
+
+/** Seats in use: active humans minus portal-only customers. */
 export async function countActiveUsers(): Promise<number> {
-  const [row] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.users).where(sql`${schema.users.active} is not false and ${schema.users.username} not like 'agent:%'`)
-  return row?.n ?? 0
+  const [row] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.users).where(activeHuman)
+  return Math.max(0, (row?.n ?? 0) - (await countPortalOnlyUsers()))
 }
 
 /** The enforced seat limit, or null when none applies. */

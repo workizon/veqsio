@@ -2687,7 +2687,6 @@ export const autoRu: Record<string, string> = {
   "Values are in": "Значения в",
   "Velocity window": "Окно скорости",
   "Veqsio Cloud plan and usage": "План и использование Veqsio Cloud",
-  "Veqsio is free software licensed under the GNU Affero General Public License, version 3 only (AGPL-3.0-only). Parts of the repository under the": "Veqsio — свободное ПО под лицензией GNU Affero General Public License, только версия 3 (AGPL-3.0-only). Части репозитория в разделе",
   "Verify the server certificate": "Проверять сертификат сервера",
   "Version": "Версия",
   "Version and updates": "Версия и обновления",
@@ -2841,7 +2840,6 @@ export const autoRu: Record<string, string> = {
   "days (": "дн. (",
   "days · busiest day": "дней · самый загруженный день",
   "details, components, versions and access.": "сведения, компоненты, версии и доступ.",
-  "directory are licensed under the Veqsio Enterprise License and need a licence key to use. The names and logos of Veqsio are trademarks of the project and are not covered by the AGPL.": "каталоге, лицензируются по лицензии Veqsio Enterprise и требуют лицензионного ключа. Названия и логотипы Veqsio — товарные знаки проекта и не покрываются AGPL.",
   "does not equal": "не равно",
   "done (": "выполнено (",
   "done ·": "выполнено ·",
@@ -4925,4 +4923,5 @@ export const autoRu: Record<string, string> = {
   "Fixed": "Исправлено",
   "Incomplete": "Не завершено",
   "Won't Fix": "Не будет исправлено",
+  "Veqsio is free software licensed under the GNU Affero General Public License, version 3 only (AGPL-3.0-only). The paid modules (ITSM, Assets, Plans, Timesheets) are not part of the open-source code: they are licensed under the Veqsio Enterprise License and need a licence key to use. The names and logos of Veqsio are trademarks of the project and are not covered by the AGPL.": "Veqsio — свободное программное обеспечение под лицензией GNU Affero General Public License версии 3 (AGPL-3.0-only). Платные модули (ITSM, Assets, Plans, Timesheets) не входят в открытый код: они распространяются по лицензии Veqsio Enterprise License и требуют лицензионного ключа. Названия и логотипы Veqsio являются товарными знаками проекта и не подпадают под AGPL.",
 }

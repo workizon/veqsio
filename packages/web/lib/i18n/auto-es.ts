@@ -2681,7 +2681,6 @@ export const autoEs: Record<string, string> = {
   "Values are in": "Los valores están en",
   "Velocity window": "Ventana de velocidad",
   "Veqsio Cloud plan and usage": "Plan y uso de Veqsio Cloud",
-  "Veqsio is free software licensed under the GNU Affero General Public License, version 3 only (AGPL-3.0-only). Parts of the repository under the": "Veqsio es software libre con licencia GNU Affero General Public License, solo versión 3 (AGPL-3.0-only). Las partes del repositorio bajo el",
   "Verify the server certificate": "Verificar el certificado del servidor",
   "Version": "Versión",
   "Version and updates": "Versión y actualizaciones",
@@ -2835,7 +2834,6 @@ export const autoEs: Record<string, string> = {
   "days (": "días (",
   "days · busiest day": "días · día de más actividad",
   "details, components, versions and access.": "detalles, componentes, versiones y acceso.",
-  "directory are licensed under the Veqsio Enterprise License and need a licence key to use. The names and logos of Veqsio are trademarks of the project and are not covered by the AGPL.": "directorio tienen licencia Veqsio Enterprise y necesitan una clave de licencia para usarse. Los nombres y logotipos de Veqsio son marcas del proyecto y no están cubiertos por la AGPL.",
   "does not equal": "no es igual a",
   "done (": "hechas (",
   "done ·": "hechas ·",
@@ -4922,4 +4920,5 @@ export const autoEs: Record<string, string> = {
   "Fixed": "Corregida",
   "Incomplete": "Incompleta",
   "Won't Fix": "No se corregirá",
+  "Veqsio is free software licensed under the GNU Affero General Public License, version 3 only (AGPL-3.0-only). The paid modules (ITSM, Assets, Plans, Timesheets) are not part of the open-source code: they are licensed under the Veqsio Enterprise License and need a licence key to use. The names and logos of Veqsio are trademarks of the project and are not covered by the AGPL.": "Veqsio es software libre con licencia GNU Affero General Public License, solo versión 3 (AGPL-3.0-only). Los módulos de pago (ITSM, Assets, Plans, Timesheets) no forman parte del código abierto: se distribuyen bajo la Veqsio Enterprise License y requieren una clave de licencia. Los nombres y logotipos de Veqsio son marcas del proyecto y no están cubiertos por la AGPL.",
 }

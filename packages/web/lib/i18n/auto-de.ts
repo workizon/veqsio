@@ -2675,7 +2675,6 @@ export const autoDe: Record<string, string> = {
   "Values are in": "Werte in",
   "Velocity window": "Velocity-Fenster",
   "Veqsio Cloud plan and usage": "Veqsio-Cloud-Plan und -Nutzung",
-  "Veqsio is free software licensed under the GNU Affero General Public License, version 3 only (AGPL-3.0-only). Parts of the repository under the": "Veqsio ist freie Software unter der GNU Affero General Public License, nur Version 3 (AGPL-3.0-only). Teile des Repositorys unter dem",
   "Verify the server certificate": "Serverzertifikat prüfen",
   "Version": "Version",
   "Version and updates": "Version und Updates",
@@ -2828,7 +2827,6 @@ export const autoDe: Record<string, string> = {
   "days (": "Tage (",
   "days · busiest day": "Tage · aktivster Tag",
   "details, components, versions and access.": "Details, Komponenten, Versionen und Zugriff.",
-  "directory are licensed under the Veqsio Enterprise License and need a licence key to use. The names and logos of Veqsio are trademarks of the project and are not covered by the AGPL.": "Verzeichnis sind unter der Veqsio Enterprise License lizenziert und benötigen zur Nutzung einen Lizenzschlüssel. Die Namen und Logos von Veqsio sind Marken des Projekts und nicht von der AGPL abgedeckt.",
   "does not equal": "ist ungleich",
   "done (": "erledigt (",
   "done ·": "erledigt ·",
@@ -4923,4 +4921,5 @@ export const autoDe: Record<string, string> = {
   "Fixed": "Behoben",
   "Incomplete": "Unvollständig",
   "Won't Fix": "Wird nicht behoben",
+  "Veqsio is free software licensed under the GNU Affero General Public License, version 3 only (AGPL-3.0-only). The paid modules (ITSM, Assets, Plans, Timesheets) are not part of the open-source code: they are licensed under the Veqsio Enterprise License and need a licence key to use. The names and logos of Veqsio are trademarks of the project and are not covered by the AGPL.": "Veqsio ist freie Software unter der GNU Affero General Public License, nur Version 3 (AGPL-3.0-only). Die kostenpflichtigen Module (ITSM, Assets, Plans, Timesheets) gehören nicht zum Open-Source-Code: Sie stehen unter der Veqsio Enterprise License und benötigen einen Lizenzschlüssel. Die Namen und Logos von Veqsio sind Marken des Projekts und fallen nicht unter die AGPL.",
 }

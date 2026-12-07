@@ -2670,7 +2670,6 @@ export const autoPt: Record<string, string> = {
   "Values are in": "Os valores estão em",
   "Velocity window": "Janela de velocidade",
   "Veqsio Cloud plan and usage": "Plano e uso do Veqsio Cloud",
-  "Veqsio is free software licensed under the GNU Affero General Public License, version 3 only (AGPL-3.0-only). Parts of the repository under the": "O Veqsio é software livre licenciado sob a GNU Affero General Public License, somente versão 3 (AGPL-3.0-only). Partes do repositório no diretório",
   "Verify the server certificate": "Verificar o certificado do servidor",
   "Version": "Versão",
   "Version and updates": "Versão e atualizações",
@@ -2822,7 +2821,6 @@ export const autoPt: Record<string, string> = {
   "days (": "dias (",
   "days · busiest day": "dias · dia mais movimentado",
   "details, components, versions and access.": "detalhes, componentes, versões e acesso.",
-  "directory are licensed under the Veqsio Enterprise License and need a licence key to use. The names and logos of Veqsio are trademarks of the project and are not covered by the AGPL.": "são licenciadas sob a Veqsio Enterprise License e exigem uma chave de licença para uso. Os nomes e logotipos do Veqsio são marcas registradas do projeto e não são cobertos pela AGPL.",
   "does not equal": "não é igual a",
   "done (": "concluídos (",
   "done ·": "concluídos ·",
@@ -4918,4 +4916,5 @@ export const autoPt: Record<string, string> = {
   "Fixed": "Corrigido",
   "Incomplete": "Incompleto",
   "Won't Fix": "Não será corrigido",
+  "Veqsio is free software licensed under the GNU Affero General Public License, version 3 only (AGPL-3.0-only). The paid modules (ITSM, Assets, Plans, Timesheets) are not part of the open-source code: they are licensed under the Veqsio Enterprise License and need a licence key to use. The names and logos of Veqsio are trademarks of the project and are not covered by the AGPL.": "O Veqsio é software livre licenciado sob a GNU Affero General Public License, somente versão 3 (AGPL-3.0-only). Os módulos pagos (ITSM, Assets, Plans, Timesheets) não fazem parte do código aberto: são licenciados sob a Veqsio Enterprise License e exigem uma chave de licença. Os nomes e logotipos do Veqsio são marcas do projeto e não são cobertos pela AGPL.",
 }
