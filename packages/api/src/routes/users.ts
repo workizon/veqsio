@@ -1,3 +1,4 @@
+import { EMAIL_LOCALES } from '../email-templates/i18n';
 import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
@@ -10,6 +11,9 @@ import type { AppContext } from '../auth/middleware';
 
 import { db } from '../db';
 import { isInternalUser as canReadUserDirectory } from '../middleware/permissions';
+import { uploadFile, deleteFile } from '../storage/service';
+import { sniff } from '../migration/rest/avatars';
+import * as cache from '../services/cache';
 
 const app = new Hono<AppContext>();
 app.use('/rest/api/2/user*', sessionMiddleware);
@@ -110,9 +114,10 @@ app.get('/rest/api/2/myself', requireAuth, async (c) => {
     key: u.username,
     name: u.displayName,
     emailAddress: u.email,
-    avatarUrls: {},
+    avatarUrls: u.avatarUrl ? { '48x48': u.avatarUrl } : {},
     active: u.active,
     timeZone: u.timezone,
+    locale: u.locale ?? null,
     id: u.id,
   });
 });
@@ -121,6 +126,8 @@ app.get('/rest/api/2/myself', requireAuth, async (c) => {
 const updateMyselfSchema = z.object({
   displayName: z.string().trim().min(1).max(255).optional(),
   timeZone: z.string().trim().min(1).max(100).optional(),
+  /** Interface language (the language of e-mails); null = follow the instance default. */
+  locale: z.enum(EMAIL_LOCALES).nullable().optional(),
 });
 
 app.put('/rest/api/2/myself', requireAuth, zValidator('json', updateMyselfSchema, (r, c) => {
@@ -134,6 +141,7 @@ app.put('/rest/api/2/myself', requireAuth, zValidator('json', updateMyselfSchema
     try { new Intl.DateTimeFormat('en', { timeZone: body.timeZone }); } catch { return c.json({ errorMessages: ['Unknown time zone'] }, 400); }
     updates.timezone = body.timeZone;
   }
+  if (body.locale !== undefined) updates.locale = body.locale;
   if (Object.keys(updates).length === 0) return c.json({ errorMessages: ['Nothing to update'] }, 400);
   updates.updatedAt = new Date();
   await db.update(schema.users).set(updates).where(eq(schema.users.id, me.id));
@@ -143,11 +151,53 @@ app.put('/rest/api/2/myself', requireAuth, zValidator('json', updateMyselfSchema
     key: u.username,
     name: u.displayName,
     emailAddress: u.email,
-    avatarUrls: {},
+    avatarUrls: u.avatarUrl ? { '48x48': u.avatarUrl } : {},
     active: u.active,
     timeZone: u.timezone,
+    locale: u.locale ?? null,
     id: u.id,
   });
+});
+
+// Own profile picture. Only the caller's own record; the bytes decide the type (no SVG, which can carry script), 2 MB at most.
+const AVATAR_MAX = 2 * 1024 * 1024;
+const AVATAR_PREFIX = /^attachments\/users\/avatars\//;
+
+/** The storage key behind one of our own avatar links, or null for a link to somewhere else (an address an administrator typed in, a Jira import). */
+function ownAvatarKey(url: string | null | undefined): string | null {
+  if (!url) return null;
+  const i = url.indexOf('attachments/users/avatars/');
+  const key = i >= 0 ? url.slice(i).split(/[?#]/)[0] : null;
+  return key && AVATAR_PREFIX.test(key) && !key.includes('..') ? key : null;
+}
+
+app.post('/rest/api/2/myself/avatar', requireAuth, async (c) => {
+  const me = c.get('user')!;
+  const form = await c.req.formData().catch(() => null);
+  const file = form?.get('file');
+  if (!(file instanceof File)) return c.json({ errorMessages: ['No file provided'] }, 400);
+  if (file.size > AVATAR_MAX) return c.json({ errorMessages: ['The picture is too large (2 MB at most)'] }, 400);
+  const mime = sniff(Buffer.from(await file.slice(0, 16).arrayBuffer()));
+  if (!mime) return c.json({ errorMessages: ['Use a PNG, JPEG, GIF or WebP picture'] }, 400);
+  const ext = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp' }[mime]!;
+  const [before] = await db.select({ avatarUrl: schema.users.avatarUrl }).from(schema.users).where(eq(schema.users.id, me.id)).limit(1);
+  const up = await uploadFile('users', 'avatars', Buffer.from(await file.arrayBuffer()), `avatar-${me.id}.${ext}`, mime);
+  await db.update(schema.users).set({ avatarUrl: up.publicUrl, updatedAt: new Date() }).where(eq(schema.users.id, me.id));
+  const old = ownAvatarKey(before?.avatarUrl);
+  if (old) await deleteFile(old).catch(() => {});
+  // Cached issue and search responses carry the picture; bumping `security` versions all of them at once.
+  await cache.bumpGeneration('security').catch(() => {});
+  return c.json({ avatarUrls: { '48x48': up.publicUrl } }, 201);
+});
+
+app.delete('/rest/api/2/myself/avatar', requireAuth, async (c) => {
+  const me = c.get('user')!;
+  const [before] = await db.select({ avatarUrl: schema.users.avatarUrl }).from(schema.users).where(eq(schema.users.id, me.id)).limit(1);
+  await db.update(schema.users).set({ avatarUrl: null, updatedAt: new Date() }).where(eq(schema.users.id, me.id));
+  const old = ownAvatarKey(before?.avatarUrl);
+  if (old) await deleteFile(old).catch(() => {});
+  await cache.bumpGeneration('security').catch(() => {});
+  return c.json({ avatarUrls: {} });
 });
 
 export default app;

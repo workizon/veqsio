@@ -40,6 +40,9 @@ const PEOPLE = [
   ['priya', 'Priya Nair'], ['tom', 'Tom Becker'],
 ] as const
 
+/** Small illustrated pictures shipped with the web app (packages/web/public/demo-avatars), so the demo does not look like a list of initials. Demo data only. */
+const demoAvatar = (username: string) => `/demo-avatars/${username}.jpg`
+
 type Kind = 'Bug' | 'Task' | 'Story'
 interface Template { summary: string; type: Kind; labels?: string[] }
 
@@ -156,9 +159,10 @@ async function main() {
   // ---- users -------------------------------------------------------------------------------
   const hash = await bcrypt.hash(process.env.DEMO_PASSWORD || 'demo12345', 10)
   const people = await db.insert(schema.users)
-    .values(PEOPLE.map(([username, displayName]) => ({ username, email: `${username}@example.com`, displayName, passwordHash: hash })))
+    .values(PEOPLE.map(([username, displayName]) => ({ username, email: `${username}@example.com`, displayName, avatarUrl: demoAvatar(username), passwordHash: hash })))
     .returning()
   const [admin] = await db.select().from(schema.users).where(eq(schema.users.username, 'admin')).limit(1)
+  if (admin && !admin.avatarUrl) await db.update(schema.users).set({ avatarUrl: demoAvatar('admin') }).where(eq(schema.users.id, admin.id))
   const team = [admin, ...people].filter(Boolean)
   const [usersGroup, devGroup] = await Promise.all([
     db.select().from(schema.groups).where(eq(schema.groups.name, 'veqsio-users')).limit(1),

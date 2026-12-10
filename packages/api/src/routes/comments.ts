@@ -41,10 +41,10 @@ app.get('/rest/api/2/issue/:idOrKey/comment', requireAuth, requirePermission('BR
     .where(where);
 
   const authorIds = [...new Set(comments.map((cm) => cm.authorId).filter((x): x is number => !!x))];
-  const authors = authorIds.length ? await db.select({ id: schema.users.id, displayName: schema.users.displayName, username: schema.users.username }).from(schema.users).where(inArray(schema.users.id, authorIds)) : [];
+  const authors = authorIds.length ? await db.select({ id: schema.users.id, displayName: schema.users.displayName, username: schema.users.username, avatarUrl: schema.users.avatarUrl }).from(schema.users).where(inArray(schema.users.id, authorIds)) : [];
   const authorOf = (id: number | null) => {
     const a = authors.find((x) => x.id === id);
-    return a ? { id: a.id, displayName: a.displayName, isAgent: a.username.startsWith('agent:') } : { id };
+    return a ? { id: a.id, displayName: a.displayName, avatarUrl: a.avatarUrl, isAgent: a.username.startsWith('agent:') } : { id };
   };
   const me = c.get('user')?.id;
   const reactionRows = comments.length
@@ -150,7 +150,7 @@ app.post('/rest/api/2/issue/:idOrKey/comment', requireAuth, requirePermission('A
   return c.json({
     id: String(comment.id),
     self: `/rest/api/2/issue/${idOrKey}/comment/${comment.id}`,
-    author: { id: user.id, displayName: user.displayName, isAgent: user.username.startsWith('agent:') },
+    author: { id: user.id, displayName: user.displayName, avatarUrl: user.avatarUrl ?? null, isAgent: user.username.startsWith('agent:') },
     body: comment.body,
     internal: !!comment.isInternal,
     parentId: comment.parentCommentId != null ? String(comment.parentCommentId) : null,

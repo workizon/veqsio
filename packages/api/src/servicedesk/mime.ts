@@ -68,6 +68,7 @@ function flattenHeader(v: unknown): string {
 const KEPT_HEADERS = [
   'auto-submitted', 'precedence', 'x-autoreply', 'x-autorespond', 'x-auto-response-suppress', 'return-path',
   'content-type', 'list-id', 'list-unsubscribe', 'in-reply-to', 'references', 'x-failed-recipients',
+  'to', 'cc', 'delivered-to', 'x-original-to', // recipient aliases of the desk mailbox (email-routing.ts)
 ]
 
 export function normalizeParsed(p: ParsedMail, raw?: Uint8Array): NormalizedMail {

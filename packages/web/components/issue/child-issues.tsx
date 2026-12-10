@@ -119,7 +119,7 @@ export const ChildIssues = forwardRef<ChildIssuesHandle, { issue: ApiIssue }>(fu
               <IssueTypeIcon name={c.fields.issuetype?.name} />
               <Link href={`/issues/${c.key}`} className="font-mono text-body-sm text-[var(--brand-500)] hover:underline shrink-0">{c.key}</Link>
               <Link href={`/issues/${c.key}`} className="flex-1 min-w-0 truncate text-body-sm text-[var(--text-primary)] hover:underline">{c.fields.summary}</Link>
-              {c.fields.assignee ? <Avatar name={c.fields.assignee.displayName} size="sm" /> : <span className="sr-only">{tr('Unassigned')}</span>}
+              {c.fields.assignee ? <Avatar name={c.fields.assignee.displayName} src={c.fields.assignee.avatarUrl} size="sm" /> : <span className="sr-only">{tr('Unassigned')}</span>}
               <StatusLozenge name={c.fields.status.name} category={c.fields.status.category} />
             </li>
           ))}

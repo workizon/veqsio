@@ -1,3 +1,4 @@
+import { errorLocale } from './middleware/error-locale';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { compress } from 'hono/compress';
@@ -118,6 +119,7 @@ app.use('*', securityHeaders());
 app.use('*', sanitizeDbErrors());
 app.use('*', cors({ origin: process.env.WEB_URL || 'http://localhost:3001', credentials: true, exposeHeaders: ['X-Request-Id'] }));
 app.use('*', compress());
+app.use('*', errorLocale()); // error messages in the language of the browser session (never for API tokens)
 app.use('*', csrfGuard());
 app.use('*', bodyGuard());
 app.use('*', numericIdGuard());

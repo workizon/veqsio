@@ -86,7 +86,7 @@ export const DetailsPanel = forwardRef<DetailsHandle, { issue: ApiIssue }>(funct
             open={assigneeOpen}
             onOpenChange={setAssigneeOpen}
             assignee={fields.assignee}
-            myself={myself ? { id: myself.id, displayName: myself.displayName || myself.name } : undefined}
+            myself={myself ? { id: myself.id, displayName: myself.displayName || myself.name, avatarUrls: myself.avatarUrls } : undefined}
             onPick={(u) => {
               setAssigneeOpen(false)
               void save({ assignee: u ? { id: u.id } : null }, u ? { users: [u] } : undefined, assigneeUndo(u ? tr('Assigned to {name}', { name: u.displayName }) : tr('Assignee removed')))
@@ -100,7 +100,7 @@ export const DetailsPanel = forwardRef<DetailsHandle, { issue: ApiIssue }>(funct
 
         <FieldRow label={tr('Reporter')}>
           <span className="flex items-center gap-2 py-1">
-            <Avatar name={fields.reporter?.displayName || tr('Unknown')} size="sm" />
+            <Avatar name={fields.reporter?.displayName || tr('Unknown')} src={fields.reporter?.avatarUrl} size="sm" />
             <span className="truncate">{fields.reporter?.displayName || tr('Unknown')}</span>
           </span>
         </FieldRow>
@@ -217,7 +217,7 @@ function PeopleSection({ issueKey }: { issueKey: string }) {
             {(watchers?.watchers || []).length === 0 ? <span className="text-[var(--text-tertiary)]">{tr('No watchers')}</span> : (
               <ul className="space-y-1">
                 {(watchers?.watchers || []).map((w) => (
-                  <li key={w.id} className="flex items-center gap-2"><Avatar name={w.displayName || tr('Unknown')} size="sm" /><span className="truncate">{w.displayName}</span></li>
+                  <li key={w.id} className="flex items-center gap-2"><Avatar name={w.displayName || tr('Unknown')} src={w.avatarUrl} size="sm" /><span className="truncate">{w.displayName}</span></li>
                 ))}
               </ul>
             )}
@@ -264,7 +264,7 @@ export function AssigneeField({
   open: boolean
   onOpenChange: (o: boolean) => void
   assignee: ApiIssue['fields']['assignee']
-  myself?: { id: number; displayName: string }
+  myself?: { id: number; displayName: string; avatarUrls?: Record<string, string> }
   onPick: (u: { id: number; displayName: string } | null) => void
 }) {
   const { tr } = useI18n();
@@ -281,7 +281,7 @@ export function AssigneeField({
       trigger={(p) => (
         <InlineValueButton id={id} {...p} aria-label={tr('Assignee: {name}. Change assignee', { name: assignee?.displayName || tr('Unassigned') })}>
           {assignee ? (
-            <span className="flex items-center gap-2"><Avatar name={assignee.displayName} size="sm" /><span className="truncate">{assignee.displayName}</span>{assignee.isAgent && <AgentBadge />}</span>
+            <span className="flex items-center gap-2"><Avatar name={assignee.displayName} src={assignee.avatarUrl} size="sm" /><span className="truncate">{assignee.displayName}</span>{assignee.isAgent && <AgentBadge />}</span>
           ) : (
             <span className="text-[var(--text-tertiary)]">{tr('Unassigned')}</span>
           )}
@@ -295,13 +295,13 @@ export function AssigneeField({
       <ul className="max-h-56 overflow-y-auto">
         <li><button type="button" className={optionClass} onClick={() => onPick(null)}>{tr('Unassigned')}</button></li>
         {myself && (
-          <li><button type="button" className={optionClass} onClick={() => onPick(myself)}><Avatar name={myself.displayName} size="sm" />{myself.displayName} <span className="text-[var(--text-tertiary)]">{tr('(me)')}</span></button></li>
+          <li><button type="button" className={optionClass} onClick={() => onPick(myself)}><Avatar name={myself.displayName} src={myself.avatarUrls?.['48x48']} size="sm" />{myself.displayName} <span className="text-[var(--text-tertiary)]">{tr('(me)')}</span></button></li>
         )}
         {search && isFetching && <li className="px-3 py-2"><Skeleton className="h-5 w-full" /></li>}
         {(results || []).filter((u) => u.id !== myself?.id).map((u) => (
           <li key={u.id}>
             <button type="button" className={optionClass} onClick={() => onPick({ id: u.id, displayName: u.displayName || u.name })}>
-              <Avatar name={u.displayName || u.name} size="sm" />{u.displayName || u.name}{u.isAgent && <AgentBadge />}
+              <Avatar name={u.displayName || u.name} src={u.avatarUrls?.['48x48']} size="sm" />{u.displayName || u.name}{u.isAgent && <AgentBadge />}
             </button>
           </li>
         ))}

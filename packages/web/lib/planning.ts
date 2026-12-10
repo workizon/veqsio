@@ -17,7 +17,7 @@ export interface PlanIssue {
   status: string
   category: StatusCategory
   priority: string
-  assignee?: { name: string; initials: string }
+  assignee?: { name: string; initials: string; avatarUrl?: string | null }
   storyPoints: number | null
   flagged?: boolean
 }
@@ -60,7 +60,7 @@ interface ApiRow {
     status: { name: string; statusCategory?: { key?: string } }
     priority: { name: string } | null
     issuetype: { name: string; subtask?: boolean }
-    assignee: { displayName: string } | null
+    assignee: { displayName: string; avatarUrl?: string | null } | null
     storyPoints: number | null
     flagged?: boolean
   }
@@ -90,7 +90,7 @@ export function mapRow(r: ApiRow): PlanIssue {
     status: r.fields.status.name,
     category: cat === 'done' || cat === 'cancelled' ? 'done' : cat === 'in_progress' ? 'in_progress' : 'todo',
     priority: r.fields.priority?.name ?? 'Medium',
-    assignee: r.fields.assignee ? { name: r.fields.assignee.displayName, initials: initialsOf(r.fields.assignee.displayName) } : undefined,
+    assignee: r.fields.assignee ? { name: r.fields.assignee.displayName, initials: initialsOf(r.fields.assignee.displayName), avatarUrl: r.fields.assignee.avatarUrl } : undefined,
     storyPoints: r.fields.storyPoints ?? null,
     flagged: r.fields.flagged === true,
   }

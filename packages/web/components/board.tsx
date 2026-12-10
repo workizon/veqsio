@@ -32,7 +32,7 @@ interface Issue {
   type: 'bug' | 'task' | 'story' | 'epic' | 'sub-task'
   status: string
   priority: string
-  assignee?: { name: string; initials: string }
+  assignee?: { name: string; initials: string; avatarUrl?: string | null }
   labels?: string[]
 }
 

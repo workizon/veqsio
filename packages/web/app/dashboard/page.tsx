@@ -26,7 +26,7 @@ interface SearchIssue {
     status?: { name: string; category?: string }
     priority?: { name: string } | null
     issuetype?: { name: string }
-    assignee?: { displayName: string } | null
+    assignee?: { displayName: string; avatarUrl?: string | null } | null
     updated: string
   }
 }
@@ -105,7 +105,7 @@ function IssueLine({ issue, showAssignee }: { issue: SearchIssue; showAssignee?:
       {issue.fields.priority && <span className="hidden md:inline-flex"><PriorityBadge priority={issue.fields.priority.name} iconOnly /></span>}
       <span className="hidden sm:inline-flex"><StatusBadge status={issue.fields.status?.name || 'Unknown'} category={issue.fields.status?.category as never} /></span>
       {showAssignee && (issue.fields.assignee
-        ? <Avatar name={issue.fields.assignee.displayName} size="sm" />
+        ? <Avatar name={issue.fields.assignee.displayName} src={issue.fields.assignee.avatarUrl} size="sm" />
         : <span className="w-5 h-5 rounded-full border border-dashed border-[var(--surface-4)]" title={tr('Unassigned')} />)}
       <span className="hidden lg:block w-14 text-right text-[12px] text-[var(--text-tertiary)] tabular-nums">{timeAgo(issue.fields.updated)}</span>
     </Link>

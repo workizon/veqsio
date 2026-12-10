@@ -6,7 +6,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Search, X } from 'lucide-react'
 import { Avatar } from '../avatar'
 
-export interface PickedUser { id: number; username: string; displayName: string; email: string }
+export interface PickedUser { id: number; username: string; displayName: string; email: string; avatarUrls?: Record<string, string> }
 interface ApiUser { id: number; key: string; name: string; emailAddress: string }
 
 /** Autocomplete over /rest/api/2/user/search. Controlled: `value` is the chosen user or null. */
@@ -48,7 +48,7 @@ export function UserPicker({ label, value, onChange, hint }: { label: string; va
       <label htmlFor={id} className="block text-caption font-medium text-[var(--text-secondary)] mb-1">{label}</label>
       {value ? (
         <div className="veqsio-input flex items-center gap-2 !py-1.5">
-          <Avatar name={value.displayName} size="sm" />
+          <Avatar name={value.displayName} src={value.avatarUrls?.['48x48']} size="sm" />
           <span className="flex-1 min-w-0 truncate text-sm text-[var(--text-primary)]">{value.displayName} <span className="text-[var(--text-tertiary)]">@{value.username}</span></span>
           <button type="button" aria-label={`Clear ${label}`} onClick={() => onChange(null)} className="text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"><X className="w-4 h-4" /></button>
         </div>
@@ -74,7 +74,7 @@ export function UserPicker({ label, value, onChange, hint }: { label: string; va
               {options.map((u, i) => (
                 <li key={u.id} role="option" aria-selected={i === active} onMouseDown={(e) => { e.preventDefault(); choose(u) }} onMouseEnter={() => setActive(i)}
                   className={`flex items-center gap-2 px-3 py-2 cursor-pointer text-sm ${i === active ? 'bg-[var(--surface-2)]' : ''}`}>
-                  <Avatar name={u.displayName} size="sm" />
+                  <Avatar name={u.displayName} src={u.avatarUrls?.['48x48']} size="sm" />
                   <span className="text-[var(--text-primary)]">{u.displayName}</span>
                   <span className="text-[var(--text-tertiary)] truncate">@{u.username} {u.email && `· ${u.email}`}</span>
                 </li>

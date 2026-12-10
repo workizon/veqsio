@@ -19,7 +19,7 @@ app.get('/rest/api/2/issue/:idOrKey/watchers', requireAuth, requireIssueAccess()
     if (!issue) return c.json({ errorMessages: ['Issue not found'] }, 404);
 
     const watchers = await db
-      .select({ id: schema.users.id, displayName: schema.users.displayName })
+      .select({ id: schema.users.id, displayName: schema.users.displayName, avatarUrl: schema.users.avatarUrl })
       .from(schema.watchers)
       .innerJoin(schema.users, eq(schema.users.id, schema.watchers.userId))
       .where(eq(schema.watchers.issueId, issue.id));
@@ -29,7 +29,7 @@ app.get('/rest/api/2/issue/:idOrKey/watchers', requireAuth, requireIssueAccess()
     return c.json({
       watchCount: watchers.length,
       isWatching,
-      watchers: watchers.map(w => ({ id: w.id, displayName: w.displayName })),
+      watchers: watchers.map(w => ({ id: w.id, displayName: w.displayName, avatarUrl: w.avatarUrl })),
     });
   } catch (err: any) {
     return c.json({ errorMessages: [err.message || 'Failed to fetch watchers'] }, 500);

@@ -41,7 +41,8 @@
 - **Familiar if you come from Jira.** JQL search, workflows, boards, sprints, a Jira-compatible REST API (v2 endpoints) and a live import from Jira Cloud, Server and Data Center that keeps your issue keys.
 - **Service desk included.** Customer portal, request types, queues and SLAs are part of the community edition.
 - **A free core.** AGPL-3.0 with no limit on users, projects or issues. Paid modules (Timesheets, Plans, ITSM, Assets/CMDB) and the Enterprise identity features (SAML, OpenID Connect, SCIM, LDAP) are licensed separately, and open-source projects get all of them free ([Veqsio for Open Source](#veqsio-for-open-source)).
-- **Eight interface languages:** English, Deutsch, Espa&ntilde;ol, Fran&ccedil;ais, Portugu&ecirc;s (Brasil), &#1056;&#1091;&#1089;&#1089;&#1082;&#1080;&#1081;, &#31616;&#20307;&#20013;&#25991; and &#26085;&#26412;&#35486;.
+- **Profile pictures:** everyone can upload their own photo (PNG, JPEG, GIF or WebP, up to 2 MB); it is shown on issues, comments, boards, the backlog and the portal.
+- **Thirteen interface languages:** English, Deutsch, Español, Français, Português (Brasil), Русский, 简体中文, 日本語, Italiano, Polski, 한국어, Türkçe and हिन्दी; e-mails are sent in the recipient's language.
 
 ## Try it
 
@@ -89,7 +90,7 @@ repository** (see [License](#license)); the rest is in this repository under the
 - **ITSM (Enterprise module):** incident, problem and change management on the service desk: impact x urgency priority matrix, acknowledge (MTTA), major incidents with stakeholder e-mail and the `incident.major` event, one incident timeline, postmortems, known errors with workarounds, scored change risk assessment, CAB and ECAB approvals on the approvals engine, a change calendar with conflict detection and maintenance windows, mandatory post-implementation review, MTTA/MTTR/volume/breach reports.
 - **Automation:** rules with triggers, conditions and actions, execution history.
 - **Notifications:** email (SMTP) with notification schemes, outgoing webhooks (HMAC-signed, retries, delivery log), browser push, and an in-app notification inbox (the bell in the header: assignments, @mentions, comments, updates and sprint events, with an unread counter).
-- **Interface languages:** English, Deutsch, Español, Français, Português (Brasil), Русский, 简体中文 and 日本語; dates and numbers follow the chosen language.
+- **Interface languages:** English, Deutsch, Español, Français, Português (Brasil), Русский, 简体中文, 日本語, Italiano, Polski, 한국어, Türkçe and हिन्दी; dates and numbers follow the chosen language.
 - **Real time:** live refresh of boards and issues, presence ("also viewing") and typing indicators over authorized WebSocket channels.
 - **Git integrations:** link GitHub, GitLab, Gitea (self-hosted too) and Bitbucket Cloud repositories to a project; signed webhooks put branches, commits, pull requests and build status on the issue by issue key, smart commits (`PROJ-1 #comment ... #done`), create a branch from an issue, release notes per version (`docs/git-integrations.md`).
 - **Feature and module switches:** Administration → Features and modules turns Service Desk, Dashboards, Automation, Approvals, Roadmap, Time tracking, Git integrations, Integrations, Intake, Wiki / Pages, Status updates, Views and Comment reactions on or off for the whole instance (menus hide, API answers 404, data is kept), and enables/disables the installed modules.
@@ -107,7 +108,7 @@ repository** (see [License](#license)); the rest is in this repository under the
 - **Agent workspace:** queues with live SLA timers, internal notes hidden from customers, canned responses, SLA badges on the issue view, reports (created vs resolved, workload, CSAT, SLA compliance).
 - **SLAs modelled on Jira Service Management:** calendars with time zones, working intervals and holidays; start/pause/stop conditions; goals with criteria; near-breach warnings and breach notifications (email and webhook).
 - **Service desk projects from the UI:** creation wizard with templates (IT support), per-desk settings, organisations, public signup or invited customers.
-- **Inbound email channel:** mail gateways post emails to a secured endpoint; new mail becomes a request, replies become public comments.
+- **Inbound email channel:** mail gateways post emails to a secured endpoint; new mail becomes a request, replies become public comments. Each desk can have its own sender (From address or its own SMTP server, with a test button), and extra addresses that route to request types.
 - **Knowledge base:** articles, search, helpfulness votes.
 
 ### Migration from Jira
@@ -296,7 +297,7 @@ Create a service desk project at `/servicedesk/new` (pick a template, optionally
 
 **SLAs and calendars.** Desk admins configure calendars at `/servicedesk/<id>/calendars` (time zone, several working intervals per weekday, holidays, a "test your calendar" due-time calculator; "24/7" and "Sample 9-5 Calendar" are built in) and SLA metrics at `/servicedesk/<id>/sla`: when the clock starts, pauses and stops (issue created, status entered/exited, public comment by customer or agent, resolution, assignee, priority, "Waiting for customer"), optional restart, and an ordered goal table (priority / issue type / request type / JQL, duration like `4h 30m`, calendar) ending in "All remaining issues". SLAs created before calendars existed keep working unchanged.
 
-**Email channel.** Desk admins can enable an inbound email channel at `/servicedesk/<id>/email`. Point a mail gateway (Mailgun, SendGrid, Postmark or a forwarder script) at `POST /rest/servicedeskapi/inbound-email/<slug>` with the header `X-Veqsio-Inbound-Secret` (shown once, rotatable) and a JSON body `{ messageId, from, subject, text, headers? }`. New emails become requests via the default request type; replies with the request key in the subject (`Re: [ABC-123] ...`) from the requester or a participant become public comments. Quoted text and signatures are stripped, auto-replies and duplicate message ids are ignored, and unknown senders only get an account when public signup is on.
+**Email channel.** Desk admins can enable an inbound email channel at `/servicedesk/<id>/email`. Point a mail gateway (Mailgun, SendGrid, Postmark or a forwarder script) at `POST /rest/servicedeskapi/inbound-email/<slug>` with the header `X-Veqsio-Inbound-Secret` (shown once, rotatable) and a JSON body `{ messageId, from, subject, text, headers? }`. New emails become requests via the default request type; replies with the request key in the subject (`Re: [ABC-123] ...`) from the requester or a participant become public comments. Quoted text and signatures are stripped, auto-replies and duplicate message ids are ignored, and unknown senders only get an account when public signup is on. **Sender and aliases.** On the same page a desk can get its own From name and address, or its own SMTP server (the password is stored encrypted; "Send test e-mail" checks it); without it the desk uses the instance mail settings. Extra addresses that reach the polled mailbox (matched on To, Cc, Delivered-To and X-Original-To) create requests of a chosen request type.
 
 ## Optional AI assist
 

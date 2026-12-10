@@ -19,6 +19,7 @@ import {
 import { issueKeyFromReferences, parseMessageIds } from './mail-threading'
 import { channelReplyTo } from './outbound-mail'
 import type { InboundAttachment, NormalizedMail } from './mime'
+import { pickRoute, recipientAddresses } from './email-routing'
 import {
   checkContent, maxAttachmentBytes, normalizeMime, safeExtension, sanitizeFileName, MAX_ATTACHMENTS_PER_REQUEST,
 } from './upload-validation'
@@ -139,12 +140,17 @@ async function resolveSender(desk: Desk, from: string, displayHint: string): Pro
 }
 
 async function createRequest(
-  desk: Desk, ch: Channel, projectKey: string, from: string, fromRaw: string, subject: string, body: string, atts: InboundAttachment[],
+  desk: Desk, ch: Channel, projectKey: string, from: string, fromRaw: string, subject: string, body: string, atts: InboundAttachment[], recipients: string[] = [],
 ): Promise<InboundOutcome> {
-  if (!ch.defaultRequestTypeId) return reject('no default request type configured')
-  const [rt] = await db.select().from(schema.requestTypes).where(and(
-    eq(schema.requestTypes.id, ch.defaultRequestTypeId), eq(schema.requestTypes.serviceDeskId, desk.id), eq(schema.requestTypes.enabled, true),
-  )).limit(1)
+  const findType = async (id: number) => (await db.select().from(schema.requestTypes).where(and(
+    eq(schema.requestTypes.id, id), eq(schema.requestTypes.serviceDeskId, desk.id), eq(schema.requestTypes.enabled, true),
+  )).limit(1))[0]
+  // an alias of the mailbox (it+vpn@..., hr@...) picks its own request type; anything else gets the default one
+  const routes = recipients.length ? await db.select({ address: schema.sdEmailRoutes.address, requestTypeId: schema.sdEmailRoutes.requestTypeId }).from(schema.sdEmailRoutes).where(eq(schema.sdEmailRoutes.serviceDeskId, desk.id)) : []
+  const routedId = pickRoute(recipients, routes)
+  const routed = routedId ? await findType(routedId) : undefined
+  if (!routed && !ch.defaultRequestTypeId) return reject('no default request type configured')
+  const rt = routed ?? (await findType(ch.defaultRequestTypeId!))
   if (!rt) return reject('default request type unavailable')
   if (!isDomainAllowed(from, ch.allowedSenderDomains)) return reject('sender domain not allowed')
 
@@ -171,7 +177,8 @@ async function createRequest(
 /** Addresses that are ours: mail from them is a loop, never a customer. */
 export async function ownAddresses(ch: Channel): Promise<string[]> {
   const smtp = await getSmtpConfig().catch(() => null)
-  return [channelReplyTo({ ...ch, imapEnabled: true }), ch.replyAddress, ch.imapUser, smtp?.from]
+  const routes = await db.select({ address: schema.sdEmailRoutes.address }).from(schema.sdEmailRoutes).where(eq(schema.sdEmailRoutes.serviceDeskId, ch.serviceDeskId))
+  return [channelReplyTo({ ...ch, imapEnabled: true }), ch.replyAddress, ch.imapUser, ch.fromAddress, ...routes.map((r) => r.address), smtp?.from]
     .map((a) => (a ? normalizeAddress(a) : null))
     .filter((a): a is string => !!a)
 }
@@ -191,5 +198,5 @@ export async function processInboundMail(desk: Desk, ch: Channel, mail: Normaliz
   const body = cleanBody(mail.text)
   const ids = [...mail.inReplyTo, ...mail.references, ...parseMessageIds(mail.headers['in-reply-to']), ...parseMessageIds(mail.headers['references'])]
   return (await tryComment(desk, project.key, subject, from, body, ids, mail.attachments)) ??
-    (await createRequest(desk, ch, project.key, from, mail.from, subject, body, mail.attachments))
+    (await createRequest(desk, ch, project.key, from, mail.from, subject, body, mail.attachments, recipientAddresses(mail.headers)))
 }

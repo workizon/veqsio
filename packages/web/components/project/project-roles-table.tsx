@@ -54,7 +54,7 @@ export function ProjectRolesTable({ projectKey }: { projectKey: string }) {
                   <td className="px-4 py-3">
                     {u.length === 0 ? <span className="text-[var(--text-tertiary)]">{tr('None')}</span> : (
                       <ul className="space-y-1">
-                        {u.slice(0, SHOWN).map((a) => <li key={a.id} className="flex items-center gap-2"><Avatar name={a.user!.displayName} size="sm" />{a.user!.displayName}</li>)}
+                        {u.slice(0, SHOWN).map((a) => <li key={a.id} className="flex items-center gap-2"><Avatar name={a.user!.displayName} src={a.user!.avatarUrl} size="sm" />{a.user!.displayName}</li>)}
                         {u.length > SHOWN && <li><button type="button" className="text-xs text-[var(--brand-500)] hover:underline" onClick={() => setEditing(r.id)}>{tr('and {n} more…', { n: u.length - SHOWN })}</button></li>}
                       </ul>
                     )}
@@ -76,7 +76,7 @@ export function ProjectRolesTable({ projectKey }: { projectKey: string }) {
               {editRole.actors.length === 0 && <li className="px-4 py-3 text-sm text-[var(--text-tertiary)]">{tr('Nobody in this role yet.')}</li>}
               {editRole.actors.map((a) => (
                 <li key={a.id} className="flex items-center gap-3 px-4 py-2 text-sm">
-                  {a.type === 'user' ? <Avatar name={a.user?.displayName ?? "?"} size="sm" /> : <span className="w-[22px] text-center text-xs text-[var(--text-tertiary)]">{tr('grp')}</span>}
+                  {a.type === 'user' ? <Avatar name={a.user?.displayName ?? "?"} src={a.user?.avatarUrl} size="sm" /> : <span className="w-[22px] text-center text-xs text-[var(--text-tertiary)]">{tr('grp')}</span>}
                   <span className="flex-1">{a.user?.displayName ?? a.group?.name}</span>
                   <span className="text-xs text-[var(--text-tertiary)]">{a.type === 'user' ? a.user?.username : 'group'}</span>
                   <button type="button" aria-label={`Remove ${a.user?.displayName ?? a.group?.name}`} className="p-1 text-[var(--error)] hover:bg-[var(--error)]/10 rounded" onClick={() => remove.mutate({ roleId: editRole.id, user: a.type === 'user' ? a.user?.username : undefined, group: a.type === 'group' ? a.group?.name : undefined }, { onError: (e) => toast(e.message, 'error') })}><Trash2 className="w-4 h-4" /></button>

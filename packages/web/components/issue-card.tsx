@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { Bug, GitBranch, BookOpen, Layers, CheckCircle2 } from 'lucide-react'
+import { Avatar } from '@/components/avatar'
 
 const typeIcons: Record<string, typeof Bug> = {
   bug: Bug,
@@ -18,7 +19,7 @@ interface IssueCardProps {
   type?: 'bug' | 'task' | 'story' | 'epic' | 'sub-task'
   status?: string
   priority?: string
-  assignee?: { name: string; initials: string }
+  assignee?: { name: string; initials: string; avatarUrl?: string | null }
   labels?: string[]
 }
 
@@ -92,12 +93,7 @@ export function IssueCard({
           </span>
 
           {assignee ? (
-            <div
-              className="w-6 h-6 rounded-full bg-[var(--brand-500)] flex items-center justify-center"
-              title={assignee.name}
-            >
-              <span className="text-white text-[10px] font-medium">{assignee.initials}</span>
-            </div>
+            <Avatar name={assignee.name} initials={assignee.initials} src={assignee.avatarUrl} size="sm" className="!w-6 !h-6" />
           ) : (
             <div className="w-6 h-6 rounded-full border-2 border-dashed border-[var(--surface-3)]" />
           )}

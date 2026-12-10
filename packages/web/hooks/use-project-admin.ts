@@ -35,7 +35,7 @@ export interface ProjectRole {
   actors: {
     id: number
     type: string
-    user: { id: number; displayName: string; username?: string } | null
+    user: { id: number; displayName: string; username?: string; avatarUrl?: string | null } | null
     group: { id: number; name: string } | null
   }[]
 }

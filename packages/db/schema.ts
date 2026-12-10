@@ -10,6 +10,8 @@ export const users = pgTable('users', {
   active: boolean('active').default(true),
   avatarUrl: text('avatar_url'),
   timezone: varchar('timezone', { length: 100 }).default('UTC'),
+  /** Interface language chosen in the app (e.g. 'de'); null = follow the instance default. Used for the language of e-mails. */
+  locale: varchar('locale', { length: 8 }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow(),
 });
@@ -812,6 +814,8 @@ export const emailQueue = pgTable('email_queue', {
   errorMessage: text('error_message'),
   // Optional extra mail headers (Message-ID, In-Reply-To, References, Reply-To, Auto-Submitted) for threaded mail
   headers: jsonb('headers'),
+  // Mail of a service desk goes out through that desk's own sender when it has one
+  serviceDeskId: integer('service_desk_id').references(() => serviceDesks.id, { onDelete: 'set null' }),
   sentAt: timestamp('sent_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
 }, (table) => ({
@@ -1241,6 +1245,14 @@ export const sdEmailChannels = pgTable('sd_email_channels', {
   allowedSenderDomains: jsonb('allowed_sender_domains').default([]).notNull(), // [] = any domain
   // Reply-To address on outbound mail (defaults to the IMAP user when that is an address)
   replyAddress: varchar('reply_address', { length: 320 }),
+  // Own sender of this desk (all optional; without them the instance SMTP and its From address are used)
+  fromAddress: varchar('from_address', { length: 320 }),
+  fromName: varchar('from_name', { length: 200 }),
+  smtpHost: varchar('smtp_host', { length: 255 }),
+  smtpPort: integer('smtp_port').default(587),
+  smtpTls: boolean('smtp_tls'),
+  smtpUser: varchar('smtp_user', { length: 320 }),
+  smtpPasswordEncrypted: text('smtp_password_encrypted'), // AES-256-GCM envelope, see api/src/auth/secrets.ts
   // IMAP polling (disabled by default)
   imapEnabled: boolean('imap_enabled').default(false).notNull(),
   imapHost: varchar('imap_host', { length: 255 }),
@@ -1257,6 +1269,17 @@ export const sdEmailChannels = pgTable('sd_email_channels', {
   imapLockUntil: timestamp('imap_lock_until', { withTimezone: true }), // lease so only one API instance polls
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
+
+// Extra addresses of a desk's mailbox (aliases such as it+vpn@ or hr@) and the request type that mail to each one becomes
+export const sdEmailRoutes = pgTable('sd_email_routes', {
+  id: serial('id').primaryKey(),
+  serviceDeskId: integer('service_desk_id').notNull().references(() => serviceDesks.id, { onDelete: 'cascade' }),
+  address: varchar('address', { length: 320 }).notNull(), // lower case
+  requestTypeId: integer('request_type_id').notNull().references(() => requestTypes.id, { onDelete: 'cascade' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+}, (t) => ({
+  uniq: uniqueIndex('sd_email_routes_uniq').on(t.serviceDeskId, t.address),
+}));
 
 // Message-IDs of mails we sent for a request, to thread replies that only carry In-Reply-To / References
 export const sdOutboundMessages = pgTable('sd_outbound_messages', {

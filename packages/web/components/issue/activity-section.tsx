@@ -177,7 +177,7 @@ export const ActivitySection = forwardRef<ActivityHandle, {
         id={`comment-${c.id}`}
         className={`flex items-start gap-3 ${isReply ? 'border-l-2 border-[var(--brand-500)] pl-3' : ''}`}
       >
-        <Avatar name={authorName} size="md" />
+        <Avatar name={authorName} src={c.author?.avatarUrl} size="md" />
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-body-sm font-medium text-[var(--text-primary)]">{authorName}</span>
@@ -324,7 +324,7 @@ export const ActivitySection = forwardRef<ActivityHandle, {
           <>
             {showComposer && (
               <div className="flex items-start gap-3">
-                <Avatar name={myself?.displayName || myself?.name || 'Me'} size="md" />
+                <Avatar name={myself?.displayName || myself?.name || 'Me'} src={myself?.avatarUrls?.['48x48']} size="md" />
                 <div className="flex-1 min-w-0 space-y-2">
                   {!composerOpen ? (
                     <>

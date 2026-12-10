@@ -1,6 +1,7 @@
 import { db } from '../db';
 import * as schema from '@veqsio/db';
 import { eq, asc } from 'drizzle-orm';
+import { loadDeskSender, transportFor, type DeskSender } from '../servicedesk/desk-sender';
 import { issueCreatedTemplate } from '../email-templates/issue-created.html';
 import { issueUpdatedTemplate } from '../email-templates/issue-updated.html';
 import { commentAddedTemplate } from '../email-templates/comment-added.html';
@@ -18,6 +19,8 @@ import { moduleNoticeTemplate } from '../email-templates/module-notice.html';
 import { intakeDecidedTemplate } from '../email-templates/intake-decided.html';
 import { intakeNewTemplate } from '../email-templates/intake-new.html';
 import { requestUpdateTemplate } from '../email-templates/request-update.html';
+import { emailTr, type EmailLocale, type EmailTr } from '../email-templates/i18n';
+import { recipientLocales, instanceEmailLocale } from './email-locale';
 import { createTransport, type Transporter } from 'nodemailer';
 import { planLimits, emailBudget, emailsSentLastHour } from '../cloud/limits';
 
@@ -88,6 +91,8 @@ export async function getSmtpConfig(): Promise<SmtpConfig | null> {
 }
 
 let transportOverride: Pick<Transporter, 'sendMail'> | null = null;
+/** The capturing transport of the tests, if any (desk senders use it too). */
+export const mailTransportOverride = () => transportOverride;
 /** Tests inject a capturing transport; pass null to restore SMTP. */
 export function setMailTransportForTests(t: Pick<Transporter, 'sendMail'> | null): void {
   transportOverride = t;
@@ -110,48 +115,48 @@ function singleLine(s: string): string {
   return s.replace(/[\r\n]+/g, ' ').slice(0, 300);
 }
 
-function getTemplateSubject(template: EmailTemplate, data: Record<string, any>): string {
-  return singleLine(subjectFor(template, data));
+function getTemplateSubject(template: EmailTemplate, data: Record<string, any>, locale?: string): string {
+  return singleLine(subjectFor(template, data, emailTr(locale)));
 }
 
-function subjectFor(template: EmailTemplate, data: Record<string, any>): string {
+function subjectFor(template: EmailTemplate, data: Record<string, any>, t: EmailTr): string {
   switch (template) {
     case 'issue-created':
-      return `Issue Created: ${data.issueKey}`;
+      return t('Issue Created: {issue}', { issue: data.issueKey });
     case 'issue-updated':
-      return `Issue Updated: ${data.issueKey}`;
+      return t('Issue Updated: {issue}', { issue: data.issueKey });
     case 'comment-added':
-      return `New Comment on ${data.issueKey}`;
+      return t('New Comment on {issue}', { issue: data.issueKey });
     case 'issue-assigned':
-      return `Assigned to You: ${data.issueKey}`;
+      return t('Assigned to You: {issue}', { issue: data.issueKey });
     case 'sprint-started':
-      return `Sprint Started: ${data.sprintName}`;
+      return t('Sprint Started: {sprint}', { sprint: data.sprintName });
     case 'sprint-closed':
-      return `Sprint Closed: ${data.sprintName}`;
+      return t('Sprint Closed: {sprint}', { sprint: data.sprintName });
     case 'mention-notification':
-      return `You were mentioned in ${data.issueKey}`;
+      return t('You were mentioned in {issue}', { issue: data.issueKey });
     case 'sla-breached':
-      return `SLA Breached: ${data.issueKey}`;
+      return t('SLA Breached: {issue}', { issue: data.issueKey });
     case 'sla-warning':
-      return `SLA at risk: ${data.issueKey}`;
+      return t('SLA at risk: {issue}', { issue: data.issueKey });
     case 'filter-digest':
-      return `Filter subscription: ${data.filterName}`;
+      return t('Filter subscription: {filter}', { filter: data.filterName });
     case 'password-reset':
-      return 'Reset your Veqsio password';
+      return t('Reset your Veqsio password');
     case 'approval-requested':
-      return `${data.reminder ? 'Reminder: approval' : 'Approval requested'}: ${data.issueKey}`;
+      return t(data.reminder ? 'Reminder: approval: {issue}' : 'Approval requested: {issue}', { issue: data.issueKey });
     case 'approval-decided':
-      return `Approval ${data.status}: ${data.issueKey}`;
+      return t('Approval {status}: {issue}', { status: data.status === 'approved' || data.status === 'declined' ? t(data.status) : data.status, issue: data.issueKey });
     case 'module-notice':
-      return String(data.subject ?? data.heading ?? 'Veqsio notification');
+      return String(data.subject ?? data.heading ?? t('Veqsio notification'));
     case 'request-update':
       return String(data.subject ?? `[${data.issueKey}] ${data.summary ?? ''}`);
     case 'intake-new':
-      return `New intake submission: ${String(data.title ?? '').slice(0, 120)}`;
+      return t('New intake submission: {title}', { title: String(data.title ?? '').slice(0, 120) });
     case 'intake-decided':
-      return `Your submission was ${data.decision === 'accepted' ? 'accepted' : 'declined'}: ${String(data.title ?? '').slice(0, 120)}`;
+      return t(data.decision === 'accepted' ? 'Your submission was accepted: {title}' : 'Your submission was declined: {title}', { title: String(data.title ?? '').slice(0, 120) });
     default:
-      return 'Veqsio Notification';
+      return t('Veqsio notification');
   }
 }
 
@@ -173,8 +178,8 @@ export function escapeTemplateData<T>(value: T): T {
 const decodeEntities = (s: string) =>
   s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 
-function renderTemplate(template: EmailTemplate, rawData: Record<string, any>): { html: string; text: string } {
-  const out = renderEscaped(template, escapeTemplateData(rawData));
+function renderTemplate(template: EmailTemplate, rawData: Record<string, any>, locale: EmailLocale = 'en'): { html: string; text: string } {
+  const out = renderEscaped(template, escapeTemplateData({ ...rawData, locale }));
   return { html: out.html, text: decodeEntities(out.text) };
 }
 
@@ -215,13 +220,19 @@ function renderEscaped(template: EmailTemplate, data: Record<string, any>): { ht
     case 'request-update':
       return requestUpdateTemplate(data as Parameters<typeof requestUpdateTemplate>[0]);
     default:
-      return { html: '<p>Veqsio notification</p>', text: 'Veqsio notification' };
+      return { html: `<p>${emailTr(data.locale)('Veqsio notification')}</p>`, text: emailTr(data.locale)('Veqsio notification') };
   }
 }
 
+/** Mail is rendered in the recipient's language: the user's own choice, else the instance default. */
+async function localeFor(to: string, data: Record<string, any>): Promise<EmailLocale> {
+  return (await recipientLocales([to])).get(to.trim().toLowerCase()) ?? (await instanceEmailLocale());
+}
+
 export async function sendEmail(to: string, template: EmailTemplate, data: Record<string, any>): Promise<void> {
-  const { html, text } = renderTemplate(template, data);
-  const subject = getTemplateSubject(template, data);
+  const locale = await localeFor(to, data);
+  const { html, text } = renderTemplate(template, data, locale);
+  const subject = getTemplateSubject(template, data, locale);
 
   await db.insert(schema.emailQueue).values({
     toAddress: to,
@@ -235,29 +246,32 @@ export async function sendEmail(to: string, template: EmailTemplate, data: Recor
 
 export async function queueEmails(tos: string[], template: EmailTemplate, data: Record<string, any>): Promise<void> {
   if (tos.length === 0) return;
-  const { html, text } = renderTemplate(template, data);
-  const subject = getTemplateSubject(template, data);
-
-  const values = tos.map((to) => ({
-    toAddress: to,
-    subject,
-    htmlBody: html,
-    textBody: text,
-    status: 'pending' as const,
-    retryCount: 0,
-  }));
+  // one rendering per language, not per recipient
+  const locales = await recipientLocales(tos);
+  const fallback = await instanceEmailLocale();
+  const rendered = new Map<EmailLocale, { html: string; text: string; subject: string }>();
+  const values = tos.map((to) => {
+    const locale = locales.get(to.trim().toLowerCase()) ?? fallback;
+    let r = rendered.get(locale);
+    if (!r) {
+      r = { ...renderTemplate(template, data, locale), subject: getTemplateSubject(template, data, locale) };
+      rendered.set(locale, r);
+    }
+    return { toAddress: to, subject: r.subject, htmlBody: r.html, textBody: r.text, status: 'pending' as const, retryCount: 0 };
+  });
 
   await db.insert(schema.emailQueue).values(values);
 }
 
 /** Queue one mail with extra headers (threading). `subject` in data overrides the template subject. */
 export async function queueEmailWithHeaders(
-  to: string, template: EmailTemplate, data: Record<string, any>, headers: Record<string, string>,
+  to: string, template: EmailTemplate, data: Record<string, any>, headers: Record<string, string>, opts: { serviceDeskId?: number } = {},
 ): Promise<void> {
-  const { html, text } = renderTemplate(template, data);
-  const subject = getTemplateSubject(template, data);
+  const locale = await localeFor(to, data);
+  const { html, text } = renderTemplate(template, data, locale);
+  const subject = getTemplateSubject(template, data, locale);
   await db.insert(schema.emailQueue).values({
-    toAddress: to, subject, htmlBody: html, textBody: text, status: 'pending', retryCount: 0, headers,
+    toAddress: to, subject, htmlBody: html, textBody: text, status: 'pending', retryCount: 0, headers, serviceDeskId: opts.serviceDeskId ?? null,
   });
 }
 
@@ -267,8 +281,9 @@ export async function sendEmailDirect(to: string, template: EmailTemplate, data:
     console.warn('[email] SMTP not configured, skipping direct send');
     return;
   }
-  const { html, text } = renderTemplate(template, data);
-  const subject = getTemplateSubject(template, data);
+  const locale = await localeFor(to, data);
+  const { html, text } = renderTemplate(template, data, locale);
+  const subject = getTemplateSubject(template, data, locale);
   const config = await getSmtpConfig();
 
   await transport.sendMail({
@@ -289,7 +304,8 @@ export async function processEmailQueue(batchSize = 10): Promise<{ sent: number;
     .limit(batchSize);
 
   const transport = await getTransporter();
-  if (!transport) {
+  // mail of a service desk with its own SMTP server can go out although the instance has none
+  if (!transport && !pending.some((p) => p.serviceDeskId)) {
     console.warn('[email] SMTP not configured, cannot process queue');
     return { sent: 0, failed: 0 };
   }
@@ -305,10 +321,19 @@ export async function processEmailQueue(batchSize = 10): Promise<{ sent: number;
   let sent = 0;
   let failed = 0;
 
+  const senders = new Map<number, DeskSender | null>();
   for (const item of pending) {
     try {
-      await transport.sendMail({
-        from: fromAddress,
+      let tx: Pick<Transporter, 'sendMail'> | null = transport;
+      let from = fromAddress;
+      if (item.serviceDeskId) {
+        if (!senders.has(item.serviceDeskId)) senders.set(item.serviceDeskId, await loadDeskSender(item.serviceDeskId).catch(() => null));
+        const own = senders.get(item.serviceDeskId);
+        if (own) { tx = transportFor(own, transport, transportOverride); from = own.from; }
+      }
+      if (!tx) continue; // no way to send this one yet: it stays queued
+      await tx.sendMail({
+        from,
         to: item.toAddress,
         subject: item.subject,
         text: item.textBody,

@@ -656,7 +656,7 @@ export default function IssuesPage() {
                           {issue.fields.priority && <PriorityBadge priority={issue.fields.priority.name} />}
                           <span className="flex min-w-0 items-center gap-1.5">
                             {issue.fields.assignee?.displayName
-                              ? <><Avatar name={issue.fields.assignee.displayName} size="sm" /><span className="truncate">{issue.fields.assignee.displayName}</span></>
+                              ? <><Avatar name={issue.fields.assignee.displayName} src={issue.fields.assignee.avatarUrl} size="sm" /><span className="truncate">{issue.fields.assignee.displayName}</span></>
                               : <span className="text-[var(--text-tertiary)]">{tr('Unassigned')}</span>}
                           </span>
                           <span className="ml-auto text-[var(--text-tertiary)]">{timeAgo(issue.fields.updated)}</span>
@@ -851,7 +851,7 @@ export default function IssuesPage() {
                                 <div key={col} className="flex items-center gap-2 min-w-0 text-[12px] text-[var(--text-secondary)]">
                                   {issue.fields.assignee?.displayName ? (
                                     <>
-                                      <Avatar name={issue.fields.assignee.displayName} size="sm" />
+                                      <Avatar name={issue.fields.assignee.displayName} src={issue.fields.assignee.avatarUrl} size="sm" />
                                       <span className="truncate">{issue.fields.assignee.displayName}</span>
                                     </>
                                   ) : (

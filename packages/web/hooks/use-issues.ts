@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useCallback } from 'react'
 import { patchIssueFields } from '@/lib/issue-view'
 import { usePendingDeletes } from '@/hooks/pending-deletes'
+import { syncLocaleWithServer } from '@/hooks/use-i18n'
 import type { ScreenField } from '@/lib/transition-screen'
 
 async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
@@ -122,7 +123,7 @@ export interface ApiProjectSummary {
 export interface ApiWatcherData {
   watchCount: number
   isWatching: boolean
-  watchers: { id: number; displayName: string }[]
+  watchers: { id: number; displayName: string; avatarUrl?: string | null }[]
 }
 
 export interface ApiVoteData {
@@ -141,6 +142,8 @@ export interface ApiUserSearchResult {
   avatarUrls: Record<string, string>
   active: boolean
   timeZone: string
+  /** Language chosen in the app (also the language of e-mails); null = instance default. */
+  locale?: string | null
   id: number
   isAgent?: boolean
 }
@@ -221,7 +224,7 @@ export interface SearchResponse {
 export interface CommentItem {
   id: string
   self: string
-  author: { id: number; displayName?: string; isAgent?: boolean }
+  author: { id: number; displayName?: string; avatarUrl?: string | null; isAgent?: boolean }
   body: string
   internal?: boolean
   /** Id of the comment this one replies to (null for top-level comments). */
@@ -609,13 +612,17 @@ export function useUserSearch(query: string) {
 export function useMyself() {
   return useQuery<ApiUserSearchResult, Error>({
     queryKey: ['myself'],
-    queryFn: () => fetchJson('/rest/api/2/myself'),
+    queryFn: async () => {
+      const me = await fetchJson<ApiUserSearchResult>('/rest/api/2/myself')
+      syncLocaleWithServer(me.locale)
+      return me
+    },
   })
 }
 
 export function useUpdateMyself() {
   const queryClient = useQueryClient()
-  return useMutation<ApiUserSearchResult, Error, { displayName?: string; timeZone?: string }>({
+  return useMutation<ApiUserSearchResult, Error, { displayName?: string; timeZone?: string; locale?: string | null }>({
     mutationFn: (data) =>
       fetchJson('/rest/api/2/myself', {
         method: 'PUT',
@@ -626,6 +633,27 @@ export function useUpdateMyself() {
       queryClient.invalidateQueries({ queryKey: ['myself'] })
       queryClient.invalidateQueries({ queryKey: ['users'] })
     },
+  })
+}
+
+/** Own profile picture: upload (PNG, JPEG, GIF or WebP, 2 MB at most) and remove. Every cached list may show it, so everything is refreshed. */
+export function useUploadMyAvatar() {
+  const queryClient = useQueryClient()
+  return useMutation<{ avatarUrls: Record<string, string> }, Error, File>({
+    mutationFn: (file) => {
+      const form = new FormData()
+      form.append('file', file)
+      return fetchJson('/rest/api/2/myself/avatar', { method: 'POST', body: form })
+    },
+    onSuccess: () => { queryClient.invalidateQueries() },
+  })
+}
+
+export function useRemoveMyAvatar() {
+  const queryClient = useQueryClient()
+  return useMutation<{ avatarUrls: Record<string, string> }, Error, void>({
+    mutationFn: () => fetchJson('/rest/api/2/myself/avatar', { method: 'DELETE' }),
+    onSuccess: () => { queryClient.invalidateQueries() },
   })
 }
 

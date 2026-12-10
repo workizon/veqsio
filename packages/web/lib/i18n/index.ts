@@ -14,6 +14,11 @@ import { autoFr } from './auto-fr'
 import { autoPt } from './auto-pt'
 import { autoZh } from './auto-zh'
 import { autoJa } from './auto-ja'
+import { autoIt } from './auto-it'
+import { autoPl } from './auto-pl'
+import { autoKo } from './auto-ko'
+import { autoTr } from './auto-tr'
+import { autoHi } from './auto-hi'
 
 export const LOCALES = [
   { id: 'en', name: 'English' },
@@ -24,11 +29,16 @@ export const LOCALES = [
   { id: 'pt', name: 'Português (Brasil)' },
   { id: 'zh', name: '中文（简体）' },
   { id: 'ja', name: '日本語' },
+  { id: 'it', name: 'Italiano' },
+  { id: 'pl', name: 'Polski' },
+  { id: 'ko', name: '한국어' },
+  { id: 'tr', name: 'Türkçe' },
+  { id: 'hi', name: 'हिन्दी' },
 ] as const
 export type LocaleId = (typeof LOCALES)[number]['id']
 export const DEFAULT_LOCALE: LocaleId = 'en'
 
-export const DICTIONARIES: Record<Exclude<LocaleId, 'en'>, Record<string, string>> = { de: { ...autoDe, ...de }, es: { ...autoEs, ...es }, ru: { ...autoRu, ...ru }, fr: autoFr, pt: autoPt, zh: autoZh, ja: autoJa }
+export const DICTIONARIES: Record<Exclude<LocaleId, 'en'>, Record<string, string>> = { de: { ...autoDe, ...de }, es: { ...autoEs, ...es }, ru: { ...autoRu, ...ru }, fr: autoFr, pt: autoPt, zh: autoZh, ja: autoJa, it: autoIt, pl: autoPl, ko: autoKo, tr: autoTr, hi: autoHi }
 
 export function isLocale(v: unknown): v is LocaleId {
   return typeof v === 'string' && LOCALES.some((l) => l.id === v)
@@ -60,7 +70,7 @@ export function fill(text: string, vars?: I18nVars): string {
 }
 
 /** BCP 47 tag for Intl and date formatting. */
-export const intlLocale = (locale: LocaleId): string => ({ en: 'en-US', de: 'de-DE', es: 'es-ES', ru: 'ru-RU', fr: 'fr-FR', pt: 'pt-BR', zh: 'zh-CN', ja: 'ja-JP' })[locale]
+export const intlLocale = (locale: LocaleId): string => ({ en: 'en-US', de: 'de-DE', es: 'es-ES', ru: 'ru-RU', fr: 'fr-FR', pt: 'pt-BR', zh: 'zh-CN', ja: 'ja-JP', it: 'it-IT', pl: 'pl-PL', ko: 'ko-KR', tr: 'tr-TR', hi: 'hi-IN' })[locale]
 
 /**
  * The interface language as a BCP 47 tag for dates and numbers. The hook in hooks/use-i18n.ts publishes it on every

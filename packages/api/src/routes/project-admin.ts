@@ -259,7 +259,7 @@ app.get('/rest/api/2/project/:key/role', requireAuth, requirePermission('BROWSE_
   const userIds = actors.map((a) => a.userId).filter(Boolean) as number[];
   const users = userIds.length ? await db.select().from(schema.users).where(inArray(schema.users.id, userIds)) : [];
   const userMap = new Map(users.map((u) => [u.id, u]));
-  const actorUserMap = new Map(users.map((u) => [u.id, { id: u.id, displayName: u.displayName, username: u.username }]));
+  const actorUserMap = new Map(users.map((u) => [u.id, { id: u.id, displayName: u.displayName, username: u.username, avatarUrl: u.avatarUrl }]));
 
 
   const groupIds = actors.map((a) => a.groupId).filter(Boolean) as number[];
@@ -298,7 +298,7 @@ app.get('/rest/api/2/project/:key/role/:id', requireAuth, requirePermission('BRO
   const userIds = actors.map((a) => a.userId).filter(Boolean) as number[];
   const users = userIds.length ? await db.select().from(schema.users).where(inArray(schema.users.id, userIds)) : [];
   const userMap = new Map(users.map((u) => [u.id, u]));
-  const actorUserMap = new Map(users.map((u) => [u.id, { id: u.id, displayName: u.displayName, username: u.username }]));
+  const actorUserMap = new Map(users.map((u) => [u.id, { id: u.id, displayName: u.displayName, username: u.username, avatarUrl: u.avatarUrl }]));
 
 
   const groupIds = actors.map((a) => a.groupId).filter(Boolean) as number[];

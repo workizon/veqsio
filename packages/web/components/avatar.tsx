@@ -1,12 +1,13 @@
 'use client'
 
+import { useState } from 'react'
 import { User } from 'lucide-react'
 
 interface AvatarProps {
   name: string
   initials?: string
-  src?: string
-  size?: 'sm' | 'md' | 'lg'
+  src?: string | null
+  size?: 'sm' | 'md' | 'lg' | 'xl'
   className?: string
 }
 
@@ -15,7 +16,10 @@ export function Avatar({ name, initials, src, size = 'md', className = '' }: Ava
     sm: 'w-5 h-5 text-[9px]',
     md: 'w-7 h-7 text-[10px]',
     lg: 'w-10 h-10 text-sm',
+    xl: 'w-20 h-20 text-2xl',
   }
+
+  const [broken, setBroken] = useState(false) // a picture that cannot be loaded falls back to the initials
 
   const fallbackInitials = initials || name
     .split(' ')
@@ -42,8 +46,8 @@ export function Avatar({ name, initials, src, size = 'md', className = '' }: Ava
       className={`${sizeClasses[size]} rounded-full flex items-center justify-center overflow-hidden flex-shrink-0 ${bgColor} ${className}`}
       title={name}
     >
-      {src ? (
-        <img src={src} alt={name} className="w-full h-full object-cover" />
+      {src && !broken ? (
+        <img src={src} alt={name} loading="lazy" decoding="async" onError={() => setBroken(true)} className="w-full h-full object-cover" />
       ) : (
         <span className="text-white font-medium">{fallbackInitials}</span>
       )}
@@ -54,7 +58,7 @@ export function Avatar({ name, initials, src, size = 'md', className = '' }: Ava
 interface AvatarGroupProps {
   users: Array<{ name: string; initials?: string; src?: string }>
   max?: number
-  size?: 'sm' | 'md' | 'lg'
+  size?: 'sm' | 'md' | 'lg' | 'xl'
 }
 
 export function AvatarGroup({ users, max = 3, size = 'md' }: AvatarGroupProps) {
@@ -69,7 +73,7 @@ export function AvatarGroup({ users, max = 3, size = 'md' }: AvatarGroupProps) {
         </div>
       ))}
       {remaining > 0 && (
-        <div className={`${size === 'sm' ? 'w-5 h-5 text-[9px]' : size === 'md' ? 'w-7 h-7 text-[10px]' : 'w-10 h-10 text-sm'} rounded-full bg-[var(--surface-3)] flex items-center justify-center ring-2 ring-[var(--surface-0)]`}>
+        <div className={`${size === 'sm' ? 'w-5 h-5 text-[9px]' : size === 'md' ? 'w-7 h-7 text-[10px]' : size === 'lg' ? 'w-10 h-10 text-sm' : 'w-20 h-20 text-2xl'} rounded-full bg-[var(--surface-3)] flex items-center justify-center ring-2 ring-[var(--surface-0)]`}>
           <span className="text-[var(--text-secondary)] font-medium">+{remaining}</span>
         </div>
       )}

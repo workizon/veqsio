@@ -16,7 +16,7 @@ export interface BoardCardIssue {
     summary: string
     issuetype?: { name: string } | null
     priority?: { name: string } | null
-    assignee?: { displayName: string } | null
+    assignee?: { displayName: string; avatarUrl?: string | null } | null
     labels?: string[]
     storyPoints?: number | string | null
     flagged?: boolean
@@ -113,7 +113,7 @@ export function BoardCard({ issue, colour, colourReason, onToggleFlag, layout, m
           )}
           {show('priority') && priority && <PriorityBadge priority={priority.name} iconOnly />}
           {!show('assignee') ? null : assignee ? (
-            <Avatar name={assignee.displayName} size="sm" />
+            <Avatar name={assignee.displayName} src={assignee.avatarUrl} size="sm" />
           ) : (
             <span className="w-5 h-5 rounded-full border border-dashed border-[var(--surface-4)]" title={tr('Unassigned')} aria-label={tr('Unassigned')} />
           )}

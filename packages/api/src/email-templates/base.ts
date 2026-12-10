@@ -4,6 +4,8 @@
  * message was sent. Templates keep using the small class vocabulary (`btn`, `meta`, `meta-row`, `meta-label`, `meta-value`); `inlineClasses` turns it into
  * inline styles, so no template needed to change.
  */
+import { emailTr, matchEmailLocale } from './i18n';
+
 const C = { brand: '#2D54D8', brandDark: '#2444B0', ink: '#101828', text: '#344054', muted: '#667085', line: '#E6E9EF', bg: '#F4F5F7', soft: '#FAFBFC', ok: '#16A06A', warn: '#C77700', bad: '#D92D20' };
 
 const VARS: Record<string, string> = {
@@ -30,14 +32,14 @@ export function baseTemplate(
   title: string,
   content: string,
   footer?: { html: string; text: string },
+  locale?: string,
 ): { html: string; text: string } {
+  const lang = matchEmailLocale(locale) ?? 'en';
   const body = inlineClasses(content);
-  const foot = footer ?? {
-    html: 'You are receiving this e-mail because of activity in Veqsio that concerns you.',
-    text: 'You are receiving this e-mail because of activity in Veqsio that concerns you.',
-  };
+  const why = emailTr(lang)('You are receiving this e-mail because of activity in Veqsio that concerns you.');
+  const foot = footer ?? { html: why, text: why };
   const html = `<!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="color-scheme" content="light"><title>${escapeHtml(title)}</title></head>
+<html lang="${lang}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="color-scheme" content="light"><title>${escapeHtml(title)}</title></head>
 <body style="margin:0;padding:0;background:${C.bg};-webkit-text-size-adjust:100%">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.bg}"><tr><td align="center" style="padding:28px 12px">
   <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px">

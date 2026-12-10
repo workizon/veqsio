@@ -91,3 +91,5 @@ await import('./integrations.api');
 await import('./ops.api');
 await import('./openapi.api');
 await import('./issue-history.api');
+await import('./user-avatar.api');
+await import('./servicedesk-sender.api');

@@ -12,6 +12,7 @@ import { randomBytes } from 'crypto'
 import { db } from '../db'
 import * as schema from '@veqsio/db'
 import { getSmtpConfig, queueEmailWithHeaders } from '../services/email'
+import { senderOfChannel } from './desk-sender'
 import { customerSideUserIds } from './access'
 import { buildThreadHeaders, mailDomain, portalRequestUrl, requestSubject } from './mail-threading'
 
@@ -50,14 +51,17 @@ export async function sendRequestMail(o: {
   statusName?: string
   mergedInto?: string
 }): Promise<RequestMailResult> {
-  const smtp = await getSmtpConfig()
-  if (!smtp) {
-    if (!warnedNoSmtp) { warnedNoSmtp = true; console.warn('[servicedesk-mail] SMTP is not configured, customer e-mail is skipped') }
-    return { queued: 0, skipped: 'smtp' }
-  }
   const row = await loadRequest(o.issueId)
   if (!row) return { queued: 0, skipped: 'not-a-request' }
   const { issue, req, desk } = row
+  // The desk may have its own sender (From address and SMTP server); otherwise the instance SMTP is used, as before.
+  const [ch] = await db.select().from(schema.sdEmailChannels).where(eq(schema.sdEmailChannels.serviceDeskId, desk.id)).limit(1)
+  const ownSender = senderOfChannel(ch)
+  const smtp = ownSender?.smtp ? null : await getSmtpConfig()
+  if (!smtp && !ownSender?.smtp) {
+    if (!warnedNoSmtp) { warnedNoSmtp = true; console.warn('[servicedesk-mail] SMTP is not configured, customer e-mail is skipped') }
+    return { queued: 0, skipped: 'smtp' }
+  }
   if (!desk.enabled) return { queued: 0, skipped: 'disabled' }
   if (o.kind === 'comment' && !desk.notifyCustomerComments) return { queued: 0, skipped: 'disabled' }
   if (o.kind === 'status' && !desk.notifyCustomerStatus) return { queued: 0, skipped: 'disabled' }
@@ -84,7 +88,6 @@ export async function sendRequestMail(o: {
     return { queued: 0, skipped: 'rate-limit' }
   }
 
-  const [ch] = await db.select().from(schema.sdEmailChannels).where(eq(schema.sdEmailChannels.serviceDeskId, desk.id)).limit(1)
   const replyTo = channelReplyTo(ch)
   const [prev] = await db.select({ id: schema.sdOutboundMessages.messageId }).from(schema.sdOutboundMessages)
     .where(eq(schema.sdOutboundMessages.issueId, issue.id)).orderBy(desc(schema.sdOutboundMessages.id)).limit(1)
@@ -92,7 +95,7 @@ export async function sendRequestMail(o: {
     ? (await db.select({ name: schema.users.displayName }).from(schema.users).where(eq(schema.users.id, o.authorId)).limit(1))[0]
     : undefined
   const webUrl = process.env.WEB_URL || 'http://localhost:3001'
-  const domain = mailDomain(replyTo ?? smtp.from, webUrl)
+  const domain = mailDomain(replyTo ?? ownSender?.address ?? smtp?.from ?? '', webUrl)
   const body = o.body ? (o.body.length > MAX_BODY_CHARS ? `${o.body.slice(0, MAX_BODY_CHARS)}\n[...]` : o.body) : undefined
 
   for (const u of recipients) {
@@ -113,7 +116,7 @@ export async function sendRequestMail(o: {
       mergedInto: o.mergedInto,
       requestUrl: portalRequestUrl(webUrl, desk.slug, issue.issueKey),
       replyHint: !!replyTo,
-    }, headers as unknown as Record<string, string>)
+    }, headers as unknown as Record<string, string>, { serviceDeskId: desk.id })
   }
   return { queued: recipients.length }
 }

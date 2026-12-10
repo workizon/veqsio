@@ -74,7 +74,7 @@ function UserMenu() {
         className="flex items-center gap-2 h-11 pl-1.5 pr-2 rounded-full hover:bg-[var(--surface-2)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-300)]"
       >
         <span className="sr-only">{tr('Account menu for')} {name}</span>
-        <Avatar name={name} size="lg" className="!w-8 !h-8" />
+        <Avatar name={name} src={me.data.avatarUrls?.['48x48']} size="lg" className="!w-8 !h-8" />
         <ChevronDown aria-hidden className={`w-4 h-4 text-[var(--text-tertiary)] transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (

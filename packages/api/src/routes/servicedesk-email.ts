@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 import { zValidator } from '@hono/zod-validator'
 import { z } from 'zod'
-import { and, desc, eq } from 'drizzle-orm'
+import { and, desc, eq, inArray } from 'drizzle-orm'
 import { createHash, randomBytes, timingSafeEqual } from 'crypto'
 import { db } from '../db'
 import * as schema from '@veqsio/db'
@@ -14,6 +14,8 @@ import {
   MIN_POLL_SECONDS, MAX_POLL_SECONDS, clampPollSeconds, isBlockedImapHost, pollDesk, settingsOf, testImapConnection, type ImapSettings,
 } from '../servicedesk/imap-poller'
 import { encryptSecret, secretsConfigured } from '../auth/secrets'
+import { isBlockedSmtpHost, senderOfChannel, sendTestMail } from '../servicedesk/desk-sender'
+import { getTransporter, mailTransportOverride } from '../services/email'
 
 const app = new Hono<AppContext>()
 const notFound = (c: any) => c.json({ errorMessages: ['Not found'] }, 404)
@@ -50,11 +52,29 @@ const imapUpdate = z.object({
   folder: z.string().trim().min(1).max(255).optional(),
   pollSeconds: z.number().int().min(MIN_POLL_SECONDS, `Poll interval must be at least ${MIN_POLL_SECONDS} seconds`).max(MAX_POLL_SECONDS).optional(),
 }).strict()
+const smtpUpdate = z.object({
+  host: z.string().trim().max(255).regex(hostRe, 'Invalid host').nullable().optional(),
+  port: z.number().int().min(1).max(65535).optional(),
+  tls: z.boolean().nullable().optional(),
+  user: z.string().trim().max(320).nullable().optional(),
+  /** Write-only. Omit or send an empty string to keep the stored password; send null to remove it. */
+  password: z.string().max(1000).nullable().optional(),
+}).strict()
+const routeInput = z.object({
+  address: z.string().trim().toLowerCase().max(320).email(),
+  requestTypeId: z.number().int().positive(),
+}).strict()
 const channelUpdate = z.object({
   enabled: z.boolean().optional(),
   defaultRequestTypeId: z.number().int().positive().nullable().optional(),
   allowedSenderDomains: z.array(z.string().max(253).regex(domainRe)).max(50).optional(),
   replyAddress: z.string().trim().max(320).email().nullable().optional(),
+  /** Own sender of this desk; empty = the instance mail server and its From address. */
+  fromAddress: z.string().trim().max(320).email().nullable().optional(),
+  fromName: z.string().trim().max(200).nullable().optional(),
+  smtp: smtpUpdate.optional(),
+  /** Aliases of the mailbox and the request type mail to each of them becomes. Replaces the whole list. */
+  routes: z.array(routeInput).max(50).optional(),
   imap: imapUpdate.optional(),
 }).strict()
 const imapTestBody = z.object({
@@ -79,7 +99,7 @@ async function adminGuard(c: any): Promise<{ desk: Desk } | Response> {
 const isResponse = (v: unknown): v is Response => v instanceof Response
 
 /** Public view: never includes the secret or its hash. */
-function channelView(desk: Desk, ch: Channel | undefined) {
+function channelView(desk: Desk, ch: Channel | undefined, routes: Array<{ address: string; requestTypeId: number }> = []) {
   return {
     configured: !!ch,
     enabled: ch?.enabled ?? false,
@@ -87,7 +107,19 @@ function channelView(desk: Desk, ch: Channel | undefined) {
     allowedSenderDomains: (ch?.allowedSenderDomains as string[] | undefined) ?? [],
     inboundPath: `/rest/servicedeskapi/inbound-email/${desk.slug}`,
     replyAddress: ch?.replyAddress ?? null,
+    fromAddress: ch?.fromAddress ?? null,
+    fromName: ch?.fromName ?? null,
     // The password is never returned, only whether one is stored.
+    smtp: {
+      host: ch?.smtpHost ?? '',
+      port: ch?.smtpPort ?? 587,
+      tls: ch?.smtpTls ?? null,
+      user: ch?.smtpUser ?? '',
+      passwordSet: !!ch?.smtpPasswordEncrypted,
+    },
+    /** What the customers actually get: the desk's own sender, or the instance one. */
+    senderMode: ch?.smtpHost ? 'own-smtp' : ch?.fromAddress ? 'own-from' : 'instance',
+    routes,
     imap: {
       enabled: ch?.imapEnabled ?? false,
       host: ch?.imapHost ?? '',
@@ -107,10 +139,13 @@ function channelView(desk: Desk, ch: Channel | undefined) {
 
 const loadChannel = async (deskId: number) =>
   (await db.select().from(schema.sdEmailChannels).where(eq(schema.sdEmailChannels.serviceDeskId, deskId)).limit(1))[0]
+const loadRoutes = async (deskId: number) =>
+  (await db.select({ address: schema.sdEmailRoutes.address, requestTypeId: schema.sdEmailRoutes.requestTypeId }).from(schema.sdEmailRoutes)
+    .where(eq(schema.sdEmailRoutes.serviceDeskId, deskId)).orderBy(schema.sdEmailRoutes.address))
 
 app.get('/rest/servicedeskapi/servicedesk/:id/email-channel', requireAuth, async (c) => {
   const g = await adminGuard(c); if (isResponse(g)) return g
-  return c.json(channelView(g.desk, await loadChannel(g.desk.id)))
+  return c.json(channelView(g.desk, await loadChannel(g.desk.id), await loadRoutes(g.desk.id)))
 })
 
 app.put('/rest/servicedeskapi/servicedesk/:id/email-channel', requireAuth, zValidator('json', channelUpdate), async (c) => {
@@ -125,6 +160,33 @@ app.put('/rest/servicedeskapi/servicedesk/:id/email-channel', requireAuth, zVali
   const patch: Partial<typeof schema.sdEmailChannels.$inferInsert> = {}
   if (body.replyAddress !== undefined) patch.replyAddress = body.replyAddress
   const existingCh = await loadChannel(g.desk.id)
+  if (body.fromAddress !== undefined) patch.fromAddress = body.fromAddress || null
+  if (body.fromName !== undefined) patch.fromName = body.fromName || null
+  if (body.smtp) {
+    const s = body.smtp
+    if (s.host && isBlockedSmtpHost(s.host)) return c.json({ errorMessages: ['This host is not allowed'] }, 400)
+    if (s.host !== undefined) patch.smtpHost = s.host || null
+    if (s.port !== undefined) patch.smtpPort = s.port
+    if (s.tls !== undefined) patch.smtpTls = s.tls
+    if (s.user !== undefined) patch.smtpUser = s.user || null
+    if (s.password === null) patch.smtpPasswordEncrypted = null
+    else if (s.password) {
+      if (!secretsConfigured()) return c.json({ errorMessages: ['SECRETS_ENCRYPTION_KEY is not configured, the mail server password cannot be stored'] }, 400)
+      patch.smtpPasswordEncrypted = encryptSecret(s.password)
+    }
+    const host = patch.smtpHost !== undefined ? patch.smtpHost : existingCh?.smtpHost
+    const fromAddr = patch.fromAddress !== undefined ? patch.fromAddress : existingCh?.fromAddress
+    const user = patch.smtpUser !== undefined ? patch.smtpUser : existingCh?.smtpUser
+    if (host && !fromAddr && !(user && /^[^@\s]+@[^@\s]+$/.test(user))) {
+      return c.json({ errorMessages: ['An own mail server needs a From address'] }, 400)
+    }
+  }
+  if (body.routes) {
+    const ids = [...new Set(body.routes.map((r) => r.requestTypeId))]
+    const known = ids.length ? await db.select({ id: schema.requestTypes.id }).from(schema.requestTypes).where(and(inArray(schema.requestTypes.id, ids), eq(schema.requestTypes.serviceDeskId, g.desk.id))) : []
+    if (known.length !== ids.length) return c.json({ errorMessages: ['Unknown request type'] }, 400)
+    if (new Set(body.routes.map((r) => r.address)).size !== body.routes.length) return c.json({ errorMessages: ['Each address can be used once'] }, 400)
+  }
   if (body.imap) {
     const i = body.imap
     if (i.host && isBlockedImapHost(i.host)) return c.json({ errorMessages: ['This host is not allowed'] }, 400)
@@ -153,12 +215,20 @@ app.put('/rest/servicedeskapi/servicedesk/:id/email-channel', requireAuth, zVali
   if (body.defaultRequestTypeId !== undefined) patch.defaultRequestTypeId = body.defaultRequestTypeId
   if (body.allowedSenderDomains !== undefined) patch.allowedSenderDomains = normalizeDomains(body.allowedSenderDomains)
 
+  const saveRoutes = async () => {
+    if (!body.routes) return
+    await db.transaction(async (tx) => {
+      await tx.delete(schema.sdEmailRoutes).where(eq(schema.sdEmailRoutes.serviceDeskId, g.desk.id))
+      if (body.routes!.length) await tx.insert(schema.sdEmailRoutes).values(body.routes!.map((r) => ({ serviceDeskId: g.desk.id, address: r.address, requestTypeId: r.requestTypeId })))
+    })
+  }
   const existing = existingCh
   if (existing) {
     const [row] = Object.keys(patch).length
       ? await db.update(schema.sdEmailChannels).set(patch).where(eq(schema.sdEmailChannels.id, existing.id)).returning()
       : [existing]
-    return c.json(channelView(g.desk, row))
+    await saveRoutes()
+    return c.json(channelView(g.desk, row, await loadRoutes(g.desk.id)))
   }
   // First configuration: create the channel and reveal the generated secret once.
   const secret = newSecret()
@@ -166,7 +236,26 @@ app.put('/rest/servicedeskapi/servicedesk/:id/email-channel', requireAuth, zVali
     .values({ ...patch, serviceDeskId: g.desk.id, secretHash: sha256Hex(secret) })
     .onConflictDoNothing().returning()
   if (!row) return c.json({ errorMessages: ['Conflict, please retry'] }, 409)
-  return c.json({ ...channelView(g.desk, row), secret }, 201)
+  await saveRoutes()
+  return c.json({ ...channelView(g.desk, row, await loadRoutes(g.desk.id)), secret }, 201)
+})
+
+/** Send a test mail through the desk's sender (own SMTP, own From, or the instance one) to the signed-in administrator. */
+app.post('/rest/servicedeskapi/servicedesk/:id/email-channel/test-send', requireAuth, zValidator('json', z.object({ to: z.string().trim().max(320).email().optional() }).strict()), async (c) => {
+  const g = await adminGuard(c); if (isResponse(g)) return g
+  const to = c.req.valid('json').to ?? c.get('user')!.email
+  if (!to) return c.json({ ok: false, error: 'Your account has no e-mail address; give one to send the test to' }, 400)
+  const ch = await loadChannel(g.desk.id)
+  let sender = senderOfChannel(ch)
+  if (!sender) {
+    // no own sender: the test goes out the way customer mail does, through the instance mail server
+    const { getSmtpConfig } = await import('../services/email')
+    const smtp = await getSmtpConfig()
+    if (!smtp) return c.json({ ok: false, error: 'No mail server is configured: set one for this desk or for the whole instance' })
+    const address = /<([^>]+)>/.exec(smtp.from)?.[1] ?? smtp.from
+    sender = { from: smtp.from, address, smtp: null }
+  }
+  return c.json(await sendTestMail(sender, to, g.desk.name, await getTransporter(), mailTransportOverride()))
 })
 
 /** Try the mailbox with the given (or stored) settings. Admin only; never returns the password. */

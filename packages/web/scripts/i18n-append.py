@@ -26,7 +26,7 @@ cur = {}
 for m in re.finditer(r'^  ("(?:[^"\\]|\\.)*"): ("(?:[^"\\]|\\.)*"),?$', open(path, encoding='utf-8').read(), re.M):
     cur[json.loads(m.group(1))] = json.loads(m.group(2))
 for k in keys:
-    if k in tr and k not in cur and tr[k].strip() and ph(k) == ph(tr[k]) and tr[k] != k:
+    if k in tr and k not in cur and tr[k].strip() and ph(k) == ph(tr[k]):
         cur[k] = tr[k]
 body = ',\n'.join(f'  {json.dumps(k, ensure_ascii=False)}: {json.dumps(v, ensure_ascii=False)}' for k, v in sorted(cur.items()))
 hdr = open(path, encoding='utf-8').read().split('\n')[0]

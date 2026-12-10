@@ -3,18 +3,18 @@
 
 import { getIntlLocale } from '@/lib/i18n'
 import { useI18n } from '@/hooks/use-i18n'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Link from 'next/link'
 import { AppLayout } from '@/components/app-layout'
 import { Breadcrumb } from '@/components/breadcrumb'
 import { EmptyState } from '@/components/empty-state'
 import { Spinner } from '@/components/spinner'
 import { useMyIssues } from '@/hooks/use-dashboards'
-import { useMyself, useUpdateMyself } from '@/hooks/use-issues'
+import { useMyself, useUpdateMyself, useUploadMyAvatar, useRemoveMyAvatar } from '@/hooks/use-issues'
 import { useActivityStream } from '@/hooks/use-dashboards'
 import { Avatar } from '@/components/avatar'
 import { toast } from '@/components/toast'
-import { Edit3, Mail, User, CheckCircle2, Clock, ArrowRight, KeyRound } from 'lucide-react'
+import { Camera, Trash2, Edit3, Mail, User, CheckCircle2, Clock, ArrowRight, KeyRound } from 'lucide-react'
 
 export default function ProfilePage() {
   const { tr } = useI18n();
@@ -24,6 +24,9 @@ export default function ProfilePage() {
   const { data: activity, isLoading: activityLoading } = useActivityStream(10)
 
   const update = useUpdateMyself()
+  const uploadAvatar = useUploadMyAvatar()
+  const removeAvatar = useRemoveMyAvatar()
+  const fileInput = useRef<HTMLInputElement>(null)
   const [editing, setEditing] = useState(false)
   const [displayName, setDisplayName] = useState('')
 
@@ -45,6 +48,21 @@ export default function ProfilePage() {
     )
   }
 
+  const AVATAR_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp']
+  const handleAvatarPick = async (file: File | undefined) => {
+    if (fileInput.current) fileInput.current.value = ''
+    if (!file) return
+    if (!AVATAR_TYPES.includes(file.type)) { toast(tr('Use a PNG, JPEG, GIF or WebP picture'), 'error'); return }
+    if (file.size > 2 * 1024 * 1024) { toast(tr('The picture is too large (2 MB at most)'), 'error'); return }
+    try { await uploadAvatar.mutateAsync(file); toast(tr('Profile picture updated'), 'success') }
+    catch (e: any) { toast(e?.message || tr('Could not upload the picture'), 'error') }
+  }
+  const handleAvatarRemove = async () => {
+    try { await removeAvatar.mutateAsync(); toast(tr('Profile picture removed'), 'success') }
+    catch (e: any) { toast(e?.message || tr('Could not remove the picture'), 'error') }
+  }
+  const avatarSrc = user.avatarUrls?.['48x48']
+
   const handleSave = async () => {
     const name = displayName.trim()
     if (!name) { toast(tr('Display name cannot be empty'), 'error'); return }
@@ -65,7 +83,20 @@ export default function ProfilePage() {
 
         {/* Profile card */}
         <div className="veqsio-card flex flex-col sm:flex-row items-start gap-4">
-          <Avatar name={user.name || user.displayName || 'User'} size="lg" />
+          <div className="flex flex-col items-center gap-2 shrink-0">
+            <Avatar name={user.name || user.displayName || 'User'} src={avatarSrc} size="xl" />
+            <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/gif,image/webp" className="sr-only" aria-label={tr('Upload a profile picture')} onChange={(e) => handleAvatarPick(e.target.files?.[0])} />
+            <div className="flex gap-1">
+              <button type="button" onClick={() => fileInput.current?.click()} disabled={uploadAvatar.isPending} className="veqsio-btn-secondary flex items-center gap-1 text-xs disabled:opacity-60">
+                <Camera className="w-3.5 h-3.5" />{uploadAvatar.isPending ? tr('Uploading…') : avatarSrc ? tr('Change photo') : tr('Add photo')}
+              </button>
+              {avatarSrc && (
+                <button type="button" onClick={handleAvatarRemove} disabled={removeAvatar.isPending} className="veqsio-btn-secondary flex items-center gap-1 text-xs disabled:opacity-60" aria-label={tr('Remove photo')} title={tr('Remove photo')}>
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-start justify-between gap-2">
               <div>

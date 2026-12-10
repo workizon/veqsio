@@ -4,6 +4,22 @@ All notable changes to Veqsio (community edition). The format follows [Keep a Ch
 version numbers follow [Semantic Versioning](https://semver.org/). Every `## [x.y.z]` section is published as the notes of the GitHub
 release `vx.y.z` (see `scripts/release.sh`). The enterprise edition (`veqsio-ee`) uses the same version numbers.
 
+## [1.4.1] - 2026-12-10
+
+### Added
+- Service desk: every desk can have its own mail sender. On the desk's E-mail page set a From name and address, or a whole mail server (SMTP host, port, TLS, user, password; the password is stored encrypted). Customer mail of that desk leaves through it; desks without these settings keep using the instance mail settings (nothing changes by default). A "Send test e-mail" button sends a message to your own address through the desk sender. API: `fromAddress`, `fromName`, `smtp` and `routes` on `PUT /rest/servicedeskapi/servicedesk/{id}/email-channel`, and `POST .../email-channel/test-send`. Private and local mail server hosts are refused.
+- Service desk: extra addresses (aliases) per desk. Mail sent to an alias that reaches the polled mailbox (matched on the To, Cc, Delivered-To and X-Original-To headers) creates a request of the request type chosen for that address, so one mailbox can serve billing@, support@ and so on.
+- Profile pictures: everyone can upload or remove their own photo on the profile page (PNG, JPEG, GIF or WebP, up to 2 MB; the file type is checked by its contents, SVG is not accepted). The photo is shown next to the assignee and reporter of issues, comment authors, watchers, board cards and the backlog, the issue sidebar, project roles, the dashboard, the user picker and the customer portal menu; a picture that cannot be loaded falls back to the initials. API: `POST` and `DELETE /rest/api/2/myself/avatar`, and `GET /rest/api/2/myself` now returns `avatarUrls`; comment authors, watchers and project role members carry `avatarUrl`.
+- Interface languages: Italian, Polish, Korean, Turkish and Hindi.
+- E-mails (notifications, approvals, SLA, sprint, intake, service desk updates, password reset) are sent in the recipient's language, in all 13 interface languages. The language comes from the personal choice in the app (stored on the account), else the instance default language.
+- Demo data: portraits for the demo users (`packages/web/public/demo-avatars`), and a new script `scripts/demo/seed-gaps.ts` that fills the areas the other seeds left empty (automation rules, initiatives, milestones, intake, saved views and filters, teamspaces, status updates, recurring issues, git links, inbound sources, webhooks, customers and organisations, canned responses, knowledge base, on-call, e-mail channel).
+
+### Changed
+- Several small interface texts (such as "of", "by", "or", "at") were hard-coded English and are translated now.
+
+### Database
+- Migrations `0047_user_locale` (the language choice on the account) and `0048_sd_email_sender` (new columns for the desk sender, the table `sd_email_routes`). They run on start-up.
+
 ## [1.4.0] - 2026-12-07
 
 ### Changed

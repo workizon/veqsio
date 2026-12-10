@@ -25,6 +25,11 @@ export interface EmailChannel {
   inboundPath: string
   replyAddress: string | null
   imap: ImapView
+  fromAddress: string | null
+  fromName: string | null
+  smtp: { host: string; port: number; tls: boolean | null; user: string; passwordSet: boolean }
+  senderMode: 'instance' | 'own-from' | 'own-smtp'
+  routes: Array<{ address: string; requestTypeId: number }>
   /** Present only in the response that creates the channel; shown once. */
   secret?: string
 }
@@ -35,6 +40,10 @@ export interface EmailChannelUpdate {
   allowedSenderDomains?: string[]
   replyAddress?: string | null
   imap?: ImapUpdate
+  fromAddress?: string | null
+  fromName?: string | null
+  smtp?: { host?: string | null; port?: number; tls?: boolean | null; user?: string | null; password?: string | null }
+  routes?: Array<{ address: string; requestTypeId: number }>
 }
 
 export const useEmailChannel = (deskId: number) =>
@@ -63,5 +72,11 @@ export function useRotateEmailSecret(deskId: number) {
   return useMutation({
     mutationFn: () => api<{ secret: string }>(`${SD}/servicedesk/${deskId}/email-channel/rotate-secret`, { method: 'POST' }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['sd', deskId, 'email-channel'] }),
+  })
+}
+
+export function useTestSend(deskId: number) {
+  return useMutation({
+    mutationFn: () => api<{ ok: boolean; error?: string; to?: string }>(`${SD}/servicedesk/${deskId}/email-channel/test-send`, { method: 'POST' }),
   })
 }

@@ -9,6 +9,7 @@ import { AppLayout } from '@/components/app-layout'
 import { PageHeader } from '@/components/page-header'
 import { Spinner } from '@/components/spinner'
 import { ImapSettings } from '@/components/servicedesk/imap-settings'
+import { SenderSettings } from '@/components/servicedesk/sender-settings'
 import {
   useDeskRequestTypes, useEmailChannel, useRotateEmailSecret, useUpdateEmailChannel,
 } from '@/hooks/use-servicedesk-email'
@@ -129,6 +130,8 @@ export default function EmailChannelPage() {
             </section>
 
             <ImapSettings deskId={id} channel={channel.data} />
+
+            <SenderSettings deskId={id} channel={channel.data} />
 
             <section className="veqsio-card p-4 space-y-3" aria-labelledby="email-secret">
               <h2 id="email-secret" className="text-heading-2">{tr('Inbound secret')}</h2>

@@ -103,7 +103,7 @@ export const IssueRow = memo(function IssueRow({ issue, containerId, selected, o
       </span>
       <span className="shrink-0 w-7 flex justify-center">
         {issue.assignee ? (
-          <Avatar name={issue.assignee.name} initials={issue.assignee.initials} size="sm" />
+          <Avatar name={issue.assignee.name} initials={issue.assignee.initials} src={issue.assignee.avatarUrl} size="sm" />
         ) : (
           <span className="w-5 h-5 rounded-full border border-dashed border-[var(--surface-4)]" title={tr('Unassigned')} aria-label={tr('Unassigned')} />
         )}
