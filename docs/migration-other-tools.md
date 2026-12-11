@@ -1,6 +1,6 @@
 # Importing from Linear, Asana, ClickUp and JSON
 
-Admin page: **Administration > Import from other tools** (`/admin/migration`). It lists every source: Jira (live REST), Jira backup file, Linear, Asana, ClickUp, CSV and JSON. Everything on it is restricted to system administrators.
+Admin page: **Administration > Import from other tools** (`/admin/migration`). It lists every source: Jira (live REST), Jira backup file, Linear, Asana, ClickUp, Redmine (see [migration-redmine.md](migration-redmine.md)), CSV and JSON. Everything on it is restricted to system administrators.
 
 All four new importers share one engine and behave the same way:
 

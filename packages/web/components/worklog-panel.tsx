@@ -3,7 +3,11 @@
 
 import { getIntlLocale } from '@/lib/i18n'
 import { useI18n } from '@/hooks/use-i18n'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import { DraftNotice } from '@/components/draft-notice'
+import { useDraft } from '@/hooks/use-draft'
+import { useMyself } from '@/hooks/use-issues'
+import { worklogDraftKey } from '@/lib/drafts'
 import {
   useIssueWorklogs,
   useCreateWorklog,
@@ -57,6 +61,16 @@ export function WorklogForm({
       : new Date().toISOString().slice(0, 16)
   )
 
+  // Autosaved draft for a new worklog only (editing an existing one starts from its saved values).
+  const { data: me } = useMyself()
+  const draftValue = useMemo(() => ({ timeInput, comment }), [timeInput, comment])
+  const draft = useDraft({
+    key: me && !existing ? worklogDraftKey(me.id, issueKey) : null,
+    value: draftValue,
+    onRestore: (d) => { setTimeInput(d.timeInput ?? ''); setComment(d.comment ?? '') },
+    onDiscard: () => { setTimeInput(''); setComment('') },
+  })
+
   const create = useCreateWorklog()
   const update = useUpdateWorklog()
   const isPending = create.isPending || update.isPending
@@ -101,6 +115,7 @@ export function WorklogForm({
         },
         {
           onSuccess: () => {
+            draft.clear()
             toast(tr('Worklog logged'), 'success')
             onClose()
           },
@@ -112,6 +127,7 @@ export function WorklogForm({
 
   return (
     <div className="space-y-4">
+      <DraftNotice savedAt={draft.restored?.savedAt ?? null} onDiscard={draft.discard} />
       <div>
         <label className="text-body-sm font-medium text-[var(--text-primary)]">
           {tr('Time Spent')} </label>

@@ -164,3 +164,46 @@ describe('XSS', () => {
     expect(renderRichText('a'.repeat(500_000)).length).toBeLessThan(250_000);
   });
 });
+
+describe('panels and diagrams', () => {
+  test('panel renders its content as Markdown, with an escaped title', () => {
+    const html = renderMarkdown(':::warning Careful <b>\nSome **bold** text\n:::')
+    expect(html).toContain('rt-panel rt-panel-warning')
+    expect(html).toContain('Careful &lt;b&gt;')
+    expect(html).toContain('<strong>bold</strong>')
+  })
+  test('expand is a details element', () => {
+    const html = renderMarkdown(':::expand More\n- a\n- b\n:::')
+    expect(html).toContain('<details class="rt-panel rt-panel-expand"><summary>More</summary>')
+    expect(html).toContain('</details>')
+  })
+  test('unknown kind or missing end stays plain text', () => {
+    expect(renderMarkdown(':::danger x\ntext\n:::')).not.toContain('rt-panel')
+    expect(renderMarkdown(':::info\nno end')).not.toContain('rt-panel')
+  })
+  test('mermaid fence keeps the escaped source for the browser to draw', () => {
+    const html = renderMarkdown('```mermaid\ngraph TD; A-->B; <script>x</script>\n```')
+    expect(html).toContain('data-mermaid')
+    expect(html).toContain('&lt;script&gt;')
+    expect(html).not.toContain('<script>')
+  })
+  test('other fences are unchanged', () => {
+    expect(renderMarkdown('```js\nx\n```')).toContain('<pre><code class="language-js">')
+  })
+})
+
+describe('attachment references', () => {
+  test('a picture reference resolves to the attachment address', async () => {
+    const { attachmentRef, renderRichText, removeAttachmentRef } = await import('@/lib/rich-text')
+    const md = `Look:\n\n${attachmentRef('pasted-1.png')}\n\nthanks`
+    const html = renderRichText(md, { resolveAttachment: (n) => (n === 'pasted-1.png' ? '/rest/api/2/attachment/7' : null) })
+    expect(html).toContain('<img src="/rest/api/2/attachment/7"')
+    expect(removeAttachmentRef(md, 'pasted-1.png')).not.toContain('attachment:')
+  })
+  test('an unknown name stays as text, a name with spaces round-trips, unsafe addresses are refused', async () => {
+    const { attachmentRef, renderRichText } = await import('@/lib/rich-text')
+    expect(renderRichText(attachmentRef('a.png'), { resolveAttachment: () => null })).toContain('[image: a.png]')
+    expect(renderRichText(attachmentRef('my shot.png'), { resolveAttachment: (n) => (n === 'my shot.png' ? '/x/1' : null) })).toContain('src="/x/1"')
+    expect(renderRichText(attachmentRef('e.png'), { resolveAttachment: () => 'javascript:alert(1)' })).not.toContain('<img')
+  })
+})

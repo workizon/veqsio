@@ -5,6 +5,8 @@ import { useI18n } from '@/hooks/use-i18n'
 import { useProjectSecurity } from '@/hooks/use-issue-security'
 import { levelChoices } from '@/lib/issue-security'
 import { RichTextEditor } from '@/components/rich-text-editor'
+import { PastedFiles } from '@/components/pasted-files'
+import { removeAttachmentRef } from '@/lib/rich-text'
 import { useState, useEffect, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { AppLayout } from '@/components/app-layout'
@@ -72,6 +74,7 @@ export default function CreateIssuePage() {
   const [issueTypeId, setIssueTypeId] = useState('')
   const [summary, setSummary] = useState('')
   const [description, setDescription] = useState('')
+  const [pasted, setPasted] = useState<File[]>([])
   const [priorityId, setPriorityId] = useState('')
   const [assigneeId, setAssigneeId] = useState('')
   const [labels, setLabels] = useState('')
@@ -184,6 +187,13 @@ export default function CreateIssuePage() {
 
       if (res.ok) {
         const data = await res.json()
+        if (pasted.length) {
+          const form = new FormData()
+          pasted.forEach((f) => form.append('file', f))
+          const up = await fetch(`/rest/api/2/issue/${encodeURIComponent(data.key)}/attachments`, { method: 'POST', body: form, credentials: 'include' })
+          if (!up.ok) toast(tr('The issue was created, but the attachments could not be uploaded'), 'error')
+          setPasted([])
+        }
         toast(t('Issue {key} created').replace('{key}', () => data.key), 'success')
         draft.clear()
         if (createAnother) {
@@ -311,7 +321,9 @@ export default function CreateIssuePage() {
               maxLength={100000}
               value={description}
               onChange={setDescription}
+              onPasteImage={(f) => setPasted((cur) => [...cur, f])}
             />
+            <PastedFiles files={pasted} onRemove={(i) => { setDescription((d) => removeAttachmentRef(d, pasted[i].name)); setPasted((cur) => cur.filter((_, j) => j !== i)) }} />
             <AiSuggest projectId={projectId} summary={summary} description={description} onApply={(a) => {
               if (a.issueTypeId) setIssueTypeId(String(a.issueTypeId))
               if (a.priorityId) setPriorityId(String(a.priorityId))

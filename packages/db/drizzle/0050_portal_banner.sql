@@ -1,0 +1,1 @@
+ALTER TABLE "service_desk_portal_settings" ADD COLUMN "banner_url" text;

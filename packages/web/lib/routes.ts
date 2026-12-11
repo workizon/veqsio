@@ -18,7 +18,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: 'Profile', href: '/profile' },
     ],
   },
-  { label: 'Projects', match: ['/projects', '/initiatives', '/teams', '/customers'], projects: true, items: [{ label: 'All projects', href: '/projects' }, { label: 'Customers', href: '/customers', hint: 'Who is waiting for which issue, and how much they matter' }, { label: 'Teamspaces', href: '/teams', hint: 'Teams, their projects and their open work' }, { label: 'Initiatives', href: '/initiatives', hint: 'Group epics and projects into one goal', feature: 'initiatives' }, { label: 'Intake', href: '/triage', hint: 'Triage incoming requests', feature: 'intake' }] },
+  { label: 'Projects', match: ['/projects', '/initiatives', '/teams', '/customers'], projects: true, items: [{ label: 'All projects', href: '/projects' }, { label: 'Customers', href: '/customers', hint: 'Who is waiting for which issue, and how much they matter' }, { label: 'Teamspaces', href: '/teams', hint: 'Teams, their projects and their open work', feature: 'teamspaces' }, { label: 'Initiatives', href: '/initiatives', hint: 'Group epics and projects into one goal', feature: 'initiatives' }, { label: 'Intake', href: '/triage', hint: 'Triage incoming requests', feature: 'intake' }] },
   {
     label: 'Filters',
     match: ['/issues', '/filters', '/views'],
@@ -66,6 +66,7 @@ export const ADMIN_LINKS: NavLink[] = [
   { label: 'Issue security', href: '/admin/issue-security', hint: 'Who can see issues with a security level' },
   { label: 'Permission helper', href: '/admin/permission-helper', hint: 'Why a user can or cannot do something' },
   { label: 'Permission review', href: '/admin/permission-review', hint: 'Who has access to which project, for audits' },
+  { label: 'Access reviews', href: '/admin/access-reviews', hint: 'Review who has access and sign off' },
   { label: 'Notification helper', href: '/admin/notification-helper', hint: 'Would a user get an e-mail, and why' },
   { label: 'Audit log', href: '/admin/audit' },
   { label: 'Configuration health', href: '/admin/health', hint: 'Misconfiguration, background jobs, last verified backup' },

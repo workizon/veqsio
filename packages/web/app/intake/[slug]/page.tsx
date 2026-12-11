@@ -3,7 +3,10 @@
 
 import { useI18n } from '@/hooks/use-i18n'
 import { PoweredBy } from '@/components/powered-by'
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
+import { DraftNotice } from '@/components/draft-notice'
+import { useDraft } from '@/hooks/use-draft'
+import { intakeDraftKey } from '@/lib/drafts'
 import { useParams } from 'next/navigation'
 import { Logo } from '@/components/logo'
 import { Spinner } from '@/components/spinner'
@@ -21,6 +24,15 @@ export default function PublicIntakePage() {
   const [honeypot, setHoneypot] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+
+  // Autosaved draft in this browser: title and description only (name and e-mail are personal data and are not kept).
+  const draftValue = useMemo(() => ({ title: values.title, description: values.description }), [values.title, values.description])
+  const draft = useDraft({
+    key: state === 'ready' ? intakeDraftKey(slug) : null,
+    value: draftValue,
+    onRestore: (d) => setValues((v) => ({ ...v, title: d.title ?? '', description: d.description ?? '' })),
+    onDiscard: () => setValues((v) => ({ ...v, title: '', description: '' })),
+  })
 
   useEffect(() => {
     document.title = tr('Submit a request')
@@ -40,6 +52,7 @@ export default function PublicIntakePage() {
         ...(form!.fields.email !== 'off' ? { email: values.email.trim() } : {}),
         website: honeypot,
       })
+      draft.clear()
       setState('sent')
     } catch (err) {
       const status = (err as { status?: number }).status
@@ -71,6 +84,7 @@ export default function PublicIntakePage() {
           <form onSubmit={send} className="veqsio-card p-6 space-y-4" aria-labelledby={`${id}-h`}>
             <h1 id={`${id}-h`} className="text-heading-1">{form.title}</h1>
             {form.intro && <p className="whitespace-pre-wrap text-[var(--text-secondary)]">{form.intro}</p>}
+            <DraftNotice savedAt={draft.restored?.savedAt ?? null} onDiscard={draft.discard} />
             <div>
               <label htmlFor={`${id}-title`} className="block text-sm font-medium mb-1">{tr('Title')} <span aria-hidden>*</span></label>
               <input id={`${id}-title`} className="veqsio-input w-full" required maxLength={200} value={values.title} onChange={set('title')} autoFocus />

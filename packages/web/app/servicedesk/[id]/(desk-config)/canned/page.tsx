@@ -9,7 +9,8 @@ import { useParams } from 'next/navigation'
 import { AppLayout } from '@/components/app-layout'
 import { PageHeader } from '@/components/page-header'
 import { Spinner } from '@/components/spinner'
-import { useCannedResponses, useDeleteCanned, useDesks, useSaveCanned } from '@/hooks/use-servicedesk'
+import { uploadCannedImage, useCannedResponses, useDeleteCanned, useDesks, useSaveCanned } from '@/hooks/use-servicedesk'
+import { RichText } from '@/components/rich-text'
 import { confirmDialog } from '@/components/dialogs'
 
 export default function CannedResponsesPage() {
@@ -60,7 +61,7 @@ export default function CannedResponsesPage() {
                   </div>
                 )}
               </div>
-              <pre className="whitespace-pre-wrap text-sm text-[var(--text-secondary)] font-sans">{c.body}</pre>
+              <div className="text-sm text-[var(--text-secondary)]"><RichText value={c.body} /></div>
             </li>
           ))}
         </ul>
@@ -80,7 +81,7 @@ export default function CannedResponsesPage() {
             </div>
             <div className="space-y-1">
               <label htmlFor="canned-body" className="text-sm">{tr('Text')}</label>
-              <RichTextEditor id="canned-body" label={tr('Text')} rows={6} maxLength={10000} mentions={false} value={body} onChange={setBody} />
+              <RichTextEditor id="canned-body" label={tr('Text')} rows={6} maxLength={10000} mentions={false} value={body} onChange={setBody} uploadImage={(f) => uploadCannedImage(id, f)} />
             </div>
             {save.error && <div role="alert" className="text-[var(--error)]">{save.error.message}</div>}
             <div className="flex gap-2">

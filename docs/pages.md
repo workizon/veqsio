@@ -93,3 +93,67 @@ Personal access tokens need a `*`, `read:*` or `write:*` scope (pages are not pa
 
 ## Keyboard shortcuts
 On a page (not while typing): **E** edit, **Shift+L** lock or unlock, **Shift+R** archive or restore (archiving asks for confirmation). **Esc** leaves focus mode.
+
+## Page restrictions
+
+A page can carry restrictions on top of the rules above. They only narrow what the space already allows, except on workspace
+pages, where the edit list is what grants the right to edit.
+
+* **View list:** if it is not empty, only the people and groups named in it, the author and administrators see the page. For
+  everyone else it is missing from the tree, search and history and answers 404. Anyone named in the edit list sees it too.
+* **Edit list:** if it is not empty, only the people and groups named in it, the author, project administrators and
+  administrators can edit. In a project the people named still need **Edit issues**. A lock keeps working on top of this.
+* **Who changes them:** the author, project administrators and administrators, while they can see the page. A change that would
+  take away your own access is refused.
+* **Dialog:** the **Restrictions** button in the page toolbar (shown to people who may change them) opens two lists, *Who can view* and
+  *Who can edit*, with a search box for people and groups.
+* `GET /pages/:id/restrictions` (names, for people who may change them; others only learn whether the page is restricted) and
+  `PUT /pages/:id/restrictions` with `{ "view": [{ "type": "user" | "group", "id": 1 }], "edit": [...] }`, which replaces both lists.
+* **Inheritance:** a restriction applies to every page below it. A page below can narrow it further but never widen it: a person
+  named only on the child still cannot see or edit it if the parent hides it from them, and being the author of the child does
+  not help. The author of the parent, the people named on it and administrators pass it. A restricted branch is therefore
+  invisible as a whole, so a visible page never shows a hidden parent in its breadcrumb.
+* **Moving** a page below a parent you cannot see is refused. Moving it under a restricted parent restricts it.
+* On a workspace page an edit list grants the right only on that page; to let a team edit a whole branch, name them on each page.
+
+
+## Pictures
+
+Paste a picture (Ctrl/Cmd+V) into the page editor or a page comment: it is uploaded to `POST /rest/api/2/pages/:id/images` (needs edit or comment rights, PNG/JPEG/GIF/WebP, 10 MB) and the Markdown gets a site-relative link. Pictures are not public: `GET /rest/api/2/pages/:id/images/:name` checks that the caller may view the page (view restrictions included) and redirects to a short-lived signed link.
+
+## Panels and diagrams
+
+Available wherever Markdown is rendered (pages, comments, issues).
+
+Panels:
+
+```
+:::info Optional title
+Text with **Markdown** inside.
+:::
+```
+
+Kinds: `info`, `note`, `warning`, `success`, `error`, and `expand` (collapsible; the title is the clickable line). Panels do not nest.
+
+Diagrams: a fenced block with the language `mermaid` is drawn in the browser (flowchart, sequence, Gantt, class, state, ER, ...). The library is loaded only when a text contains such a block, runs in Mermaid's `strict` security mode, and a broken diagram stays visible as its source.
+
+## Diagrams (draw.io)
+
+In the page editor, **Diagram** opens the draw.io editor in a dialog. Saving stores the diagram as a PNG with its own XML inside (a page picture, so it is private and follows the page's view restrictions) and appends `![Diagram](...)` to the text. In view mode, click a diagram to edit it: the editor opens with the same drawing, and saving replaces the picture in the page and creates a new page version.
+
+The editor is the open draw.io web app, loaded in an iframe from `https://embed.diagrams.net`; the drawing stays in the browser and is sent to Veqsio only when you save. To keep even the editor files inside your network, run your own draw.io (the `jgraph/drawio` image, Apache-2.0) and enter its address under **Administration > Instance settings > Pages > draw.io editor address** (`https://drawio.example.com`; plain `http://` only for localhost). The setting applies within a few seconds, no rebuild; `NEXT_PUBLIC_DRAWIO_URL` stays as the default at build time. Veqsio checks that messages come from exactly that address.
+
+## Tables and export
+
+**Tables.** In a page (and in comments and issues) a table can be sorted: click a column header (ascending, descending, original order; click again). Numbers (`1,234.5`, `12%`, `$5`), dates (`2026-12-11`) and text sort as what they are, empty cells stay last. A table with six or more rows also gets a filter box above it (every word must appear in the row). Sorting and filtering only change what is shown; the text of the page is untouched.
+
+**Export.** The **Export** menu on a page offers:
+- **PDF (print)**: a clean copy opens in a new window and the print dialog appears; choose "Save as PDF". Browsers that block pop-ups need the site allowed.
+- **Word (.doc)**: a Word-readable file with the page as shown (panels, tables, pictures embedded). Diagrams drawn from Mermaid code are vector images that Word may not show; the PDF route keeps them.
+- **Markdown (.md)**: the page text as it is stored.
+
+Exports always contain every table row (a filter in use is ignored), open collapsible sections, and leave the page controls out.
+
+## Demo data
+
+`packages/db/seed-demo-pages.ts` adds four demo pages (Team handbook, Formatting showcase with panels, Mermaid diagrams and a sortable table, Leadership notes restricted to administrators, and Budget 2027 under it that inherits the restriction). `seed-demo.ts` calls it; on a demo database seeded earlier run `bun run seed:demo-pages` in `packages/db` (safe to repeat).

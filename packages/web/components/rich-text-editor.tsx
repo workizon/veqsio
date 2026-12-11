@@ -8,6 +8,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { AtSign, Bold, Code, FileCode, Heading2, Italic, Link2, List, ListChecks, ListOrdered, Quote, Strikethrough } from 'lucide-react'
 import { RichText } from '@/components/rich-text'
 import { htmlHasRichStructure, htmlToMarkdown, tsvToMarkdownTable } from '@/lib/html-to-markdown'
+import { attachmentRef } from '@/lib/rich-text'
 import {
   continueList, insertBlock, insertCodeBlock, insertLink, insertText, mentionAt, prefixLines, wrapSelection,
   type EditState,
@@ -42,6 +43,8 @@ export interface RichTextEditorProps {
   issueKey?: string
   /** Custom image uploader (e.g. the service desk portal). Takes precedence over issueKey. */
   uploadImage?: (file: File) => Promise<UploadedImage>
+  /** No issue yet: a pasted picture is handed to the form, which uploads it as an attachment after creation. */
+  onPasteImage?: (file: File) => void
   /** Ctrl/Cmd+Enter */
   onSubmit?: () => void
   /** Extra controls rendered at the end of the toolbar (e.g. canned responses). */
@@ -68,7 +71,7 @@ async function uploadIssueImage(issueKey: string, file: File): Promise<UploadedI
 
 export function RichTextEditor({
   value, onChange, label, id, placeholder, rows = 5, maxLength, disabled, autoFocus, mentions = true,
-  issueKey, uploadImage, onSubmit, toolbarExtra, className = '',
+  issueKey, uploadImage, onPasteImage, onSubmit, toolbarExtra, className = '',
 }: RichTextEditorProps) {
   const { tr } = useI18n();
 
@@ -203,7 +206,22 @@ export function RichTextEditor({
     const html = cd.getData('text/html')
     // Copying from Excel also puts a bitmap on the clipboard: prefer the table when HTML is present.
     if (image && !(html && /<table[\s>]/i.test(html))) {
-      if (!canUpload) return
+      if (!canUpload) {
+        e.preventDefault()
+        if (image.size > MAX_IMAGE_BYTES) { setStatus({ kind: 'error', text: tr('Image is too large (max 10 MB)') }); return }
+        if (onPasteImage) {
+          const ext = (image.type.split('/')[1] || 'png').replace(/[^a-z0-9]/gi, '')
+          const name = `pasted-${Date.now()}.${ext}`
+          onPasteImage(new File([image], name, { type: image.type }))
+          // the picture appears in the text where it was pasted; it is shown once the item exists and the file is attached under this name
+          const at = state()
+          apply(insertBlock(at, attachmentRef(name)))
+          setStatus({ kind: 'info', text: tr('Picture added to the attachments; it will be uploaded when you submit') })
+        } else {
+          setStatus({ kind: 'error', text: tr('Pictures can be pasted after the item is created') })
+        }
+        return
+      }
       e.preventDefault()
       if (image.size > MAX_IMAGE_BYTES) { setStatus({ kind: 'error', text: tr('Image is too large (max 10 MB)') }); return }
       const at = state()

@@ -2,6 +2,8 @@ import { and, eq, inArray, sql } from 'drizzle-orm'
 import { db } from '../../db'
 import * as schema from '@veqsio/db'
 import { generateIssueKey } from '../../issues/key-generator'
+import { uploadFile } from '../../storage/service'
+import { importWiki } from '../wiki/import'
 import { Resolver } from '../resolver'
 import type { NormalizedUser } from '../rest/mapper'
 import {
@@ -62,7 +64,7 @@ export interface ToolReport {
   dryRun: boolean
   cancelled: boolean
   projects: ProjectStats[]
-  totals: { projects: number; issues: number; created: number; updated: number; skipped: number; failed: number; comments: number; links: number; subtasks: number; sprints: number }
+  totals: { projects: number; issues: number; created: number; updated: number; skipped: number; failed: number; comments: number; links: number; subtasks: number; sprints: number; worklogs: number; attachments: number; versions: number; watchers: number; history: number; groups: number; wikiPages: number }
   users: { matched: number; created: number; unmatched: number; sample: Array<{ name: string | null; email: string | null; action: 'matched' | 'create' | 'created' | 'unassigned' }> }
   newValues: { statuses: string[]; issueTypes: string[]; priorities: string[]; labels: string[] }
   /** Source data that exists but cannot be represented in Veqsio: field -> number of items. */
@@ -115,7 +117,7 @@ const LINK_TYPES: Record<LinkKind, { name: string; inward: string; outward: stri
 export function emptyReport(source: ToolSourceId, dryRun: boolean): ToolReport {
   return {
     source, dryRun, cancelled: false, projects: [],
-    totals: { projects: 0, issues: 0, created: 0, updated: 0, skipped: 0, failed: 0, comments: 0, links: 0, subtasks: 0, sprints: 0 },
+    totals: { projects: 0, issues: 0, created: 0, updated: 0, skipped: 0, failed: 0, comments: 0, links: 0, subtasks: 0, sprints: 0, worklogs: 0, attachments: 0, versions: 0, watchers: 0, history: 0, groups: 0, wikiPages: 0 },
     users: { matched: 0, created: 0, unmatched: 0, sample: [] },
     newValues: { statuses: [], issueTypes: [], priorities: [], labels: [] },
     unsupported: {}, warnings: [], errors: [],
@@ -210,7 +212,7 @@ export async function runToolImport(
   const issueLocal = new Map<string, number>() // external issue id -> Veqsio id (this run)
   const seenIssues = new Set<string>()
   const parents: Array<{ child: number; parentExt: string; childExt: string }> = []
-  const links: Array<{ from: number; toExt: string; kind: LinkKind; fromExt: string; proj: ProjState }> = []
+  const links: Array<{ from: number; toExt: string; kind: LinkKind; fromExt: string; proj: ProjState; inverse?: boolean }> = []
   const dryIssueIds = new Set<string>()
   const dryLinks = new Set<string>()
   let processed = 0
@@ -257,6 +259,15 @@ export async function runToolImport(
 
     for (const s of p.statuses) noteNew('statuses', s.name)
     for (const c of p.components) if (!dryRun) await resolver.component(localId, c.slice(0, 255))
+    for (const v of p.versions ?? []) {
+      report.totals.versions++
+      if (dryRun) continue
+      const vid = await resolver.version(localId, v.name.slice(0, 255))
+      await db.update(schema.versions).set({
+        description: v.description ?? null, startDate: v.startDate ? v.startDate.toISOString().slice(0, 10) : null,
+        releaseDate: v.releaseDate ? v.releaseDate.toISOString().slice(0, 10) : null, released: !!v.released, archived: !!v.archived,
+      }).where(eq(schema.versions.id, vid))
+    }
 
     // Board with one column per status, plus sprints/cycles.
     if (dryRun) { st.stats.columns = p.statuses.length; st.stats.sprints = p.sprints.length; report.totals.sprints += p.sprints.length; return }
@@ -301,6 +312,49 @@ export async function runToolImport(
     }
   }
 
+  /** Target versions, watchers, worklogs, attachments and field history; each piece is recorded so a re-run never duplicates it. */
+  const importExtras = async (i: ToolIssue, issueId: number, proj: ProjState, existed: boolean): Promise<void> => {
+    const [issue] = await db.select({ key: schema.issues.issueKey }).from(schema.issues).where(eq(schema.issues.id, issueId)).limit(1)
+    await db.delete(schema.issueFixVersions).where(eq(schema.issueFixVersions.issueId, issueId))
+    for (const name of new Set((i.fixVersions ?? []).map((x) => x.trim().slice(0, 255)).filter(Boolean))) {
+      await db.insert(schema.issueFixVersions).values({ issueId, versionId: await resolver.version(proj.localId, name) }).onConflictDoNothing()
+    }
+    for (const w of i.watchers ?? []) {
+      const uid = await user(w)
+      if (uid) await db.insert(schema.watchers).values({ issueId, userId: uid }).onConflictDoNothing()
+      report.totals.watchers++
+    }
+    for (const w of i.worklogs ?? []) {
+      const author = await user(w.author)
+      const values = { issueId, issueKey: issue.key, authorId: author, authorName: w.author?.name ?? null, authorEmail: w.author?.email ?? null, description: w.comment ?? null, timeSpentSeconds: w.seconds, started: w.startedAt }
+      const ref = await getRef('worklog', w.id)
+      if (ref) { await db.update(schema.worklogs).set(values).where(eq(schema.worklogs.id, ref)); continue }
+      const [row] = await db.insert(schema.worklogs).values(values).returning({ id: schema.worklogs.id })
+      await setRef('worklog', w.id, row.id)
+      report.totals.worklogs++
+    }
+    for (const a of i.attachments ?? []) {
+      if (await getRef('attachment', a.id)) continue
+      try {
+        const bytes = await a.download()
+        const up = await uploadFile(proj.stats.key, issue.key, bytes, a.filename, a.mimeType)
+        const [row] = await db.insert(schema.attachments).values({ issueId, filename: a.filename.slice(0, 255), filesize: bytes.length, mimetype: a.mimeType.slice(0, 100), storageKey: up.storageKey, authorId: await user(a.author), createdAt: a.createdAt ?? new Date() }).returning({ id: schema.attachments.id })
+        await setRef('attachment', a.id, row.id)
+        report.totals.attachments++
+      } catch (e: any) { warn(`${i.identifier ?? i.id}: the attachment "${a.filename}" could not be copied (${String(e?.message ?? e).slice(0, 80)})`) }
+    }
+    if (i.history?.length && !(await getRef('history', i.id))) {
+      for (let n = 0; n < i.history.length; n += 200) {
+        await db.insert(schema.issueHistory).values(await Promise.all(i.history.slice(n, n + 200).map(async (h) => ({
+          issueId, fieldName: h.field, oldValue: h.from, newValue: h.to, authorId: await user(h.author), createdAt: h.createdAt ?? new Date(),
+        }))))
+      }
+      await setRef('history', i.id, issueId)
+      report.totals.history += i.history.length
+    }
+    void existed
+  }
+
   const processIssue = async (i: ToolIssue): Promise<void> => {
     const proj = projects.get(i.projectId)
     if (!proj) throw new Error(`${i.identifier ?? i.id}: unknown project ${i.projectId}`)
@@ -332,12 +386,16 @@ export async function runToolImport(
       return
     }
     const commentCount = opts.includeComments === false ? 0 : i.comments.length
+    for (const w of i.worklogs ?? []) await user(w.author)
+    for (const w of i.watchers ?? []) await user(w)
     if (dryRun) {
+      report.totals.worklogs += i.worklogs?.length ?? 0; report.totals.attachments += i.attachments?.length ?? 0
+      report.totals.watchers += i.watchers?.length ?? 0; report.totals.history += i.history?.length ?? 0
       if (existingId) { stats.updated++; report.totals.updated++ } else { stats.created++; report.totals.created++ }
       stats.comments += commentCount; report.totals.comments += commentCount
       dryIssueIds.add(i.id)
       if (i.parentId) parents.push({ child: 0, parentExt: i.parentId, childExt: i.id })
-      for (const l of i.links) links.push({ from: 0, toExt: l.targetId, kind: l.kind, fromExt: i.id, proj })
+      for (const l of i.links) links.push({ from: 0, toExt: l.targetId, kind: l.kind, fromExt: i.id, proj, inverse: l.inverse })
       return
     }
 
@@ -411,8 +469,9 @@ export async function runToolImport(
         stats.comments++; report.totals.comments++
       }
     }
+    await importExtras(i, issueId, proj, existingId !== null)
     if (i.parentId) parents.push({ child: issueId, parentExt: i.parentId, childExt: i.id })
-    for (const l of i.links) links.push({ from: issueId, toExt: l.targetId, kind: l.kind, fromExt: i.id, proj })
+    for (const l of i.links) links.push({ from: issueId, toExt: l.targetId, kind: l.kind, fromExt: i.id, proj, inverse: l.inverse })
   }
 
   const lookupIssue = async (ext: string): Promise<number | null> => {
@@ -431,6 +490,27 @@ export async function runToolImport(
     if (item.kind === 'warning') { warn(item.message); continue }
     try {
       if (item.kind === 'project') { await upsertProject(item.project); continue }
+      if (item.kind === 'group') {
+        report.totals.groups++
+        if (dryRun) { for (const m of item.group.members) await user(m); continue }
+        const [existing] = await db.select().from(schema.groups).where(eq(schema.groups.name, item.group.name.slice(0, 255))).limit(1)
+        const gid = existing?.id ?? (await db.insert(schema.groups).values({ name: item.group.name.slice(0, 255), description: `Imported from ${source}` }).returning({ id: schema.groups.id }))[0].id
+        for (const m of item.group.members) { const uid = await user(m); if (uid) await db.insert(schema.userGroups).values({ userId: uid, groupId: gid }).onConflictDoNothing() }
+        continue
+      }
+      if (item.kind === 'wiki') {
+        const pr = projects.get(item.projectId)
+        report.totals.wikiPages += item.exp.pages.length
+        for (const pg of item.exp.pages) for (const w of pg.warnings) warn(`Wiki "${pg.title}": ${w}`)
+        for (const pg of item.exp.pages) for (const f of pg.skippedFiles) warn(`Wiki "${pg.title}": the file "${f}" stays in ${source} (pages hold pictures only)`)
+        if (!dryRun && pr?.localId) {
+          // Pages have no external references: the wiki of a project is imported once, a re-run leaves it alone (edits made in Veqsio stay)
+          if (await getRef('wiki', item.projectId)) { warn(`The wiki of project ${pr.stats.key} was imported before and is not imported again`); report.totals.wikiPages -= item.exp.pages.length; continue }
+          await importWiki(item.exp, { userId: actingUserId, projectId: pr.localId, parentId: null })
+          await setRef('wiki', item.projectId, pr.localId)
+        }
+        continue
+      }
       await processIssue(item.issue)
     } catch (e: any) {
       if (item.kind === 'issue') {
@@ -439,7 +519,7 @@ export async function runToolImport(
         report.totals.failed++
         err(`${item.issue.identifier ?? item.issue.id}: ${e?.message ?? e}`)
       } else {
-        err(`Project ${item.project.name}: ${e?.message ?? e}`)
+        err(`${item.kind === 'project' ? `Project ${item.project.name}` : item.kind === 'group' ? `Group ${item.group.name}` : `Wiki of project ${item.projectId}`}: ${e?.message ?? e}`)
       }
     }
     if (item.kind === 'issue') {
@@ -467,19 +547,21 @@ export async function runToolImport(
       if (dryRun) {
         if (!dryIssueIds.has(l.toExt) && !(await lookupIssue(l.toExt))) { missingLinks++; continue }
         // Same de-duplication as the real run: symmetric "relates" pairs count once.
-        const pair = l.kind === 'Relates' ? [l.fromExt, l.toExt].sort().join('|') : `${l.fromExt}|${l.toExt}`
+        const [a, b] = l.inverse ? [l.toExt, l.fromExt] : [l.fromExt, l.toExt]
+        const pair = l.kind === 'Relates' ? [a, b].sort().join('|') : `${a}|${b}`
         if (dryLinks.has(`${l.kind}|${pair}`)) continue
         dryLinks.add(`${l.kind}|${pair}`)
         l.proj.stats.links++; report.totals.links++
         continue
       }
-      const toId = await lookupIssue(l.toExt)
-      if (!toId || toId === l.from) { missingLinks++; continue }
+      const other = await lookupIssue(l.toExt)
+      if (!other || other === l.from) { missingLinks++; continue }
+      const [fromId, toId] = l.inverse ? [other, l.from] : [l.from, other]
       const typeId = await resolver.linkType(LINK_TYPES[l.kind])
       const dir = (a: number, b: number) => and(eq(schema.issueLinks.issueId, a), eq(schema.issueLinks.linkedIssueId, b), eq(schema.issueLinks.linkTypeId, typeId))
-      const [dup] = await db.select({ id: schema.issueLinks.id }).from(schema.issueLinks).where(l.kind === 'Relates' ? sql`(${dir(l.from, toId)}) or (${dir(toId, l.from)})` : dir(l.from, toId)).limit(1)
+      const [dup] = await db.select({ id: schema.issueLinks.id }).from(schema.issueLinks).where(l.kind === 'Relates' ? sql`(${dir(fromId, toId)}) or (${dir(toId, fromId)})` : dir(fromId, toId)).limit(1)
       if (!dup) {
-        await db.insert(schema.issueLinks).values({ issueId: l.from, linkedIssueId: toId, linkTypeId: typeId })
+        await db.insert(schema.issueLinks).values({ issueId: fromId, linkedIssueId: toId, linkTypeId: typeId })
         l.proj.stats.links++; report.totals.links++
       }
     }

@@ -28,6 +28,9 @@ import { portalRequestLimit, portalCommentLimit } from '../servicedesk/limits'
 import { issueVisibleSql } from '../security/issue-security'
 import { compileQueueJql, queueScope, queueOrder } from '../servicedesk/queue-jql'
 import { buildJQLContext } from './search'
+import { uploadFile, deleteFile } from '../storage/service'
+import { sniff } from '../migration/rest/avatars'
+import { EXT_BY_MIME, PORTAL_IMAGE_MAX_BYTES, isPortalImageSlot, ownPortalImageKey, portalImageScope, storedPictureLink } from '../servicedesk/portal-images'
 
 const app = new Hono<AppContext>()
 const notFound = (c: any) => c.json({ errorMessages: ['Not found'] }, 404)
@@ -468,7 +471,7 @@ async function portalSettingsFor(desk: Desk) {
   const extra = [...new Set(types.map((t) => t.groupName).filter((n): n is string => !!n))].filter((n) => !configured.includes(n))
   return {
     portalTitle: st?.portalTitle ?? null, introduction: st?.introduction ?? null,
-    logoUrl: st?.logoUrl ?? null, accentColor: st?.accentColor ?? null,
+    logoUrl: st?.logoUrl ?? null, bannerUrl: st?.bannerUrl ?? null, accentColor: st?.accentColor ?? null,
     groups: [...configured, ...extra].map((name) => ({ name, requestTypeCount: types.filter((t) => t.groupName === name).length })),
   }
 }
@@ -493,6 +496,41 @@ app.put('/rest/servicedeskapi/servicedesk/:id/portal-settings', requireAuth, zj(
     await tx.insert(schema.serviceDeskPortalSettings).values({ serviceDeskId: g.desk.id, ...values })
       .onConflictDoUpdate({ target: schema.serviceDeskPortalSettings.serviceDeskId, set: values })
   })
+  return c.json(await portalSettingsFor(g.desk))
+})
+
+/** Logo and banner of the portal, uploaded as pictures (PNG, JPEG, GIF or WebP, 2 MB at most). Administrators of the desk only. */
+app.post('/rest/servicedeskapi/servicedesk/:id/portal-settings/image/:slot', requireAuth, async (c) => {
+  const g = await staffGuard(c, 'admin'); if (isResponse(g)) return g
+  const slot = c.req.param('slot')
+  if (!isPortalImageSlot(slot)) return c.json({ errorMessages: ['Not found'] }, 404)
+  const form = await c.req.formData().catch(() => null)
+  const file = form?.get('file')
+  if (!(file instanceof File)) return c.json({ errorMessages: ['No file provided'] }, 400)
+  if (file.size > PORTAL_IMAGE_MAX_BYTES) return c.json({ errorMessages: ['The picture is too large (2 MB at most)'] }, 400)
+  const bytes = Buffer.from(await file.arrayBuffer())
+  const mime = sniff(bytes.subarray(0, 16))
+  if (!mime) return c.json({ errorMessages: ['Use a PNG, JPEG, GIF or WebP picture'] }, 400)
+  const [before] = await db.select().from(schema.serviceDeskPortalSettings).where(eq(schema.serviceDeskPortalSettings.serviceDeskId, g.desk.id)).limit(1)
+  const up = await uploadFile(portalImageScope(g.desk.id), 'avatars', bytes, `${slot}.${EXT_BY_MIME[mime]}`, mime)
+  const column = slot === 'logo' ? 'logoUrl' : 'bannerUrl'
+  const values = { [column]: storedPictureLink(up.publicUrl), updatedAt: new Date() }
+  await db.insert(schema.serviceDeskPortalSettings).values({ serviceDeskId: g.desk.id, ...values })
+    .onConflictDoUpdate({ target: schema.serviceDeskPortalSettings.serviceDeskId, set: values })
+  const old = ownPortalImageKey(before?.[column], g.desk.id)
+  if (old) await deleteFile(old).catch(() => {})
+  return c.json(await portalSettingsFor(g.desk), 201)
+})
+
+app.delete('/rest/servicedeskapi/servicedesk/:id/portal-settings/image/:slot', requireAuth, async (c) => {
+  const g = await staffGuard(c, 'admin'); if (isResponse(g)) return g
+  const slot = c.req.param('slot')
+  if (!isPortalImageSlot(slot)) return c.json({ errorMessages: ['Not found'] }, 404)
+  const [before] = await db.select().from(schema.serviceDeskPortalSettings).where(eq(schema.serviceDeskPortalSettings.serviceDeskId, g.desk.id)).limit(1)
+  const column = slot === 'logo' ? 'logoUrl' : 'bannerUrl'
+  if (before) await db.update(schema.serviceDeskPortalSettings).set({ [column]: null, updatedAt: new Date() }).where(eq(schema.serviceDeskPortalSettings.serviceDeskId, g.desk.id))
+  const old = ownPortalImageKey(before?.[column], g.desk.id)
+  if (old) await deleteFile(old).catch(() => {})
   return c.json(await portalSettingsFor(g.desk))
 })
 
@@ -898,7 +936,7 @@ app.get('/rest/servicedeskapi/portal/:slug', requireAuth, async (c) => {
   const [types, ps] = await Promise.all([visibleRequestTypes(c, g.desk), portalSettingsFor(g.desk)])
   return c.json({
     name: g.desk.name, slug: g.desk.slug, description: g.desk.description, welcomeMessage: g.desk.welcomeMessage,
-    portalTitle: ps.portalTitle, introduction: ps.introduction, logoUrl: ps.logoUrl, accentColor: ps.accentColor,
+    portalTitle: ps.portalTitle, introduction: ps.introduction, logoUrl: ps.logoUrl, bannerUrl: ps.bannerUrl, accentColor: ps.accentColor,
     groups: ps.groups.map((x) => x.name),
     requestTypes: types.map((t) => {
       const defs = t.fields as FieldDef[]

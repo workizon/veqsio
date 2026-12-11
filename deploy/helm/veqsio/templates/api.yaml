@@ -1,0 +1,100 @@
+{{- range $role := list "api" "worker" }}
+{{- $v := index $.Values $role }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $.Release.Name }}-{{ $role }}
+  labels: {{ include "veqsio.labels" $ | nindent 4 }}
+spec:
+  {{- if not (and (eq $role "api") $v.autoscaling.enabled) }}
+  replicas: {{ $v.replicas }}
+  {{- end }}
+  selector:
+    matchLabels: {{ include "veqsio.selector" (dict "Release" $.Release "component" $role) | nindent 6 }}
+  {{- if eq $role "api" }}
+  strategy:
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  {{- else }}
+  strategy:
+    type: Recreate        # one worker at a time; a second one would only skip locked jobs
+  {{- end }}
+  template:
+    metadata:
+      labels: {{ include "veqsio.selector" (dict "Release" $.Release "component" $role) | nindent 8 }}
+    spec:
+      terminationGracePeriodSeconds: {{ if eq $role "api" }}{{ $v.terminationGracePeriodSeconds }}{{ else }}40{{ end }}
+      {{- with $.Values.imagePullSecrets }}
+      imagePullSecrets: {{ toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: {{ $role }}
+          image: {{ include "veqsio.image" (dict "Values" $.Values "repo" $.Values.image.api) }}
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          ports:
+            - { name: http, containerPort: 3000 }
+          env:
+            {{- include "veqsio.apiEnv" $ | nindent 12 }}
+            - name: VEQSIO_ROLE
+              value: {{ if eq $role "api" }}web{{ else }}worker{{ end }}
+          startupProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 3
+            failureThreshold: 40
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 15
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet: { path: /ready, port: http }
+            periodSeconds: 5
+            timeoutSeconds: 5
+          resources: {{ toYaml $v.resources | nindent 12 }}
+          securityContext: {{ toYaml $.Values.securityContext | nindent 12 }}
+      {{- with $v.nodeSelector }}
+      nodeSelector: {{ toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $v.tolerations }}
+      tolerations: {{ toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $v.affinity }}
+      affinity: {{ toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-api
+  labels: {{ include "veqsio.labels" . | nindent 4 }}
+spec:
+  selector: {{ include "veqsio.selector" (dict "Release" .Release "component" "api") | nindent 4 }}
+  ports:
+    - { name: http, port: 80, targetPort: http }
+{{- if .Values.api.autoscaling.enabled }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ .Release.Name }}-api
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: {{ .Release.Name }}-api }
+  minReplicas: {{ .Values.api.autoscaling.minReplicas }}
+  maxReplicas: {{ .Values.api.autoscaling.maxReplicas }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: {{ .Values.api.autoscaling.targetCPUUtilizationPercentage }} }
+{{- end }}
+{{- if .Values.api.podDisruptionBudget.enabled }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ .Release.Name }}-api
+spec:
+  minAvailable: {{ .Values.api.podDisruptionBudget.minAvailable }}
+  selector:
+    matchLabels: {{ include "veqsio.selector" (dict "Release" .Release "component" "api") | nindent 6 }}
+{{- end }}

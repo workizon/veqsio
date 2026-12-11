@@ -37,6 +37,9 @@ export const FEATURES: readonly FeatureDef[] = [
   { id: 'initiatives', name: 'Initiatives', description: 'Workspace-level initiatives that group epics and projects, with rolled-up progress, health and a timeline.', paths: [/^\/rest\/api\/2\/initiatives(\/|$)/] },
   { id: 'milestones', projectScoped: true, name: 'Milestones', description: 'Project milestones with a target date and linked issues, shown on the roadmap and in the issue sidebar.', paths: [/^\/rest\/api\/2\/project\/[^/]+\/milestones/, /^\/rest\/api\/2\/issue\/[^/]+\/milestones/] },
   { id: 'agents', name: 'AI agents', description: 'Agent service accounts that can be assigned and mentioned, signed run triggers, the per-issue run log and the agent run API.', paths: [/^\/rest\/api\/2\/admin\/agents/, /^\/rest\/api\/2\/agent-runs/, /^\/rest\/api\/2\/issue\/[^/]+\/agent-runs/, /^\/rest\/api\/2\/project\/[^/]+\/agents/], note: 'Agents stop being triggered while it is off; their users and tokens are kept.' },
+  { id: 'teamspaces', name: 'Teamspaces', description: 'Teams with their projects and open work.', paths: [/^\/rest\/api\/2\/teamspace(\/|$)/] },
+  { id: 'oncall', name: 'On-call', description: 'On-call schedules, overrides and alert routing with escalation.', paths: [/^\/rest\/api\/2\/oncall(\/|$)/] },
+  { id: 'ai', name: 'AI assist', description: 'Summaries, suggestions, release notes, post-incident reviews and automation drafts that use the configured AI provider.', paths: [/^\/rest\/api\/2\/ai(\/|$)/, /^\/rest\/api\/2\/issue\/ai(\/|$)/, /^\/rest\/api\/2\/issue\/[^/]+\/ai(\/|$)/, /^\/rest\/api\/2\/automation\/ai(\/|$)/, /^\/rest\/api\/2\/project\/[^/]+\/ai(\/|$)/], note: 'AI agents are switched separately.' },
   { id: 'integrations', projectScoped: true, name: 'Integrations', description: 'Inbound webhooks (alerts, CI, Sentry) that create and update issues, and Slack / Microsoft Teams notification channels.', paths: [/^\/rest\/api\/2\/webhooks\/inbound\//, /^\/rest\/api\/2\/project\/[^/]+\/inbound-sources/, /^\/rest\/api\/2\/project\/[^/]+\/notification-channels/, /^\/rest\/api\/2\/admin\/notification-channels/], note: 'Inbound sources answer 404 and chat channels stay silent while it is off; their configuration is kept.' },
 ];
 
@@ -71,6 +74,11 @@ export function featureOfPath(path: string): FeatureDef | undefined {
   return FEATURES.find((f) => f.paths.some((re) => re.test(path)));
 }
 
+/** Every switch that covers the path: a path can belong to two (the AI draft of an automation rule needs Automation and AI assist). */
+export function featuresOfPath(path: string): FeatureDef[] {
+  return FEATURES.filter((f) => f.paths.some((re) => re.test(path)));
+}
+
 /** Project key of a request path, when the path belongs to one project (project/:key/... or issue/KEY-n/...). */
 export function projectKeyOfPath(path: string): string | null {
   const m = /^\/rest\/(?:api\/2|agile\/1\.0)\/project\/([^/]+)/.exec(path);
@@ -94,14 +102,16 @@ export async function projectDisabledFeatures(projectKey: string): Promise<Set<s
 /** Answers 404 for the API routes of a switched-off feature. */
 export function featureGate() {
   return createMiddleware(async (c, next) => {
-    const f = featureOfPath(c.req.path);
-    if (f && (await disabledFeatures()).has(f.id)) {
-      return c.json({ errorMessages: [`${f.name} is switched off on this instance`] }, 404);
-    }
-    if (f?.projectScoped) {
-      const key = projectKeyOfPath(c.req.path);
-      if (key && (await projectDisabledFeatures(key)).has(f.id)) {
-        return c.json({ errorMessages: [`${f.name} is switched off for this project`] }, 404);
+    const hit = featuresOfPath(c.req.path);
+    if (hit.length) {
+      const off = await disabledFeatures();
+      const closed = hit.find((f) => off.has(f.id));
+      if (closed) return c.json({ errorMessages: [`${closed.name} is switched off on this instance`] }, 404);
+      for (const f of hit.filter((x) => x.projectScoped)) {
+        const key = projectKeyOfPath(c.req.path);
+        if (key && (await projectDisabledFeatures(key)).has(f.id)) {
+          return c.json({ errorMessages: [`${f.name} is switched off for this project`] }, 404);
+        }
       }
     }
     await next();

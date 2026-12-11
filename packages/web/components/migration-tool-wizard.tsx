@@ -8,13 +8,13 @@ import Link from 'next/link'
 import { AppLayout } from '@/components/app-layout'
 import { Spinner } from '@/components/spinner'
 
-export type ToolSource = 'linear' | 'asana' | 'clickup' | 'json'
+export type ToolSource = 'linear' | 'asana' | 'clickup' | 'redmine' | 'json'
 
 interface Container { id: string; name: string; group?: string | null; issueCount: number | null; suggestedKey: string; existsInVeqsio: boolean }
 interface ProjectStats { id: string; name: string; key: string; existed: boolean; issues: number; created: number; updated: number; skipped: number; failed: number; comments: number; links: number; sprints: number; columns: number }
 interface Report {
   dryRun: boolean; cancelled: boolean; projects: ProjectStats[]
-  totals: { projects: number; issues: number; created: number; updated: number; skipped: number; failed: number; comments: number; links: number; subtasks: number; sprints: number }
+  totals: { projects: number; issues: number; created: number; updated: number; skipped: number; failed: number; comments: number; links: number; subtasks: number; sprints: number; worklogs?: number; attachments?: number; versions?: number; watchers?: number; history?: number; groups?: number; wikiPages?: number }
   users: { matched: number; created: number; unmatched: number; sample: Array<{ name: string | null; email: string | null; action: string }> }
   newValues: { statuses: string[]; issueTypes: string[]; priorities: string[]; labels: string[] }
   unsupported: Record<string, number>; warnings: string[]; errors: string[]
@@ -45,6 +45,14 @@ const COPY: Record<ToolSource, { title: string; blurb: string; tokenLabel?: stri
     help: 'ClickUp > your avatar > Settings > Apps > API Token (it starts with pk_).',
     maps: ['Spaces become projects (or one project per list); folders and lists become components', 'Statuses become statuses and board columns', 'Tasks and subtasks, first assignee and creator matched by e-mail', 'Comments, tags, priority, dates, time estimate and time spent, points as story points', 'Dependencies and linked tasks become issue links'],
     unsupported: ['Additional assignees', 'Checklists', 'Custom fields', 'Attachments', 'Sprint folders', 'Docs, whiteboards, time entries'],
+  },
+  redmine: {
+    title: 'Import from Redmine',
+    blurb: 'Projects, issues, comments, history, attachments, time entries, versions, relations, groups and the project wikis are imported through the Redmine REST API with an API key.',
+    tokenLabel: 'Redmine API key',
+    help: 'Redmine > My account > API access key. The REST API must be enabled (Administration > Settings > API). An administrator key also brings users, groups and e-mail addresses.',
+    maps: ['Projects (subprojects too) become projects', 'Trackers become issue types, statuses become statuses and board columns, priorities are mapped', 'Issues with author, assignee, dates, estimate, parent, categories (components) and target versions', 'Journals become comments and the change history; attachments are copied', 'Time entries become worklogs, versions become releases, watchers and relations are kept', 'Groups with their members; users are matched by e-mail', 'Project wikis (Textile or Markdown) become Pages', 'Custom fields and % done are kept as a table at the end of the description'],
+    unsupported: ['Roles, permissions and workflows', 'Private issues and notes (imported as visible)', 'Repositories, forums, news, documents, files', 'Gantt, saved queries', 'Wiki page history'],
   },
   json: {
     title: 'Import from a JSON file',
@@ -92,13 +100,19 @@ export function MigrationToolWizard({ source }: { source: ToolSource }) {
   const [createUsers, setCreateUsers] = useState(true)
   const [comments, setComments] = useState(true)
   const [onExisting, setOnExisting] = useState<'update' | 'skip'>('update')
+  const [baseUrl, setBaseUrl] = useState('')
+  const [wiki, setWiki] = useState(true)
+  const [attachmentsOn, setAttachmentsOn] = useState(true)
+  const [historyOn, setHistoryOn] = useState(true)
+  const [textFormat, setTextFormat] = useState<'auto' | 'textile' | 'markdown'>('auto')
   const [sessionId, setSessionId] = useState<number | null>(null)
   const [session, setSession] = useState<Session | null>(null)
 
   const options = (extra: Record<string, unknown> = {}) => ({
     containerIds: [...selected], projectKeys: Object.fromEntries([...selected].map((id) => [id, keys[id]]).filter(([, k]) => k)),
     includeComments: comments, onExisting, createMissingUsers: createUsers,
-    ...(source === 'clickup' ? { groupBy } : {}), ...extra,
+    ...(source === 'clickup' ? { groupBy } : {}),
+    ...(source === 'redmine' ? { baseUrl: baseUrl.trim(), includeWiki: wiki, includeAttachments: attachmentsOn, includeHistory: historyOn, textFormat } : {}), ...extra,
   })
 
   /** JSON for live sources, multipart for the file (bodies above 2 MiB are not accepted as JSON). */
@@ -121,7 +135,7 @@ export function MigrationToolWizard({ source }: { source: ToolSource }) {
   }
 
   const load = (gb = groupBy) => guarded(async () => {
-    const opts = source === 'clickup' ? { groupBy: gb } : {}
+    const opts = source === 'clickup' ? { groupBy: gb } : source === 'redmine' ? { baseUrl: baseUrl.trim() } : {}
     if (!isFile) {
       const me = await send<{ user: { name: string } }>('test', { options: opts })
       setConnected(me.user.name)
@@ -198,6 +212,12 @@ export function MigrationToolWizard({ source }: { source: ToolSource }) {
                     <input className="veqsio-input w-full" type="password" autoComplete="new-password" value={token} onChange={(e) => setToken(e.target.value)} />
                     <span className="text-xs text-[var(--text-tertiary)]">{copy.help}</span>
                   </label>
+                  {source === 'redmine' && (
+                    <label className="block space-y-1"><span className="text-sm font-medium">{tr('Address of your Redmine')}</span>
+                      <input className="veqsio-input w-full" type="url" placeholder="https://redmine.example.com" value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} />
+                      <span className="text-xs text-[var(--text-tertiary)]">{tr('The server must be reachable from this Veqsio server. Addresses that point to the server itself are refused.')}</span>
+                    </label>
+                  )}
                   {source === 'clickup' && (
                     <label className="block space-y-1"><span className="text-sm font-medium">{tr('One Veqsio project per')}</span>
                       <select className="veqsio-input w-full" value={groupBy} onChange={(e) => { setGroupBy(e.target.value as 'space' | 'list'); setContainers([]) }}>
@@ -208,7 +228,7 @@ export function MigrationToolWizard({ source }: { source: ToolSource }) {
                   )}
                 </>
               )}
-              <button className="veqsio-btn-primary" disabled={busy || (isFile ? !file : token.length < 6)} onClick={() => load()}>
+              <button className="veqsio-btn-primary" disabled={busy || (isFile ? !file : token.length < 6 || (source === 'redmine' && !baseUrl.trim()))} onClick={() => load()}>
                 {busy ? 'Loading…' : isFile ? 'Read file' : 'Test connection & load projects'}
               </button>
               {connected && <p className="text-sm text-green-700">{isFile ? `Read ${connected}` : `Connected as ${connected}`}</p>}
@@ -261,6 +281,20 @@ export function MigrationToolWizard({ source }: { source: ToolSource }) {
                   <label className="flex items-center gap-2"><input type="checkbox" checked={createUsers} onChange={(e) => setCreateUsers(e.target.checked)} />
                     {tr('Create placeholder users for people without a Veqsio account (matched by e-mail first; they have no password and can sign in through SSO or a password reset). Otherwise their work stays unassigned.')}</label>
                   <label className="flex items-center gap-2"><input type="checkbox" checked={comments} onChange={(e) => setComments(e.target.checked)} />{tr('Import comments')}</label>
+                  {source === 'redmine' && (
+                    <>
+                      <label className="flex items-center gap-2"><input type="checkbox" checked={wiki} onChange={(e) => setWiki(e.target.checked)} />{tr('Also import the wiki into Pages')}</label>
+                      <label className="flex items-center gap-2"><input type="checkbox" checked={attachmentsOn} onChange={(e) => setAttachmentsOn(e.target.checked)} />{tr('Also copy attachments')}</label>
+                      <label className="flex items-center gap-2"><input type="checkbox" checked={historyOn} onChange={(e) => setHistoryOn(e.target.checked)} />{tr('Also import the change history')}</label>
+                      <label className="flex items-center gap-2">{tr('Text format of your Redmine')}
+                        <select className="veqsio-input" value={textFormat} onChange={(e) => setTextFormat(e.target.value as 'auto' | 'textile' | 'markdown')}>
+                          <option value="auto">{tr('Detect automatically')}</option>
+                          <option value="textile">{tr('Textile (the Redmine default)')}</option>
+                          <option value="markdown">{tr('Markdown or CommonMark')}</option>
+                        </select>
+                      </label>
+                    </>
+                  )}
                   <label className="flex items-center gap-2">{tr('Issues imported before')} <select className="veqsio-input w-auto" value={onExisting} onChange={(e) => setOnExisting(e.target.value as 'update' | 'skip')}>
                       <option value="update">{tr('are updated from the source (local edits to imported fields are replaced)')}</option>
                       <option value="skip">{tr('are left untouched')}</option>
@@ -319,6 +353,7 @@ function ReportView({ report }: { report: Report }) {
           ? `${t.projects} project(s), ${t.issues} issue(s): ${t.created} would be created, ${t.updated} updated, ${t.skipped} skipped.`
           : `${t.created} created, ${t.updated} updated, ${t.skipped} skipped, ${t.failed} failed.`}
         {' '}{t.comments} {tr('comments,')} {t.links} {tr('links,')} {t.subtasks} {tr('sub-issues,')} {t.sprints} sprints.
+        {t.worklogs !== undefined && (t.worklogs > 0 || (t.attachments ?? 0) > 0 || (t.versions ?? 0) > 0 || (t.wikiPages ?? 0) > 0) && <> {t.worklogs} {tr('worklogs,')} {t.versions ?? 0} {tr('versions,')} {t.attachments ?? 0} {tr('attachments,')} {t.watchers ?? 0} {tr('watchers,')} {t.groups ?? 0} {tr('groups,')} {t.wikiPages ?? 0} {tr('wiki pages.')}</>}
       </p>
       <div className="overflow-x-auto">
         <table className="w-full">

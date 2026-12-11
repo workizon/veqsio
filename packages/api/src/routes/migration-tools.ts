@@ -13,9 +13,9 @@ import { cancelMigration, createAdapter, redact, SOURCE_INFO, startToolImport } 
 import { TOOL_SOURCES, type ExtractOptions, type ToolSourceId } from '../migration/tools/model'
 
 /**
- * Import from Linear, Asana, ClickUp (live, personal token) and from a generic JSON file. All routes are SYSTEM_ADMIN only.
+ * Import from Linear, Asana, ClickUp, Redmine (live, personal token / API key) and from a generic JSON file. All routes are SYSTEM_ADMIN only.
  * Tokens are used for the duration of the request / background job and are never stored, logged or echoed.
- * The provider hosts are fixed (api.linear.app, app.asana.com, api.clickup.com), so no user supplied URL is ever fetched.
+ * The hosts of Linear, Asana and ClickUp are fixed. Redmine is self-hosted, so its address comes from the administrator: it must be http(s), carry no credentials and not resolve to a loopback or link-local address (assertSafeBaseUrl); redirects are never followed and every request stays on that origin.
  *
  *   GET  /tools/sources                     descriptions of all sources
  *   POST /tools/:source/test                token check -> who am I
@@ -38,6 +38,11 @@ const optionsSchema = z.object({
   projectKeys: z.record(z.string().regex(/^[A-Za-z][A-Za-z0-9_]{0,19}$/)).optional(),
   updatedSince: z.string().datetime().optional(),
   namespace: z.string().regex(/^[A-Za-z0-9_-]{1,50}$/).optional(),
+  baseUrl: z.string().url().max(300).optional(),
+  includeWiki: z.boolean().optional(),
+  includeAttachments: z.boolean().optional(),
+  includeHistory: z.boolean().optional(),
+  textFormat: z.enum(['auto', 'textile', 'markdown']).optional(),
 }).strict()
 
 const inputSchema = z.object({
@@ -77,13 +82,15 @@ function adapterFor(source: ToolSourceId, input: Input) {
   const info = SOURCE_INFO[source]
   if (info.mode === 'live' && !input.token) throw new JsonFileError('An API token is required')
   if (info.mode === 'file' && !input.json) throw new JsonFileError('A JSON file is required')
-  return createAdapter(source, { token: input.token, json: input.json, namespace: input.options.namespace })
+  if (source === 'redmine' && !input.options.baseUrl) throw new JsonFileError('The address of your Redmine is required')
+  return createAdapter(source, { token: input.token, json: input.json, namespace: input.options.namespace, baseUrl: input.options.baseUrl })
 }
 
 function extractOptions(o: Input['options']): ExtractOptions {
   return {
     containerIds: o.containerIds, workspaceId: o.workspaceId, groupBy: o.groupBy, includeComments: o.includeComments,
     updatedSince: o.updatedSince ? new Date(o.updatedSince) : undefined,
+    includeWiki: o.includeWiki, includeAttachments: o.includeAttachments, includeHistory: o.includeHistory, textFormat: o.textFormat,
   }
 }
 
@@ -161,12 +168,12 @@ app.post('/rest/api/2/migration/tools/:source/run', ...guards, async (c) => {
     if (busy) return c.json({ errorMessages: [`An import from ${SOURCE_INFO[source].name} is already running (session ${busy.id})`], sessionId: busy.id }, 409)
   }
 
-  const { containerIds, workspaceId, groupBy, includeComments, onExisting, userMapping, createMissingUsers, projectKeys, updatedSince, namespace } = options
+  const { containerIds, workspaceId, groupBy, includeComments, onExisting, userMapping, createMissingUsers, projectKeys, updatedSince, namespace, baseUrl, includeWiki, includeAttachments, includeHistory, textFormat } = options
   const sessionId = await startToolImport({
     source, adapter, userId: user.id, secrets: token ? [token] : [],
     extract: extractOptions(options),
     engine: { dryRun, onExisting, userMapping, createMissingUsers, projectKeys, includeComments },
-    storedOptions: { containerIds, workspaceId, groupBy, includeComments, onExisting, createMissingUsers, projectKeys, updatedSince, namespace, userMappingCount: Object.keys(userMapping ?? {}).length },
+    storedOptions: { containerIds, workspaceId, groupBy, includeComments, onExisting, createMissingUsers, projectKeys, updatedSince, namespace, baseUrl, includeWiki, includeAttachments, includeHistory, textFormat, userMappingCount: Object.keys(userMapping ?? {}).length },
   })
   return c.json({ sessionId, status: 'running', dryRun }, 202)
 })

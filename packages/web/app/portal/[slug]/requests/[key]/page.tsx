@@ -3,7 +3,7 @@
 
 import { getIntlLocale } from '@/lib/i18n'
 import { useI18n } from '@/hooks/use-i18n'
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { AlertCircle, ArrowLeft, CornerDownRight, Download, Paperclip, Reply, Star } from 'lucide-react'
@@ -92,6 +92,12 @@ export default function PortalRequestPage() {
   const [replyTo, setReplyTo] = useState<{ id: number; author: string } | null>(null)
   const [rating, setRating] = useState(0)
   const [feedback, setFeedback] = useState('')
+  // pictures pasted into the description point at attachments by file name
+  const attached = usePortalAttachments(slug, key)
+  const resolveAttachment = useMemo(() => {
+    const byName = new Map((attached.data?.values ?? []).map((a) => [a.filename, a.content]))
+    return (name: string) => byName.get(name) ?? null
+  }, [attached.data])
 
   const back = (
     <Link href={`/portal/${slug}/requests`} className="inline-flex items-center gap-1.5 min-h-[44px] -ml-2 px-2 rounded-md text-body font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-300)]">
@@ -173,7 +179,7 @@ export default function PortalRequestPage() {
                 {data.description && (
                   <section aria-labelledby="desc-h" className="rounded-xl border border-[var(--surface-3)] bg-[var(--surface-0)] shadow-[var(--shadow-sm)] p-5">
                     <h2 id="desc-h" className="text-heading-3 text-[var(--text-primary)] mb-2">{tr('Description')}</h2>
-                    <RichText value={data.description} />
+                    <RichText value={data.description} resolveAttachment={resolveAttachment} />
                   </section>
                 )}
 

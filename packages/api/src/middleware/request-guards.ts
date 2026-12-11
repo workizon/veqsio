@@ -131,7 +131,7 @@ function allowedOrigins(): Set<string> {
 }
 
 /** Endpoints that accept file uploads (multipart/form-data). */
-const UPLOAD_PATH = /\/attachments?(\/|$)|\/migration\/|\/csv-import\/|\/avatar$|\/backup$|\/admin\/branding\/logo\/[a-z]+$/;
+const UPLOAD_PATH = /\/attachments?(\/|$)|\/migration\/|\/csv-import\/|\/avatar$|\/backup$|\/admin\/branding\/logo\/[a-z]+$|\/pages\/\d+\/images$|\/portal-settings\/image\/[a-z]+$|\/canned-images$/;
 
 const SAML_ACS = /^\/rest\/auth\/1\/saml\/[a-z0-9-]+\/acs$/;
 

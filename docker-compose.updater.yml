@@ -1,0 +1,29 @@
+# Optional: lets an administrator upgrade from Administration > System > Updates.
+#
+#   docker compose -f docker-compose.prod.yml -f docker-compose.updater.yml up -d updater
+#
+# The updater is the ONLY service that gets the Docker socket, which is root on the host: keep it off public networks
+# (no published port), keep UPDATER_SECRET long and private, and read docs/updates.md before enabling it.
+# The API reaches it at http://updater:3050 with a signed request; set the same VEQSIO_UPDATER_URL and VEQSIO_UPDATER_SECRET on the API.
+services:
+  updater:
+    build:
+      context: .
+      dockerfile: packages/updater/Dockerfile
+    container_name: veqsio-updater
+    restart: unless-stopped
+    environment:
+      UPDATER_SECRET: ${VEQSIO_UPDATER_SECRET:?set VEQSIO_UPDATER_SECRET (32+ characters)}
+      UPDATER_ALLOWED_REGISTRY: ${VEQSIO_UPDATER_REGISTRY:?set VEQSIO_UPDATER_REGISTRY, for example ghcr.io/veqsio/}
+      UPDATER_COMPOSE_FILE: /srv/veqsio/docker-compose.prod.yml
+      UPDATER_ENV_FILE: /srv/veqsio/.env
+      UPDATER_BACKUP_DIR: /srv/veqsio/backups
+      UPDATER_NETWORK: ${COMPOSE_PROJECT_NAME:-veqsio}_default
+      UPDATER_HEALTH_URL: http://veqsio-api:3000/rest/api/2/serverInfo
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - .:/srv/veqsio
+      - updater-state:/var/lib/veqsio-updater
+    expose: ["3050"]
+volumes:
+  updater-state:

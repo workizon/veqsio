@@ -1,7 +1,7 @@
 import { describe, test, expect } from 'bun:test'
 import {
   DRAFT_PREFIX, DRAFT_TTL_MS, issueDraftKey, quickCreateDraftKey, commentDraftKey, sanitizeDraft, isDraftEmpty, createDraftSession, descriptionDraftKey, DRAFT_DEBOUNCE_MS,
-  saveDraft, loadDraft, clearDraft, purgeExpiredDrafts, createDebouncer, describeDraftAge, type StorageLike,
+  saveDraft, loadDraft, clearDraft, purgeExpiredDrafts, createDebouncer, describeDraftAge, requestDraftKey, type StorageLike,
 } from '../lib/drafts'
 
 function memoryStorage(initial: Record<string, string> = {}): StorageLike & { data: Map<string, string> } {
@@ -243,5 +243,13 @@ describe('createDraftSession', () => {
       expect(() => { session.update({ t: 'x' }); f.advance(600); session.flush(); session.clear() }).not.toThrow()
       expect(setup(storage).session.restore()).toBeNull()
     }
+  })
+})
+
+describe('requestDraftKey', () => {
+  test('separates users, places, desks and request types', () => {
+    const a = requestDraftKey(1, 'portal', 'help', 5)
+    expect(a).toBe(requestDraftKey(1, 'portal', 'help', 5))
+    expect(new Set([a, requestDraftKey(2, 'portal', 'help', 5), requestDraftKey(1, 'agent', 'help', 5), requestDraftKey(1, 'portal', 'other', 5), requestDraftKey(1, 'portal', 'help', 6)]).size).toBe(5)
   })
 })

@@ -62,6 +62,59 @@ function createRenderer(): MD {
     return `<img src="${esc(src)}" alt="${esc(alt)}" loading="lazy" referrerpolicy="no-referrer">`;
   };
 
+
+  // Panels (Confluence-style): ":::info Optional title" ... ":::" ; kinds info, note, warning, success, error, expand (collapsible).
+  const PANEL_KINDS = ['info', 'note', 'warning', 'success', 'error', 'expand'];
+  md.block.ruler.before('fence', 'veqsio_panel', (state, startLine, endLine, silent) => {
+    const start = state.bMarks[startLine] + state.tShift[startLine];
+    const max = state.eMarks[startLine];
+    if (state.sCount[startLine] - state.blkIndent >= 4) return false;
+    const head = /^:::(info|note|warning|success|error|expand)(?:[ \t]+(.{0,200}))?$/.exec(state.src.slice(start, max).trimEnd());
+    if (!head || !PANEL_KINDS.includes(head[1])) return false;
+    // find the closing ":::" at the same nesting level (panels do not nest inside each other)
+    let line = startLine + 1;
+    let closed = false;
+    for (; line < endLine; line++) {
+      const ls = state.bMarks[line] + state.tShift[line];
+      if (state.src.slice(ls, state.eMarks[line]).trimEnd() === ':::') { closed = true; break; }
+    }
+    if (!closed) return false;
+    if (silent) return true;
+    const kind = head[1];
+    const title = (head[2] ?? '').trim();
+    const open = state.push('veqsio_panel_open', kind === 'expand' ? 'details' : 'div', 1);
+    open.block = true;
+    open.meta = { kind, title };
+    open.map = [startLine, line];
+    const oldParent = state.parentType;
+    const oldMax = state.lineMax;
+    (state as unknown as { parentType: string }).parentType = 'blockquote';
+    state.lineMax = line;
+    state.md.block.tokenize(state, startLine + 1, line);
+    state.lineMax = oldMax;
+    (state as unknown as { parentType: string }).parentType = oldParent;
+    const close = state.push('veqsio_panel_close', kind === 'expand' ? 'details' : 'div', -1);
+    close.block = true;
+    state.line = line + 1;
+    return true;
+  });
+  md.renderer.rules.veqsio_panel_open = (tokens, idx) => {
+    const { kind, title } = tokens[idx].meta as { kind: string; title: string };
+    if (kind === 'expand') return `<details class="rt-panel rt-panel-expand"><summary>${esc(title || '\u2026')}</summary>\n`;
+    return `<div class="rt-panel rt-panel-${kind}">${title ? `<div class="rt-panel-title">${esc(title)}</div>` : ''}\n`;
+  };
+  md.renderer.rules.veqsio_panel_close = (tokens, idx) => (tokens[idx].tag === 'details' ? '</details>\n' : '</div>\n');
+
+  // Diagrams: a ```mermaid fence is drawn in the browser (components/rich-text.tsx); the source stays in the HTML as text.
+  const defaultFence = md.renderer.rules.fence || ((tokens, idx, o, _e, self) => self.renderToken(tokens, idx, o));
+  md.renderer.rules.fence = (tokens, idx, o, env, self) => {
+    const t = tokens[idx];
+    if (t.info.trim().split(/\s+/)[0] === 'mermaid') {
+      return `<div class="rt-mermaid" data-mermaid><pre><code>${esc(t.content)}</code></pre></div>\n`;
+    }
+    return defaultFence(tokens, idx, o, env, self);
+  };
+
   // Tables scroll horizontally on small screens.
   md.renderer.rules.table_open = () => '<div class="rt-table-wrap"><table>\n';
   md.renderer.rules.table_close = () => '</table></div>\n';
@@ -129,9 +182,32 @@ export function renderMarkdown(src: string): string {
 }
 
 /** Render Markdown or Jira wiki markup (auto-detected) to safe HTML. */
+const ATTACHMENT_REF = /!\[([^\]\n]*)\]\(attachment:([^)\s]+)\)/g;
+
+/** The text that points a picture in the description at an attachment of the same item (`![name](attachment:name)`). */
+export function attachmentRef(filename: string): string {
+  return `![${filename.replace(/[\[\]\n]/g, ' ')}](attachment:${encodeURIComponent(filename)})`;
+}
+
+/** Removes the reference to one attachment (used when a pasted picture is taken out of the form again). */
+export function removeAttachmentRef(text: string, filename: string): string {
+  return text.split(attachmentRef(filename)).join('').replace(/\n{3,}/g, '\n\n');
+}
+
+/** Replaces `![alt](attachment:name)` by the attachment's address; a name that is not attached (yet) becomes the text `[image: alt]`. */
+export function resolveAttachmentRefs(src: string, resolve?: (filename: string) => string | null | undefined): string {
+  if (!src.includes('](attachment:')) return src;
+  return src.replace(ATTACHMENT_REF, (whole, alt: string, name: string) => {
+    let file = name;
+    try { file = decodeURIComponent(name); } catch { /* keep as written */ }
+    const url = resolve?.(file);
+    return url ? `![${alt}](${url})` : `[image: ${alt || file}]`;
+  });
+}
+
 export function renderRichText(src: string | null | undefined, opts: RenderOptions = {}): string {
   if (!src) return '';
   const format = opts.format ?? 'auto';
   const isWiki = format === 'wiki' || (format === 'auto' && looksLikeWikiMarkup(src));
-  return renderMarkdown(isWiki ? wikiToMarkdown(src.slice(0, MAX_LENGTH), opts) : src);
+  return renderMarkdown(isWiki ? wikiToMarkdown(src.slice(0, MAX_LENGTH), opts) : resolveAttachmentRefs(src, opts.resolveAttachment));
 }

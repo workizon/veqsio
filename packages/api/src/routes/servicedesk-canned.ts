@@ -7,6 +7,10 @@ import { db } from '../db'
 import * as schema from '@veqsio/db'
 import { requireAuth, type AppContext } from '../auth/middleware'
 import { getDeskRole, isStaff, type DeskRole } from '../servicedesk/service'
+import { loadPortalDesk } from '../servicedesk/access'
+import { sniff } from '../migration/rest/avatars'
+import { getSignedDownloadUrl, uploadFile } from '../storage/service'
+import { CANNED_IMAGE_MAX_BYTES, cannedImageScope, cannedImageKey, cannedImageUrl, cannedNameFromKey, parseCannedImageName } from '../servicedesk/canned-images'
 
 /** Canned responses: reusable agent reply templates, scoped per service desk. */
 const app = new Hono<AppContext>()
@@ -46,6 +50,36 @@ export function renderCanned(body: string, vars: { 'customer.name': string; 'iss
   return body.replace(/\{\{\s*([a-zA-Z_.]+)\s*\}\}/g, (m, name: string) =>
     Object.prototype.hasOwnProperty.call(vars, name) ? vars[name as keyof typeof vars] : m)
 }
+
+/** Picture pasted into a response text: desk administrators only (they write the responses). */
+app.post(`${BASE}-images`, requireAuth, async (c) => {
+  const g = await guard(c, 'admin'); if (isResponse(g)) return g
+  const form = await c.req.formData().catch(() => null)
+  const file = form?.get('file')
+  if (!(file instanceof File)) return c.json({ errorMessages: ['No file provided'] }, 400)
+  if (file.size > CANNED_IMAGE_MAX_BYTES) return c.json({ errorMessages: ['The picture is too large (10 MB at most)'] }, 400)
+  const bytes = Buffer.from(await file.arrayBuffer())
+  const mime = sniff(bytes.subarray(0, 16))
+  if (!mime) return c.json({ errorMessages: ['Use a PNG, JPEG, GIF or WebP picture'] }, 400)
+  const ext = mime === 'image/jpeg' ? 'jpg' : mime.split('/')[1]
+  const up = await uploadFile(cannedImageScope(g.desk.id), 'canned', bytes, `x.${ext}`, mime)
+  const name = cannedNameFromKey(up.storageKey)
+  if (!name) return c.json({ errorMessages: ['Use a PNG, JPEG, GIF or WebP picture'] }, 400)
+  return c.json({ url: cannedImageUrl(g.desk.id, name), name: String(file.name || name) }, 201)
+})
+
+/** A picture of a canned response is shown inside replies, so the agents and the customers of this desk may read it. */
+app.get(`${BASE}-images/:name`, requireAuth, async (c) => {
+  const user = c.get('user')!
+  const id = Number(c.req.param('id'))
+  const name = parseCannedImageName(c.req.param('name'))
+  if (!Number.isInteger(id) || !name) return notFound(c)
+  const [desk] = await db.select().from(schema.serviceDesks).where(eq(schema.serviceDesks.id, id)).limit(1)
+  if (!desk) return notFound(c)
+  const allowed = isStaff(await getDeskRole(user, desk)) || !!(await loadPortalDesk(user, desk.slug))
+  if (!allowed) return notFound(c)
+  return c.redirect(await getSignedDownloadUrl(cannedImageKey(desk.id, name)))
+})
 
 app.get(BASE, requireAuth, async (c) => {
   const g = await guard(c, 'agent'); if (isResponse(g)) return g

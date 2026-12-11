@@ -112,7 +112,7 @@ export const useFormContext = (id: number) =>
 /* ---- portal settings ---- */
 
 export interface PortalSettings {
-  portalTitle: string | null; introduction: string | null; logoUrl: string | null; accentColor: string | null
+  portalTitle: string | null; introduction: string | null; logoUrl: string | null; bannerUrl: string | null; accentColor: string | null
   groups: Array<{ name: string; requestTypeCount: number }>
   slug: string; enabled: boolean; publicSignup: boolean
 }
@@ -121,6 +121,24 @@ export const usePortalSettings = (id: number) =>
 export const useSavePortalSettings = (id: number) =>
   useDeskMutation(id, (b: Partial<Pick<PortalSettings, 'portalTitle' | 'introduction' | 'logoUrl' | 'accentColor'>> & { groups?: Array<{ name: string; renamedFrom?: string }> }) =>
     api(`${SD}/servicedesk/${id}/portal-settings`, send('PUT', b)), [['sd', id, 'portal-settings'], ['sd', id, 'rt-admin'], ['portal']])
+
+export type PortalImageSlot = 'logo' | 'banner'
+
+/** Upload (multipart, so no JSON content type) or remove the portal logo or banner. */
+export const useUploadPortalImage = (id: number) =>
+  useDeskMutation(id, async ({ slot, file }: { slot: PortalImageSlot; file: File }) => {
+    const form = new FormData()
+    form.append('file', file)
+    const res = await fetch(`${SD}/servicedesk/${id}/portal-settings/image/${slot}`, { method: 'POST', body: form, credentials: 'include' })
+    if (!res.ok) {
+      let msg = res.statusText
+      try { msg = (await res.json()).errorMessages?.join(', ') || msg } catch {}
+      throw new ApiError(msg, res.status)
+    }
+    return res.json() as Promise<PortalSettings>
+  }, [['sd', id, 'portal-settings'], ['portal']])
+export const useRemovePortalImage = (id: number) =>
+  useDeskMutation(id, (slot: PortalImageSlot) => api<PortalSettings>(`${SD}/servicedesk/${id}/portal-settings/image/${slot}`, send('DELETE')), [['sd', id, 'portal-settings'], ['portal']])
 
 /* ---- people ---- */
 

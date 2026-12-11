@@ -4,6 +4,20 @@ All notable changes to Veqsio (community edition). The format follows [Keep a Ch
 version numbers follow [Semantic Versioning](https://semver.org/). Every `## [x.y.z]` section is published as the notes of the GitHub
 release `vx.y.z` (see `scripts/release.sh`). The enterprise edition (`veqsio-ee`) uses the same version numbers.
 
+## [Unreleased]
+
+## [1.5.0] - 2026-12-11
+
+### Added
+- Import from Redmine (Administration > Import from other tools > Redmine). Reads Redmine over its REST API with an API key and changes nothing in Redmine: projects and subprojects, issues (trackers, statuses, priorities, categories as components, target versions as fix versions, estimates), comments and change history from the journals, attachments, time entries as worklogs, relations as links, watchers, users matched by e-mail, groups with members, and each project's wiki as pages. Textile and Markdown are converted; custom fields and the done ratio are added to the issue description as a table. Preview first, re-runnable without duplicates. The address is checked (http or https only, no redirects, loopback and link-local addresses refused). See `docs/migration-redmine.md`.
+- Import of wikis into Pages (Administration > Import from other tools > Confluence and XWiki): Confluence (XML export), XWiki (XAR), MediaWiki (XML), DokuWiki (ZIP of the data folder) and a ZIP of Markdown files (Outline, BookStack, Wiki.js, GitBook, Notion, Obsidian). Page trees, internal links and pictures come across, and every construct without an equivalent is listed in the preview. See `docs/migration-wiki.md`.
+
+### Changed
+- README screenshots were retaken (WebP) and cover the newest features.
+
+### Fixed
+- The account button in the top bar shows your profile picture (it always showed a generic icon), and its menu shows your own name and e-mail address instead of a fixed "Administrator".
+
 ## [1.4.1] - 2026-12-10
 
 ### Added

@@ -1,0 +1,106 @@
+# Veqsio Helm chart. PostgreSQL, Redis (or Valkey) and S3-compatible storage are NOT part of the chart: use managed
+# services or your own operators and point the chart to them.
+
+image:
+  api: ghcr.io/veqsio/veqsio-api      # replace with your registry (images are built from packages/api/Dockerfile)
+  web: ghcr.io/veqsio/veqsio-web      # packages/web/Dockerfile
+  tag: latest                         # pin a version or a digest (tag: "sha256:...") in production
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+# Public address of the installation (users open this URL).
+publicUrl: https://veqsio.example.com
+
+ingress:
+  enabled: true
+  className: ""                       # e.g. nginx
+  host: veqsio.example.com
+  tls:
+    enabled: false
+    secretName: veqsio-tls
+  annotations:
+    # ingress-nginx: attachments up to STORAGE_MAX_FILE_SIZE (100 MiB) and long-lived WebSockets
+    nginx.ingress.kubernetes.io/proxy-body-size: 110m
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+
+# Secrets. Either let the chart create a Secret from these values, or set existingSecret to a Secret that has the keys
+# DATABASE_URL, REDIS_URL, SECRETS_ENCRYPTION_KEY and (optionally) STORAGE_ACCESS_KEY_ID, STORAGE_SECRET_ACCESS_KEY,
+# SMTP_PASS, METRICS_TOKEN, VEQSIO_LICENSE_KEY.
+existingSecret: ""
+secrets:
+  databaseUrl: ""                     # postgresql://user:pass@host:5432/veqsio  (required)
+  redisUrl: ""                        # redis://host:6379                          (required)
+  # 32+ random characters, IDENTICAL on every node and never changed afterwards (it encrypts stored secrets).
+  # Generate once: openssl rand -hex 32
+  secretsEncryptionKey: ""            # (required)
+  storageAccessKeyId: ""
+  storageSecretAccessKey: ""
+  smtpPass: ""
+  metricsToken: ""
+  licenseKey: ""
+
+storage:                              # attachments; "mock" (local disk) is not allowed with several replicas
+  type: s3                            # s3 | r2
+  endpoint: ""
+  bucket: veqsio-attachments
+  region: auto
+  publicUrl: ""
+
+smtp:
+  host: ""
+  port: 587
+  user: ""
+  from: ""
+  tls: true
+
+# Extra environment variables for API and worker (any key from docs/ or .env.example).
+extraEnv: {}
+trustedProxyHops: 1                   # proxies you control in front of the API (ingress controller = 1)
+
+api:
+  replicas: 2
+  resources:
+    requests: { cpu: 250m, memory: 384Mi }
+    limits: { memory: 1Gi }
+  terminationGracePeriodSeconds: 40   # must exceed SHUTDOWN_DRAIN_MS + SHUTDOWN_TIMEOUT_MS (5 s + 25 s)
+  autoscaling:
+    enabled: false
+    minReplicas: 2
+    maxReplicas: 6
+    targetCPUUtilizationPercentage: 70
+  podDisruptionBudget:
+    enabled: true
+    minAvailable: 1
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+worker:                               # background jobs (mail queue, SLA, digests, IMAP, LDAP, recurring issues)
+  replicas: 1
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { memory: 1Gi }
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+web:
+  replicas: 2
+  resources:
+    requests: { cpu: 100m, memory: 192Mi }
+    limits: { memory: 512Mi }
+  podDisruptionBudget:
+    enabled: true
+    minAvailable: 1
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+migrations:
+  enabled: true                       # Helm hook Job: runs `bun packages/db/migrate.ts` once before install/upgrade
+  backoffLimit: 1
+
+securityContext:                      # both images run as their default user; these settings drop privileges
+  allowPrivilegeEscalation: false
+  capabilities: { drop: [ALL] }

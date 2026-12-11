@@ -15,6 +15,7 @@ import postgres from 'postgres'
 import bcrypt from 'bcryptjs'
 import { eq } from 'drizzle-orm'
 import * as schema from './schema'
+import { seedDemoPages } from './seed-demo-pages'
 
 const sql = postgres(process.env.DATABASE_URL || 'postgresql://veqsio:veqsio@localhost:5460/veqsio')
 const db = drizzle(sql, { schema })
@@ -375,6 +376,8 @@ async function main() {
     gadget(mine.id, 'pie-chart', 0, 0, { title: 'By priority', field: 'priority' }),
     gadget(mine.id, 'pie-chart', 1, 0, { title: 'By assignee', field: 'assignee' }),
   ])
+
+  await seedDemoPages(db)
 
   // Quick reminder of what was created; read the sign-in hint from here.
   console.log(`Demo data created: ${totalIssues} issues (${summaryByKey.join(', ')}), ${totalComments} comments, ${totalWorklogs} worklogs, ${people.length} extra users.`)

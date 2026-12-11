@@ -1608,13 +1608,15 @@ export const requestTypeSettings = pgTable('request_type_settings', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 });
 
-/** Per-desk portal presentation: title, introduction, ordered request type groups, logo and accent colour. */
+/** Per-desk portal presentation: title, introduction, ordered request type groups, logo, banner and accent colour. */
 export const serviceDeskPortalSettings = pgTable('service_desk_portal_settings', {
   serviceDeskId: integer('service_desk_id').primaryKey().references(() => serviceDesks.id, { onDelete: 'cascade' }),
   portalTitle: varchar('portal_title', { length: 255 }),
   introduction: text('introduction'),
   groups: jsonb('groups').default([]).notNull(), // ordered [{ name }]; request types reference a group by name
   logoUrl: text('logo_url'),
+  /** Picture across the top of the portal home page (uploaded in the portal settings). */
+  bannerUrl: text('banner_url'),
   accentColor: varchar('accent_color', { length: 20 }),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 });
@@ -1839,6 +1841,24 @@ export const pages = pgTable('pages', {
 }));
 
 /** Every saved state of a page (version 1 is the creation). */
+/**
+ * Per-page restrictions (Confluence style). No rows for a page = the normal rules apply. Rows of kind `view` limit who can
+ * see the page to the listed users and groups (plus the author and administrators); rows of kind `edit` limit who can
+ * change it. Whoever is listed under `edit` can also see the page. The subject is a user or a group, by id.
+ */
+export const pageRestrictions = pgTable('page_restrictions', {
+  id: serial('id').primaryKey(),
+  pageId: integer('page_id').notNull().references(() => pages.id, { onDelete: 'cascade' }),
+  kind: varchar('kind', { length: 8 }).notNull(), // 'view' | 'edit'
+  subjectType: varchar('subject_type', { length: 8 }).notNull(), // 'user' | 'group'
+  subjectId: integer('subject_id').notNull(),
+  createdBy: integer('created_by').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+}, (t) => ({
+  uniq: uniqueIndex('page_restrictions_uniq').on(t.pageId, t.kind, t.subjectType, t.subjectId),
+  subjectIdx: index('page_restrictions_subject_idx').on(t.subjectType, t.subjectId),
+}));
+
 export const pageVersions = pgTable('page_versions', {
   id: serial('id').primaryKey(),
   pageId: integer('page_id').notNull().references(() => pages.id, { onDelete: 'cascade' }),
@@ -2343,4 +2363,39 @@ export const customerIssueLinks = pgTable('customer_issue_links', {
 }, (t) => ({
   pk: primaryKey({ columns: [t.customerId, t.issueId] }),
   issueIdx: index('customer_issue_links_issue_idx').on(t.issueId),
+}));
+
+/**
+ * Access review campaigns with sign-off: a snapshot of who holds access to one project, and for each person a reviewer's
+ * decision (keep or revoke) with a comment. Decisions are a record; nothing is removed automatically.
+ */
+export const accessReviews = pgTable('access_reviews', {
+  id: serial('id').primaryKey(),
+  projectId: integer('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
+  title: varchar('title', { length: 255 }).notNull(),
+  dueDate: timestamp('due_date', { withTimezone: true }),
+  status: varchar('status', { length: 10 }).notNull().default('open'), // 'open' | 'closed'
+  createdBy: integer('created_by').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  closedAt: timestamp('closed_at', { withTimezone: true }),
+  closedBy: integer('closed_by').references(() => users.id, { onDelete: 'set null' }),
+}, (t) => ({
+  projectIdx: index('access_reviews_project_idx').on(t.projectId, t.status),
+}));
+
+export const accessReviewItems = pgTable('access_review_items', {
+  id: serial('id').primaryKey(),
+  reviewId: integer('review_id').notNull().references(() => accessReviews.id, { onDelete: 'cascade' }),
+  // the person as they were when the review was started (the account may change or disappear later)
+  userId: integer('user_id').references(() => users.id, { onDelete: 'set null' }),
+  username: varchar('username', { length: 255 }).notNull(),
+  displayName: varchar('display_name', { length: 255 }).notNull(),
+  active: boolean('active').notNull().default(true),
+  permissions: jsonb('permissions').notNull().$type<Array<{ name: string; via: string[] }>>(),
+  decision: varchar('decision', { length: 10 }).notNull().default('pending'), // 'pending' | 'keep' | 'revoke'
+  comment: text('comment'),
+  decidedBy: integer('decided_by').references(() => users.id, { onDelete: 'set null' }),
+  decidedAt: timestamp('decided_at', { withTimezone: true }),
+}, (t) => ({
+  reviewIdx: index('access_review_items_review_idx').on(t.reviewId),
 }));

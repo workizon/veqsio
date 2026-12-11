@@ -4,7 +4,8 @@
  * array of {kid, pem}; falls back to the licence public keys). An unsigned or wrongly signed manifest is never used.
  *
  * Document:  { "kid": "2026a", "payload": "<base64url(JSON)>", "signature": "<base64url(Ed25519 over 'VQR1.' + payload)>" }
- * Payload:   { "v": 1, "latest": "1.4.0", "releases": [{ "version": "1.4.0", "date": "2026-11-01", "security": false, "notes": "...", "minFrom": "1.2.0" }] }
+ * Payload:   { "v": 1, "latest": "1.4.0", "releases": [{ "version": "1.4.0", "date": "2026-11-01", "security": false, "notes": "...", "minFrom": "1.2.0", "images": { "api": "ghcr.io/veqsio/api@sha256:...", "web": "..." } }] }
+ * `images` is what the administration's Upgrade button installs; a release without it can only be upgraded to by hand.
  */
 import { createPublicKey, verify as cryptoVerify } from 'node:crypto';
 import { configuredPublicKeys } from '../license/public-keys';
@@ -12,7 +13,15 @@ import type { PublicKeyEntry } from '../license/verify';
 import { VERSION } from '../version';
 import { outboundFetch } from '../security/outbound';
 
-export interface ReleaseEntry { version: string; date?: string; security: boolean; notes: string; minFrom?: string }
+/** Container images of a release, pinned by content: `registry/path@sha256:<64 hex>`. Only a release that lists them can be installed from the administration. */
+export interface ReleaseImages { api: string; web: string }
+export interface ReleaseEntry { version: string; date?: string; security: boolean; notes: string; minFrom?: string; images?: ReleaseImages }
+
+const PINNED = /^[a-z0-9]+(?:[._-][a-z0-9]+)*(?::[0-9]{1,5})?(?:\/[a-z0-9]+(?:[._-][a-z0-9]+)*)+@sha256:[0-9a-f]{64}$/;
+export function parseImages(v: unknown): ReleaseImages | undefined {
+  const i = v as Partial<ReleaseImages> | null;
+  return i && typeof i.api === 'string' && typeof i.web === 'string' && PINNED.test(i.api) && PINNED.test(i.web) ? { api: i.api, web: i.web } : undefined;
+}
 export interface ReleaseManifest { latest: string; releases: ReleaseEntry[] }
 export type ManifestResult = { ok: true; manifest: ReleaseManifest } | { ok: false; reason: 'malformed' | 'unknown_kid' | 'bad_signature' }
 
@@ -49,7 +58,7 @@ export function verifyManifest(doc: unknown, keys: readonly PublicKeyEntry[]): M
     if (p?.v !== 1 || typeof p.latest !== 'string' || !Array.isArray(p.releases)) return { ok: false, reason: 'malformed' };
     const releases: ReleaseEntry[] = p.releases
       .filter((r: any) => r && typeof r.version === 'string' && /^\d+\.\d+\.\d+/.test(r.version))
-      .map((r: any) => ({ version: r.version, date: typeof r.date === 'string' ? r.date : undefined, security: r.security === true, notes: typeof r.notes === 'string' ? r.notes.slice(0, 2000) : '', minFrom: typeof r.minFrom === 'string' ? r.minFrom : undefined }));
+      .map((r: any) => ({ version: r.version, date: typeof r.date === 'string' ? r.date : undefined, security: r.security === true, notes: typeof r.notes === 'string' ? r.notes.slice(0, 2000) : '', minFrom: typeof r.minFrom === 'string' ? r.minFrom : undefined, images: parseImages(r.images) }));
     return { ok: true, manifest: { latest: p.latest, releases } };
   } catch { return { ok: false, reason: 'malformed' }; }
 }

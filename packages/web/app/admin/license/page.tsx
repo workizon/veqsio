@@ -11,6 +11,7 @@ import { PageHeader } from '@/components/page-header'
 import { Spinner } from '@/components/spinner'
 import { toast } from '@/components/toast'
 import { confirmDialog } from '@/components/dialogs'
+import { UpgradePanel } from '@/components/admin/upgrade-panel'
 
 interface LicenseView {
   edition: 'community' | 'enterprise'
@@ -43,7 +44,7 @@ interface UpdatesView {
   version: string
   build: string
   settings: { mode: string; windowDay: string; windowHourUtc: number; notifyAdmins: boolean }
-  release: { status: 'not_configured' | 'untrusted' | 'unreachable' | 'ok'; latest?: string; updateAvailable?: boolean; securityUpdate?: boolean; canUpgradeDirectly?: boolean; notes?: Array<{ version: string; security: boolean; notes: string }>; reason?: string; error?: string }
+  release: { status: 'not_configured' | 'untrusted' | 'unreachable' | 'ok'; latest?: string; updateAvailable?: boolean; securityUpdate?: boolean; canUpgradeDirectly?: boolean; notes?: Array<{ version: string; security: boolean; notes: string; images?: { api: string; web: string } }>; reason?: string; error?: string }
 }
 
 const fmtMb = (b: number | null, unlimited: string) => (b === null ? unlimited : `${Math.round(b / 1048576).toLocaleString(getIntlLocale())} MB`)
@@ -154,6 +155,9 @@ export default function LicensePage() {
                   <ul className="text-sm divide-y divide-[var(--surface-3)]">
                     {up.release.notes.slice(0, 5).map((r) => (<li key={r.version} className="py-1.5"><span className="font-medium">{r.version}</span>{r.security ? ' ' + tr('(security)') : ''} {r.notes}</li>))}
                   </ul>
+                )}
+                {up.release.status === 'ok' && up.release.updateAvailable && up.release.latest && (
+                  <UpgradePanel target={up.release.latest} canUpgradeDirectly={up.release.canUpgradeDirectly !== false} hasImages={!!up.release.notes?.find((r) => r.version === up.release.latest)?.images} />
                 )}
                 <p className="text-sm text-[var(--text-secondary)]">
                   {tr('Automatic updates:')} <strong>{up.settings.mode === 'off' ? tr('off') : up.settings.mode === 'security' ? tr('security fixes only') : tr('all releases')}</strong>

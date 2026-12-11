@@ -23,6 +23,7 @@ app.get('/rest/api/2/settings/public', async (c) => {
     passwordMinLength: s.passwordMinLength,
     publicProjects: !!s.publicProjectsEnabled,
     issueTerm: s.issueTerm,
+    drawioUrl: s.drawioUrl || null,
     // managed tenant: the UI hides self-host-only pages (the API refuses them regardless)
     cloud: isCloud(),
     // public demo (VEQSIO_DEMO=1): the UI shows a countdown to the next scheduled reset

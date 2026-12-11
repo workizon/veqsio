@@ -19,6 +19,7 @@ import { jobLastDuration, jobLastRun, jobLastSuccess, jobRuns } from './metrics'
 import { logger } from './logger';
 import { runsJobs } from './role';
 import { traceJob } from '../observability/tracing';
+import { disabledFeatures } from '../features';
 
 export interface JobDef<R = unknown> {
   name: string;
@@ -28,6 +29,8 @@ export interface JobDef<R = unknown> {
   describe?: (r: R) => string | null | undefined | false;
   /** Skip the advisory lock (jobs that must run on every node). */
   perNode?: boolean;
+  /** Id of the switchable feature (`features/index.ts`) this job belongs to: while it is switched off the job does no work. */
+  feature?: string;
 }
 export const defineJob = <R>(j: JobDef<R>): JobDef<R> => j;
 
@@ -89,6 +92,8 @@ async function runJobOnceUntraced<R>(job: JobDef<R>): Promise<JobResult> {
   let result = 'success' as JobResult; // assigned inside callbacks, so do not let TypeScript narrow it to 'success'
   let error: string | null = null;
   const exec = async () => {
+    // a switched-off feature costs nothing: no queries, no mail polling, no notifications (the heartbeat still shows a healthy job)
+    if (job.feature && (await disabledFeatures()).has(job.feature)) return;
     const r = await job.run();
     const d = job.describe?.(r);
     if (d) logger.info(d, { job: job.name });

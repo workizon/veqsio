@@ -9,7 +9,7 @@ import { RichText } from '@/components/rich-text'
 import { RichTextEditor } from '@/components/rich-text-editor'
 import { Spinner } from '@/components/spinner'
 import { toast } from '@/components/toast'
-import { usePageCommentActions, usePageComments, type PageComment } from '@/hooks/use-pages'
+import { uploadPageImage, usePageCommentActions, usePageComments, type PageComment } from '@/hooks/use-pages'
 import { confirmDialog } from '@/components/dialogs'
 
 /** Comments under a page. A comment can quote the text that was highlighted; replies go one level deep. */
@@ -43,7 +43,7 @@ export function PageComments({ pageId, canComment, quote, onClearQuote }: { page
       {c.quote && <blockquote className="border-l-2 border-[var(--surface-4)] pl-3 text-sm text-[var(--text-secondary)] mb-1 line-clamp-3">{c.quote}</blockquote>}
       {editing?.id === c.id ? (
         <div className="space-y-2">
-          <RichTextEditor value={editing.body} onChange={(body) => setEditing({ id: c.id, body })} label={tr('Edit comment')} rows={3} mentions={false} />
+          <RichTextEditor uploadImage={(f) => uploadPageImage(pageId, f)} value={editing.body} onChange={(body) => setEditing({ id: c.id, body })} label={tr('Edit comment')} rows={3} mentions={false} />
           <div className="flex gap-2">
             <button type="button" className="veqsio-btn-primary" disabled={!editing.body.trim() || actions.edit.isPending}
               onClick={() => actions.edit.mutate({ commentId: c.id, body: editing.body }, { onSuccess: () => setEditing(null), onError: fail })}>{tr('Save')}</button>
@@ -62,7 +62,7 @@ export function PageComments({ pageId, canComment, quote, onClearQuote }: { page
       </div>
       {replyTo === c.id && (
         <div className="mt-2 ml-6 space-y-2">
-          <RichTextEditor value={reply} onChange={setReply} label={tr('Reply')} rows={2} mentions={false} autoFocus />
+          <RichTextEditor uploadImage={(f) => uploadPageImage(pageId, f)} value={reply} onChange={setReply} label={tr('Reply')} rows={2} mentions={false} autoFocus />
           <button type="button" className="veqsio-btn-primary" disabled={!reply.trim() || actions.add.isPending} onClick={() => sendReply(c.id)}>{tr('Reply')}</button>
         </div>
       )}
@@ -85,7 +85,7 @@ export function PageComments({ pageId, canComment, quote, onClearQuote }: { page
               <button type="button" className="veqsio-btn-ghost text-xs" onClick={onClearQuote}>{tr('Remove quote')}</button>
             </div>
           )}
-          <RichTextEditor value={draft} onChange={setDraft} label={tr('Add a comment')} placeholder={tr('Add a comment')} rows={3} mentions={false} onSubmit={() => draft.trim() && add()} />
+          <RichTextEditor uploadImage={(f) => uploadPageImage(pageId, f)} value={draft} onChange={setDraft} label={tr('Add a comment')} placeholder={tr('Add a comment')} rows={3} mentions={false} onSubmit={() => draft.trim() && add()} />
           <button type="button" className="veqsio-btn-primary" disabled={!draft.trim() || actions.add.isPending} onClick={add}>{tr('Comment')}</button>
         </div>
       ) : <p className="mt-4 text-sm text-[var(--text-secondary)]">{tr('You do not have permission to comment on this page.')}</p>}

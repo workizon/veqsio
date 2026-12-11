@@ -2,7 +2,7 @@
 
 
 import { useI18n } from '@/hooks/use-i18n'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { AlertCircle, UserPlus, X } from 'lucide-react'
 import { AppLayout } from '@/components/app-layout'
@@ -10,7 +10,13 @@ import { PageHeader } from '@/components/page-header'
 import { Breadcrumb } from '@/components/breadcrumb'
 import { Spinner } from '@/components/spinner'
 import { RequestFormFields } from '@/components/request-form'
+import { DraftNotice } from '@/components/draft-notice'
+import { useDraft } from '@/hooks/use-draft'
+import { useMyself } from '@/hooks/use-issues'
+import { requestDraftKey } from '@/lib/drafts'
 import { RichTextEditor } from '@/components/rich-text-editor'
+import { PastedFiles } from '@/components/pasted-files'
+import { removeAttachmentRef } from '@/lib/rich-text'
 import { toast } from '@/components/toast'
 import { useDesk } from '@/hooks/use-servicedesk-admin'
 import { usePortal } from '@/hooks/use-servicedesk'
@@ -42,6 +48,7 @@ export default function NewRequestOnBehalfPage() {
   const [typeId, setTypeId] = useState<number | ''>('')
   const [summary, setSummary] = useState('')
   const [description, setDescription] = useState('')
+  const [pasted, setPasted] = useState<File[]>([])
   const [values, setValues] = useState<Record<string, unknown>>({})
   const [errors, setErrors] = useState<Record<string, string>>({})
 
@@ -52,6 +59,19 @@ export default function NewRequestOnBehalfPage() {
   const type = portal.data?.requestTypes.find((t) => t.id === typeId)
 
   useEffect(() => { setActive(0) }, [q])
+
+  // Autosaved draft per agent, desk and request type. The customer is deliberately not stored (personal data of a third party).
+  const { data: me } = useMyself()
+  const draftValue = useMemo(() => ({ summary, description, values }), [summary, description, values])
+  const draft = useDraft({
+    key: me && typeId !== '' ? requestDraftKey(me.id, 'agent', id, typeId) : null,
+    value: draftValue,
+    onRestore: (d) => {
+      setSummary(d.summary ?? ''); setDescription(d.description ?? '')
+      setValues((p) => ({ ...p, ...(d.values ?? {}) }))
+    },
+    onDiscard: () => { setSummary(''); setDescription(''); setValues(initialValues(type?.fields ?? [])) },
+  })
 
   const choose = (c: CustomerChoice) => { setPicked(c); setTyped(''); setOpen(false) }
   const chooseType = (v: string) => {
@@ -80,7 +100,16 @@ export default function NewRequestOnBehalfPage() {
         description: type.descriptionField ? undefined : description || undefined, fieldValues: submittableValues(type.fields, values),
       },
       {
-        onSuccess: (r) => { toast(tr('Request {key} raised on behalf of the customer', { key: r.key }), 'success'); router.push(`/issues/${r.key}`) },
+        onSuccess: async (r) => {
+          draft.clear()
+          if (pasted.length) {
+            const form = new FormData()
+            pasted.forEach((f) => form.append('file', f))
+            const up = await fetch(`/rest/api/2/issue/${encodeURIComponent(r.key)}/attachments`, { method: 'POST', body: form, credentials: 'include' }).catch(() => null)
+            if (!up?.ok) toast(tr('The issue was created, but the attachments could not be uploaded'), 'error')
+          }
+          toast(tr('Request {key} raised on behalf of the customer', { key: r.key }), 'success'); router.push(`/issues/${r.key}`)
+        },
       },
     )
   }
@@ -105,6 +134,7 @@ export default function NewRequestOnBehalfPage() {
 
         {desk.data && portal.data && (
           <form onSubmit={submit} noValidate aria-label={tr('Create request on behalf of a customer')} className="veqsio-card p-5 space-y-6">
+            <DraftNotice savedAt={draft.restored?.savedAt ?? null} onDiscard={draft.discard} />
             <p className="text-caption text-[var(--text-tertiary)]"><span aria-hidden className="text-[var(--error)]">*</span> {tr('Required field')}</p>
 
             <div className="space-y-1.5 max-w-xl">
@@ -182,7 +212,8 @@ export default function NewRequestOnBehalfPage() {
                 {!type.descriptionField && (
                   <div className="space-y-1.5">
                     <label htmlFor="req-description" className="block text-body-sm font-medium text-[var(--text-primary)]">{tr('Description')}</label>
-                    <RichTextEditor id="req-description" label={tr('Description')} rows={5} maxLength={20000} mentions={false} value={description} onChange={setDescription} />
+                    <RichTextEditor id="req-description" label={tr('Description')} rows={5} maxLength={20000} mentions={false} value={description} onChange={setDescription} onPasteImage={(f) => setPasted((cur) => [...cur, f])} />
+                    <PastedFiles files={pasted} onRemove={(i) => { setDescription((d) => removeAttachmentRef(d, pasted[i].name)); setPasted((cur) => cur.filter((_, j) => j !== i)) }} />
                   </div>
                 )}
                 <p className="text-caption text-[var(--text-tertiary)]">{tr('Files can be attached from the request once it exists.')}</p>

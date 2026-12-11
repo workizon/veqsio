@@ -15,9 +15,9 @@ function Field({ def, value, onChange }: { def: SettingDef; value: Draft[string]
   const { tr } = useI18n();
 
   const id = `setting-${def.key}`
-  const input = 'veqsio-input mt-2 max-w-md'
+  const input = 'veqsio-input mt-2 mb-1 block w-full max-w-md'
   return (
-    <div className="space-y-1">
+    <div className="space-y-2">
       {def.type === 'bool' ? (
         <label htmlFor={id} className="flex items-center gap-2 text-body font-medium">
           <input id={id} type="checkbox" checked={value as boolean} onChange={(e) => onChange(e.target.checked)} /> {tr(def.label)}
@@ -30,7 +30,7 @@ function Field({ def, value, onChange }: { def: SettingDef; value: Draft[string]
           {def.type === 'list' && <input id={id} className={input} value={(value as string[]).join(', ')} onChange={(e) => onChange(e.target.value.split(',').map((s) => s.trim()).filter(Boolean))} placeholder={tr('exe, bat, js')} />}
         </label>
       )}
-      <p className="text-body-sm text-[var(--text-secondary)]">{tr(def.description)}</p>
+      <p className="text-body-sm leading-relaxed text-[var(--text-secondary)]">{tr(def.description)}</p>
     </div>
   )
 }
@@ -96,7 +96,7 @@ export default function InstanceSettingsPage() {
       <form onSubmit={submit} className="space-y-8">
         <PageHeader title={tr('Instance settings')} description={<>{tr('Security, attachments and the announcement banner. Changes apply within a few seconds. General settings such as the site name are under')} <a className="text-[var(--brand-500)] hover:underline" href="/admin/system">{tr('System')}</a>{tr('; features and modules under')} <a className="text-[var(--brand-500)] hover:underline" href="/admin/features">{tr('Features and modules')}</a>.</>} />
         {settings.isLoading ? <Spinner /> : groups.map((g) => (
-          <section key={g} aria-labelledby={`g-${g}`} className="space-y-4 rounded-lg border border-[var(--surface-3)] bg-[var(--surface-0)] p-5">
+          <section key={g} aria-labelledby={`g-${g}`} className="space-y-6 rounded-lg border border-[var(--surface-3)] bg-[var(--surface-0)] p-5">
             <h2 id={`g-${g}`} className="text-heading-3">{tr(g)}</h2>
             {(settings.data ?? []).filter((s) => s.group === g).map((s) => <Field key={s.key} def={s} value={draft[s.key] ?? s.value} onChange={(v) => setDraft((d) => ({ ...d, [s.key]: v }))} />)}
           </section>

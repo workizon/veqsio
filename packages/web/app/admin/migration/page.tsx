@@ -16,7 +16,9 @@ const SOURCES: Source[] = [
   { id: 'linear', name: 'Linear', href: '/admin/migration/linear', kind: 'Live connection (API key)', description: 'Teams, workflow states, cycles, issues, sub-issues, labels, comments and relations.' },
   { id: 'asana', name: 'Asana', href: '/admin/migration/asana', kind: 'Live connection (token)', description: 'Projects, sections, tasks, subtasks, comments, tags and due dates.' },
   { id: 'clickup', name: 'ClickUp', href: '/admin/migration/clickup', kind: 'Live connection (token)', description: 'Spaces, folders, lists, tasks, subtasks, comments, tags and time estimates.' },
+  { id: 'redmine', name: 'Redmine', href: '/admin/migration/redmine', kind: 'Live connection (API key)', description: 'Projects, issues, comments, history, attachments, time entries, versions, relations, groups and wikis (Textile or Markdown).' },
   { id: 'csv', name: 'CSV file', href: '/admin/import/csv', kind: 'File upload (CSV)', description: 'Jira, Asana, ClickUp, Linear or spreadsheet exports with a column mapping step and a validation run.' },
+  { id: 'wiki', name: 'Wiki import: Confluence, XWiki, MediaWiki, DokuWiki, Markdown (Pages)', href: '/admin/migration/wiki', kind: 'File upload (ZIP / XAR / XML)', description: 'Wiki pages with hierarchy, formatting, tables, code, panels and pictures; a preview shows what cannot be converted.' },
   { id: 'json', name: 'JSON file', href: '/admin/migration/json', kind: 'File upload (JSON)', description: 'A documented simple schema for scripts and tools without their own importer.' },
 ]
 
@@ -53,7 +55,7 @@ export default function MigrationHubPage() {
         </ul>
 
         <section className="veqsio-card p-5 space-y-2">
-          <h2 className="text-heading-3">{tr('Recent imports from Linear, Asana, ClickUp and JSON')}</h2>
+          <h2 className="text-heading-3">{tr('Recent imports from Linear, Asana, ClickUp, Redmine and JSON')}</h2>
           {error && <p className="text-sm text-red-700">{tr('The history could not be loaded.')}</p>}
           {!error && history === null && <p className="text-sm text-[var(--text-secondary)]">{tr('Loading…')}</p>}
           {history && history.length === 0 && <p className="text-sm text-[var(--text-secondary)]">{tr('Nothing imported yet.')}</p>}

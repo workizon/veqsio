@@ -8,6 +8,7 @@
     "migrate": "bun migrate.ts",
     "seed": "bun seed.ts",
     "seed:demo": "bun seed-demo.ts",
+    "seed:demo-pages": "bun seed-demo-pages.ts",
     "generate": "drizzle-kit generate",
     "db:generate": "drizzle-kit generate && bun gen-schema-version.ts",
     "migrate:baseline": "bun migrate.ts --baseline",

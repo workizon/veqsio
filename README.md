@@ -29,8 +29,8 @@
 <p align="center">
   <a href="https://demo.veqsio.com">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/board-dark.png">
-      <img src="docs/screenshots/board.png" alt="Veqsio Scrum board with To Do, In Progress and Done columns" width="900">
+      <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/board-dark.webp">
+      <img src="docs/screenshots/board.webp" alt="Veqsio Scrum board with To Do, In Progress and Done columns" width="900">
     </picture>
   </a>
 </p>
@@ -115,7 +115,7 @@ repository** (see [License](#license)); the rest is in this repository under the
 - **XML backup** (Data Center) with dry-run, conflict resolution, pause/resume.
 - **Live import over REST** from Jira Cloud and Server/Data Center: projects, issues with original keys, comments, worklogs, links, sub-tasks, labels, components, versions, history, attachments, custom fields, workflows, boards with columns, sprints. One click, re-runnable, with **Sync changes from Jira** until cutover.
 - **CSV import** (Jira export compatible) with column mapping and a validation dry-run.
-- **Import from other tools**: live import from **Linear**, **Asana** and **ClickUp** with a personal token, plus a documented **JSON file** import. Preview (dry run) with counts and warnings, people matched by e-mail (optional placeholder users), unsupported fields reported, progress, error log and cancel, re-runnable without duplicates ([docs/migration-other-tools.md](docs/migration-other-tools.md)).
+- **Import from other tools**: live import from **Linear**, **Asana**, **ClickUp** and **Redmine** (projects, issues, history, time entries, versions, wiki) with a token or API key, plus a documented **JSON file** import. Preview (dry run) with counts and warnings, people matched by e-mail (optional placeholder users), unsupported fields reported, progress, error log and cancel, re-runnable without duplicates ([docs/migration-other-tools.md](docs/migration-other-tools.md)).
 
 ### Administration and security
 - Users, groups, project roles, global and project **permission schemes**, notification schemes, issue type / screen / field configuration / workflow schemes.
@@ -163,22 +163,18 @@ Seeded demo data (`bun seed-demo.ts`, see below). Images are 2x so they stay sha
 
 | | |
 | --- | --- |
-| **Your work**: stats, assigned issues, projects<br>![Your work](docs/screenshots/home.png) | **Issues** with type, status, priority and assignee<br>![Issues](docs/screenshots/issues.png) |
-| **Dashboards** with gradient charts and gadgets<br>![Dashboard](docs/screenshots/dashboard.png) | **Scrum board** with an active sprint<br>![Board](docs/screenshots/board.png) |
-| **Backlog** and real sprint planning<br>![Backlog](docs/screenshots/backlog.png) | **Issue view** with details, activity and comments<br>![Issue view](docs/screenshots/issue-view.png) |
-| **Workflow transitions** in the status button<br>![Transitions](docs/screenshots/issue-transitions.png) | **JQL** with autocomplete<br>![JQL autocomplete](docs/screenshots/jql-autocomplete.png) |
-| **Projects** with progress and shortcuts<br>![Projects](docs/screenshots/projects.png) | **Agile reports**: burndown, velocity, cumulative flow<br>![Reports](docs/screenshots/reports.png) |
-| **Workflow designer**: statuses, transitions, conditions, validators, post-functions<br>![Workflow designer](docs/screenshots/workflow-designer.png) | **Service desk queues** with live SLA timers<br>![Service desk queues](docs/screenshots/servicedesk-queues.png) |
-| **Service desk reports**: created vs resolved, workload, CSAT, SLA compliance<br>![Service desk reports](docs/screenshots/servicedesk-reports.png) | **Request form builder**: field types, visibility, mapping<br>![Form builder](docs/screenshots/form-builder.png) |
-| **SLA metrics** with start, pause and stop conditions and goals<br>![SLA editor](docs/screenshots/sla-editor.png) | **SLA calendars**: time zones, intervals, holidays<br>![Calendar editor](docs/screenshots/calendar-editor.png) |
-| **Create a service desk** from a template<br>![Create service desk](docs/screenshots/desk-wizard.png) | **Audit log** with filters and CSV export<br>![Audit log](docs/screenshots/admin-audit.png) |
-| **Configuration health check**<br>![Health check](docs/screenshots/admin-health.png) | **Dark theme** on neutral graphite<br>![Dark dashboard](docs/screenshots/dashboard-dark.png) |
-| **Dark theme**: board<br>![Dark board](docs/screenshots/board-dark.png) | **Dark theme**: your work<br>![Dark home](docs/screenshots/home-dark.png) |
-| **Plans** (module): cross-project roadmaps<br>![Plans](docs/screenshots/plans-list.png) | **Plan timeline** with hierarchy, sprints and dependencies<br>![Plan timeline](docs/screenshots/plans-timeline.png) |
-| **Timesheets** (module): weekly grid with submit and approve<br>![Timesheets](docs/screenshots/timesheets.png) | **Pages**: team wiki with history, comments and issue links<br>![Wiki page](docs/screenshots/wiki-page.png) |
-| **Customer portal**: search and request types<br>![Customer portal](docs/screenshots/customer-portal.png) | **Portal**: my requests with status tabs<br>![Portal requests](docs/screenshots/portal-requests.png) |
-| **Portal**: request with conversation and details<br>![Portal request](docs/screenshots/portal-request.png) | **Plans**: team capacity and utilisation<br>![Plans capacity](docs/screenshots/plans-capacity.png) |
-| **ITSM** (module): incidents, problems, changes<br>![ITSM incidents](docs/screenshots/itsm-incidents.png) | **Mobile**: the board on a phone<br><img src="docs/screenshots/mobile-board.png" alt="Mobile board" width="260"> |
+| **Your work: stats, assigned issues, projects**<br>![Your work](docs/screenshots/home.webp) | **Scrum board with an active sprint**<br>![Board](docs/screenshots/board.webp) |
+| **Backlog and sprint planning**<br>![Backlog](docs/screenshots/backlog.webp) | **Issue view with details, activity and comments**<br>![Issue view](docs/screenshots/issue-view.webp) |
+| **JQL with autocomplete**<br>![JQL autocomplete](docs/screenshots/jql-autocomplete.webp) | **Dashboards with charts and gadgets**<br>![Dashboard](docs/screenshots/dashboard.webp) |
+| **Agile reports: burndown, velocity, cumulative flow**<br>![Reports](docs/screenshots/reports.webp) | **Workflow designer: statuses, transitions, conditions, validators**<br>![Workflow designer](docs/screenshots/workflow-designer.webp) |
+| **Service desk queues with live SLA timers**<br>![Service desk queues](docs/screenshots/servicedesk-queues.webp) | **Service desk reports: created vs resolved, workload, CSAT, SLA**<br>![Service desk reports](docs/screenshots/servicedesk-reports.webp) |
+| **Customer portal: search and request types**<br>![Customer portal](docs/screenshots/customer-portal.webp) | **Portal: request with conversation and details**<br>![Portal request](docs/screenshots/portal-request.webp) |
+| **Plan timeline with hierarchy, sprints and dependencies**<br>![Plan timeline](docs/screenshots/plans-timeline.webp) | **Timesheets (module): weekly grid with submit and approve**<br>![Timesheets](docs/screenshots/timesheets.webp) |
+| **Pages: team wiki with history, comments and issue links**<br>![Wiki page](docs/screenshots/wiki-page.webp) | **Pages: showcase of rich content**<br>![Pages showcase](docs/screenshots/pages-showcase.webp) |
+| **Pages: restrictions by person or group**<br>![Page restrictions](docs/screenshots/pages-restrictions.webp) | **ITSM (module): incidents, problems, changes**<br>![ITSM incidents](docs/screenshots/itsm-incidents.webp) |
+| **Access reviews**<br>![Access reviews](docs/screenshots/access-reviews.webp) | **Administration: features and editions**<br>![Admin features](docs/screenshots/admin-features.webp) |
+| **Administration: upgrade check**<br>![Admin upgrade](docs/screenshots/admin-upgrade.webp) | **Dark theme: dashboard**<br>![Dark dashboard](docs/screenshots/dashboard-dark.webp) |
+| **Dark theme: board**<br>![Dark board](docs/screenshots/board-dark.webp) | **Mobile**: the board on a phone<br><img src="docs/screenshots/mobile-board.webp" alt="Mobile board" width="260"> |
 
 ## Install on a server (one command)
 
@@ -288,6 +284,8 @@ Create the `veqsio_test` database and apply the migrations to it (`DATABASE_URL=
 | Live Jira (Cloud or Server/DC) | Admin → Import from other tools → Jira (live, REST) | API token / PAT; projects, issues, comments, worklogs, links, attachments, history, custom fields, boards, sprints; re-runnable |
 | CSV (Jira export compatible) | Admin → Import from other tools → CSV file | column mapping, validation before import |
 | Linear, Asana, ClickUp, JSON file | Admin → Import from other tools | token or file; preview first, then one click; see [docs/migration-other-tools.md](docs/migration-other-tools.md) |
+| Redmine | Admin → Import from other tools → Redmine | API key; preview first; see [docs/migration-redmine.md](docs/migration-redmine.md) |
+| Confluence space (XML export), XWiki (XAR) | Admin → Import from other tools → Confluence and XWiki (Pages) | file; preview first; page tree, formatting, tables, code, panels, pictures; see [docs/migration-wiki.md](docs/migration-wiki.md) |
 
 Enter the Jira URL and a token, press **Import everything now**, and keep pulling changes with **Sync changes from Jira** until you switch teams over. Workflows are migrated too: real workflows are read from Jira Cloud when available, otherwise a workflow per project and issue type is inferred from the status history of the imported issues (conditions, validators and post-functions are not carried over). A workflow scheme is created per project and only assigned if the project has none yet. Not migrated yet: permission and notification schemes (configure them in the admin screens or use the XML backup import). Credentials entered for the REST import are used only for the running import and are never stored.
 

@@ -11,7 +11,7 @@ import { blockedByPlatform, storageRefusal } from '../cloud/limits';
 export type SettingType = 'int' | 'bool' | 'text' | 'list' | 'enum';
 export interface SettingDef {
   key: string;
-  group: 'Security' | 'Public access' | 'Attachments' | 'Maintenance' | 'Announcement' | 'Terminology' | 'Workflow' | 'Updates';
+  group: 'Security' | 'Public access' | 'Attachments' | 'Maintenance' | 'Announcement' | 'Terminology' | 'Workflow' | 'Updates' | 'Pages';
   label: string;
   description: string;
   type: SettingType;
@@ -23,6 +23,8 @@ export interface SettingDef {
   /** Default on managed cloud tenants (VEQSIO_CLOUD=1), when it differs from `default`. */
   cloudDefault?: number | boolean | string | string[];
 }
+
+export const DRAWIO_URL_ERROR = 'The draw.io editor address must be a web address starting with https:// (or empty)';
 
 export const SETTINGS: readonly SettingDef[] = [
   { key: 'passwordMinLength', group: 'Security', label: 'Minimum password length', description: 'Applies to new users and password resets. Existing passwords keep working until changed.', type: 'int', default: 8, min: 6, max: 128 },
@@ -38,6 +40,7 @@ export const SETTINGS: readonly SettingDef[] = [
   { key: 'attachmentProjectQuotaMb', group: 'Attachments', label: 'Attachment storage per project (MB)', description: 'The most attachment data one project may hold; an upload that would go over is refused. 0 means no limit. A project can have its own limit under Administration → Storage.', type: 'int', default: 0, min: 0, max: 100000000 },
   { key: 'attachmentBlockedExtensions', group: 'Attachments', label: 'Blocked file extensions', description: 'Uploads of these types are refused (without the dot, e.g. exe, bat, js).', type: 'list', default: [] },
   { key: 'issueTerm', group: 'Terminology', label: 'What issues are called', description: 'The word shown in the interface for an issue: issue, work item, ticket or task. Only labels change; API field names, JQL, URLs and issue keys stay the same.', type: 'enum', default: 'issue', options: ['issue', 'work item', 'ticket', 'task'] },
+  { key: 'drawioUrl', group: 'Pages', label: 'draw.io editor address', description: 'Where the diagram editor in Pages is loaded from. Empty uses the free hosted editor at https://embed.diagrams.net (the diagram itself stays in your browser and is stored in Veqsio, but the editor code is loaded from that site). Enter the address of your own draw.io server (the open-source jgraph/drawio image) to keep everything on your network.', type: 'text', default: '', maxLength: 200 },
   { key: 'workflowGovernance', group: 'Workflow', label: 'Workflow governance', description: 'any: project administrators may assign a workflow scheme to their project. constrained: only system administrators can change the workflow scheme of a project.', type: 'enum', default: 'any', options: ['any', 'constrained'] },
   { key: 'shareUsageStats', group: 'Updates', label: 'Share anonymous usage statistics', description: 'About once a day this instance tells the Veqsio project that it exists: a random id, the version, the edition, how it is deployed and a rough number of users. No names, e-mail addresses, host names or data. It helps us see which versions are in use. The exact content is shown at /rest/api/2/admin/telemetry and described in docs/telemetry.md. VEQSIO_TELEMETRY=off switches it off for good.', type: 'bool', default: true, cloudDefault: false },
   { key: 'autoUpdateMode', group: 'Updates', label: 'Automatic updates', description: 'off: never update by itself. security: install only releases marked as security fixes. all: install every release. On Veqsio Cloud the platform installs updates for you inside the window below; self-hosted installs need the optional updater (see docs/cloud-architecture.md). Backups are always taken first.', type: 'enum', default: 'off', options: ['off', 'security', 'all'], cloudDefault: 'all' },
@@ -67,6 +70,17 @@ export function validateSetting(def: SettingDef, raw: unknown): { ok: true; valu
     case 'bool':
       return typeof raw === 'boolean' ? { ok: true, value: raw } : { ok: false, error: `${def.label} must be true or false` };
     case 'text':
+      if (def.key === 'drawioUrl') {
+        const t = typeof raw === 'string' ? raw.trim() : null;
+        if (t === null || t.length > (def.maxLength ?? 200)) return { ok: false, error: DRAWIO_URL_ERROR };
+        if (t === '') return { ok: true, value: '' };
+        try {
+          const u = new URL(t);
+          const local = u.hostname === 'localhost' || u.hostname === '127.0.0.1';
+          if ((u.protocol !== 'https:' && !(u.protocol === 'http:' && local)) || u.username || u.password || u.search || u.hash) return { ok: false, error: DRAWIO_URL_ERROR };
+          return { ok: true, value: (u.origin + u.pathname).replace(/\/+$/, '') };
+        } catch { return { ok: false, error: DRAWIO_URL_ERROR }; }
+      }
       return typeof raw === 'string' && raw.length <= (def.maxLength ?? 1000) ? { ok: true, value: raw.trim() } : { ok: false, error: `${def.label} must be text of at most ${def.maxLength} characters` };
     case 'enum':
       return typeof raw === 'string' && def.options!.includes(raw) ? { ok: true, value: raw } : { ok: false, error: `${def.label} must be one of: ${def.options!.join(', ')}` };

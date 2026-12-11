@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { Hono } from 'hono'
-import { numericIdGuard } from './request-guards'
+import { csrfGuard, numericIdGuard } from './request-guards'
 
 function app() {
   const a = new Hono()
@@ -40,5 +40,22 @@ describe('module enable/disable route', () => {
     const src = readFileSync(join(import.meta.dir, '../modules/host.ts'), 'utf8')
     expect(src).not.toMatch(/app\.put\('\/rest\/api\/2\/modules\/:id'/)
     expect(src).toMatch(/app\.put\('\/rest\/api\/2\/modules\/:moduleKey'/)
+  })
+})
+
+describe('csrfGuard: file uploads', () => {
+  const a = new Hono()
+  a.use('*', csrfGuard())
+  a.post('*', (c) => c.json({ ok: true }))
+  const upload = (path: string) => {
+    const form = new FormData()
+    form.append('file', new File(['x'], 'a.png', { type: 'image/png' }))
+    return a.request(path, { method: 'POST', body: form, headers: { cookie: 'session=abc' } })
+  }
+  test.each(['/rest/api/2/pages/5/images', '/rest/servicedeskapi/servicedesk/3/portal-settings/image/logo', '/rest/servicedeskapi/servicedesk/3/canned-images'])('multipart is accepted on %s', async (path) => {
+    expect((await upload(path)).status).toBe(200)
+  })
+  test('multipart is still refused elsewhere', async () => {
+    expect((await upload('/rest/api/2/pages/5')).status).toBe(415)
   })
 })

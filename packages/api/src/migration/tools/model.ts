@@ -3,8 +3,8 @@
  * ToolItem records by its own adapter; engine.ts writes them to Veqsio (or only counts them for a dry run).
  */
 
-export type ToolSourceId = 'linear' | 'asana' | 'clickup' | 'json'
-export const TOOL_SOURCES: readonly ToolSourceId[] = ['linear', 'asana', 'clickup', 'json']
+export type ToolSourceId = 'linear' | 'asana' | 'clickup' | 'redmine' | 'json'
+export const TOOL_SOURCES: readonly ToolSourceId[] = ['linear', 'asana', 'clickup', 'redmine', 'json']
 
 export type StatusCategory = 'todo' | 'in_progress' | 'done'
 
@@ -35,6 +35,33 @@ export interface ToolSprint {
   completeDate?: Date | null
 }
 
+export interface ToolVersion {
+  name: string
+  description?: string | null
+  startDate?: Date | null
+  releaseDate?: Date | null
+  released?: boolean
+  archived?: boolean
+}
+
+export interface ToolWorklog { id: string; author: ToolUser | null; seconds: number; startedAt: Date; comment?: string | null }
+
+export interface ToolAttachment {
+  id: string
+  filename: string
+  size: number
+  mimeType: string
+  author?: ToolUser | null
+  createdAt?: Date | null
+  /** Downloads the bytes (only called for real imports). */
+  download: () => Promise<Buffer>
+}
+
+/** One field change of the source's history (Redmine journal details). */
+export interface ToolHistoryEntry { author: ToolUser | null; createdAt: Date | null; field: string; from: string | null; to: string | null }
+
+export interface ToolGroup { id: string; name: string; members: ToolUser[] }
+
 export interface ToolProject {
   /** Provider id of the container (Linear team, Asana project, ClickUp space/list). */
   id: string
@@ -47,6 +74,9 @@ export interface ToolProject {
   statuses: ToolStatus[]
   sprints: ToolSprint[]
   components: string[]
+  versions?: ToolVersion[]
+  /** Name of the parent project when the source has a project hierarchy (Veqsio projects are flat). */
+  parentName?: string | null
 }
 
 export type LinkKind = 'Blocks' | 'Relates' | 'Duplicate'
@@ -81,13 +111,21 @@ export interface ToolIssue {
   sprintId?: string | null
   comments: ToolComment[]
   /** Outgoing links: this issue -> target (by provider id). */
-  links: Array<{ targetId: string; kind: LinkKind }>
+  links: Array<{ targetId: string; kind: LinkKind; /** the link points from the target to this issue */ inverse?: boolean }>
   url?: string | null
+  fixVersions?: string[]
+  watchers?: ToolUser[]
+  worklogs?: ToolWorklog[]
+  attachments?: ToolAttachment[]
+  history?: ToolHistoryEntry[]
 }
 
 export type ToolItem =
   | { kind: 'project'; project: ToolProject }
   | { kind: 'issue'; issue: ToolIssue }
+  | { kind: 'group'; group: ToolGroup }
+  /** Wiki pages of a project (already converted to Markdown), imported into Pages. */
+  | { kind: 'wiki'; projectId: string; exp: import('../wiki/model').WikiExport }
   /** Adds to the expected number of issues (progress bar). */
   | { kind: 'total'; count: number }
   | { kind: 'warning'; message: string }
@@ -128,6 +166,12 @@ export interface ExtractOptions {
   workspaceId?: string
   /** Only issues changed since this instant (incremental re-sync). */
   updatedSince?: Date
+  /** Redmine: wiki pages, attachments, history, groups. */
+  includeWiki?: boolean
+  includeAttachments?: boolean
+  includeHistory?: boolean
+  /** Redmine: the text format of the installation (it is a global setting the API does not expose). */
+  textFormat?: 'auto' | 'textile' | 'markdown'
 }
 
 export interface SourceAdapter {

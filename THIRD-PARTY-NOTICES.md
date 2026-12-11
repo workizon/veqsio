@@ -12,12 +12,14 @@ by `scripts/gen-third-party-notices.ts`; it lists everything installed for the b
   and not modified. Source: https://github.com/lovell/sharp-libvips and https://github.com/libvips/libvips .
 - **web-push** and **axe-core**, MPL-2.0. The files are used unmodified. Source: https://github.com/web-push-libs/web-push and https://github.com/dequelabs/axe-core .
 - **caniuse-lite**, CC-BY-4.0: browser-support data from https://caniuse.com/ (Alexis Deveria, Lea Verou and contributors).
+- **Mermaid** (MIT, https://github.com/mermaid-js/mermaid) draws diagrams in the browser; its dependencies include **DOMPurify** (offered as MPL-2.0 OR Apache-2.0; we use it under Apache-2.0) and **elkjs** (offered as EPL-2.0 OR GPL-3.0-or-later; used unmodified under EPL-2.0, source: https://github.com/kieler/elkjs).
+- **draw.io / diagrams.net** is not bundled: the page editor opens the hosted embed editor (https://embed.diagrams.net) in an iframe, or a server the administrator runs (the draw.io source is Apache-2.0, https://github.com/jgraph/drawio). "draw.io" and "diagrams.net" are trademarks of their owners.
 - **Container images** used next to Veqsio, each under its own licence: PostgreSQL (PostgreSQL Licence), Valkey (BSD-3-Clause), Caddy (Apache-2.0), nginx (BSD-2-Clause),
   the Bun runtime (MIT) and Node.js (MIT).
 
 ## Packages by licence
 
-854 packages.
+959 packages.
 
 ### (MIT OR CC0-1.0) (1)
 
@@ -29,11 +31,15 @@ by `scripts/gen-third-party-notices.ts`; it lists everything installed for the b
 - @zone-eu/mailsplit 5.4.31 — https://github.com/zone-eu/mailsplit
 - @zone-eu/mailsplit 5.4.7 — https://github.com/zone-eu/mailsplit
 
+### (MPL-2.0 OR Apache-2.0) (1)
+
+- dompurify 3.5.1 — https://github.com/cure53/DOMPurify
+
 ### 0BSD (1)
 
 - tslib 2.8.1 — https://www.typescriptlang.org/
 
-### Apache-2.0 (142)
+### Apache-2.0 (148)
 
 - @aws-crypto/crc32 5.2.0 — https://github.com/aws/aws-sdk-js-crypto-helpers/tree/master/packages/crc32
 - @aws-crypto/crc32c 5.2.0 — https://github.com/aws/aws-sdk-js-crypto-helpers/tree/master/packages/crc32c
@@ -77,6 +83,11 @@ by `scripts/gen-third-party-notices.ts`; it lists everything installed for the b
 - @aws-sdk/util-user-agent-node 3.973.24 — https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/util-user-agent-node
 - @aws-sdk/xml-builder 3.972.22 — https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/xml-builder
 - @aws/lambda-invoke-store 0.2.4 — https://github.com/awslabs/aws-lambda-invoke-store
+- @chevrotain/cst-dts-gen 13.2.0 — https://github.com/Chevrotain/chevrotain
+- @chevrotain/gast 13.2.0 — https://github.com/Chevrotain/chevrotain
+- @chevrotain/regexp-to-ast 13.2.0 — https://github.com/Chevrotain/chevrotain
+- @chevrotain/types 13.2.0 — https://chevrotain.io/documentation/
+- @chevrotain/utils 13.2.0 — https://github.com/Chevrotain/chevrotain
 - @drizzle-team/brocli 0.10.2 — https://github.com/drizzle-team/brocli
 - @humanwhocodes/config-array 0.13.0 — https://github.com/humanwhocodes/config-array#readme
 - @humanwhocodes/module-importer 1.0.1 — https://github.com/humanwhocodes/module-importer
@@ -158,6 +169,7 @@ by `scripts/gen-third-party-notices.ts`; it lists everything installed for the b
 - aria-query 5.3.2 — https://github.com/A11yance/aria-query#readme
 - axobject-query 4.1.0 — https://github.com/A11yance/axobject-query#readme
 - baseline-browser-mapping 2.10.27 — https://github.com/web-platform-dx/baseline-browser-mapping
+- chevrotain 13.2.0 — https://chevrotain.io/docs/
 - class-variance-authority 0.7.1 — https://github.com/joe-bell/cva#readme
 - cluster-key-slot 1.1.2 — https://github.com/Salakar/cluster-key-slot#readme
 - cssomnom 0.1.11 — https://github.com/GoogleChromeLabs/cssomnom#readme
@@ -206,17 +218,23 @@ by `scripts/gen-third-party-notices.ts`; it lists everything installed for the b
 - nth-check 3.0.1 — https://github.com/fb55/nth-check
 - uri-js 4.4.1 — https://github.com/garycourt/uri-js
 
-### BSD-3-Clause (11)
+### BSD-3-Clause (17)
 
 - @humanwhocodes/object-schema 2.0.3 — https://github.com/humanwhocodes/object-schema#readme
 - bcryptjs 3.0.3 — https://github.com/dcodeIO/bcrypt.js
 - buffer-equal-constant-time 1.0.1 — https://www.npmjs.com/package/buffer-equal-constant-time
+- d3-array 2.12.1 — https://d3js.org/d3-array/
 - d3-ease 3.0.1 — https://d3js.org/d3-ease/
+- d3-ease 3.0.2 — https://d3js.org/d3-ease/
+- d3-path 1.0.9 — https://d3js.org/d3-path/
+- d3-sankey 0.12.3 — https://github.com/d3/d3-sankey
+- d3-shape 1.3.7 — https://d3js.org/d3-shape/
 - deepmerge-ts 8.0.2 — https://github.com/RebeccaStevens/deepmerge-ts#readme
 - esquery 1.7.0 — https://github.com/estools/esquery/
 - fast-uri 3.1.9 — https://github.com/fastify/fast-uri
 - qs 6.17.1 — https://github.com/ljharb/qs
 - react-transition-group 4.4.5 — https://github.com/reactjs/react-transition-group#readme
+- rw 1.3.3 — https://github.com/mbostock/rw
 - source-map 0.6.1 — https://github.com/mozilla/source-map
 - source-map-js 1.2.1 — https://github.com/7rulnik/source-map-js
 
@@ -228,21 +246,56 @@ by `scripts/gen-third-party-notices.ts`; it lists everything installed for the b
 
 - language-subtag-registry 0.3.23 — https://github.com/mattcg/language-subtag-registry
 
-### ISC (42)
+### EPL-2.0 OR GPL-3.0-or-later (1)
+
+- elkjs 0.12.2 — https://github.com/kieler/elkjs
+
+### ISC (74)
 
 - @ungap/structured-clone 1.3.1 — https://github.com/ungap/structured-clone#readme
 - anymatch 3.1.3 — https://github.com/micromatch/anymatch
 - boolbase 2.0.0 — https://github.com/fb55/boolbase
+- d3 7.9.2 — https://d3js.org
 - d3-array 3.2.4 — https://d3js.org/d3-array/
+- d3-array 3.2.5 — https://d3js.org/d3-array/
+- d3-axis 3.0.1 — https://d3js.org/d3-axis/
+- d3-brush 3.0.1 — https://d3js.org/d3-brush/
+- d3-chord 3.0.2 — https://d3js.org/d3-chord/
 - d3-color 3.1.0 — https://d3js.org/d3-color/
+- d3-color 3.1.1 — https://d3js.org/d3-color/
+- d3-contour 4.0.3 — https://d3js.org/d3-contour/
+- d3-delaunay 6.0.6 — https://github.com/d3/d3-delaunay
+- d3-dispatch 3.0.2 — https://d3js.org/d3-dispatch/
+- d3-drag 3.0.1 — https://d3js.org/d3-drag/
+- d3-dsv 3.0.2 — https://d3js.org/d3-dsv/
+- d3-fetch 3.0.2 — https://d3js.org/d3-fetch/
+- d3-force 3.0.1 — https://d3js.org/d3-force/
 - d3-format 3.1.2 — https://d3js.org/d3-format/
+- d3-format 3.1.3 — https://d3js.org/d3-format/
+- d3-geo 3.1.2 — https://d3js.org/d3-geo/
+- d3-hierarchy 3.1.3 — https://d3js.org/d3-hierarchy/
 - d3-interpolate 3.0.1 — https://d3js.org/d3-interpolate/
+- d3-interpolate 3.0.2 — https://d3js.org/d3-interpolate/
 - d3-path 3.1.0 — https://d3js.org/d3-path/
+- d3-path 3.1.1 — https://d3js.org/d3-path/
+- d3-polygon 3.0.2 — https://d3js.org/d3-polygon/
+- d3-quadtree 3.0.2 — https://d3js.org/d3-quadtree/
+- d3-random 3.0.2 — https://d3js.org/d3-random/
 - d3-scale 4.0.2 — https://d3js.org/d3-scale/
+- d3-scale 4.0.3 — https://d3js.org/d3-scale/
+- d3-scale-chromatic 3.1.1 — https://d3js.org/d3-scale-chromatic/
+- d3-selection 3.0.1 — https://d3js.org/d3-selection/
 - d3-shape 3.2.0 — https://d3js.org/d3-shape/
+- d3-shape 3.2.1 — https://d3js.org/d3-shape/
 - d3-time 3.1.0 — https://d3js.org/d3-time/
+- d3-time 3.1.1 — https://d3js.org/d3-time/
 - d3-time-format 4.1.0 — https://d3js.org/d3-time-format/
+- d3-time-format 4.1.1 — https://d3js.org/d3-time-format/
 - d3-timer 3.0.1 — https://d3js.org/d3-timer/
+- d3-timer 3.0.2 — https://d3js.org/d3-timer/
+- d3-transition 3.0.2 — https://d3js.org/d3-transition/
+- d3-zoom 3.0.1 — https://d3js.org/d3-zoom/
+- delaunator 5.1.0 — https://github.com/mapbox/delaunator
 - electron-to-chromium 1.5.352 — https://github.com/Kilian/electron-to-chromium
 - eslint-import-resolver-typescript 3.10.1 — https://github.com/import-js/eslint-import-resolver-typescript
 - fastq 1.20.1 — https://github.com/mcollina/fastq#readme
@@ -253,6 +306,7 @@ by `scripts/gen-third-party-notices.ts`; it lists everything installed for the b
 - glob-parent 6.0.2 — https://github.com/gulpjs/glob-parent
 - inflight 1.0.6 — https://github.com/isaacs/inflight
 - inherits 2.0.4 — https://github.com/isaacs/inherits
+- internmap 1.0.1 — https://github.com/mbostock/internmap/
 - internmap 2.0.3 — https://github.com/mbostock/internmap/
 - isexe 2.0.0 — https://github.com/isaacs/isexe#readme
 - linkedom 0.18.15 — https://github.com/WebReflection/linkedom#readme
@@ -282,10 +336,12 @@ by `scripts/gen-third-party-notices.ts`; it lists everything installed for the b
 - @img/sharp-libvips-linuxmusl-x64 1.2.4 — https://sharp.pixelplumbing.com
 - @img/sharp-libvips-linuxmusl-x64 1.3.4 — https://sharp.pixelplumbing.com
 
-### MIT (614)
+### MIT (671)
 
 - @alloc/quick-lru 5.2.0 — https://github.com/sindresorhus/quick-lru
+- @antfu/install-pkg 2.1.0 — https://github.com/antfu-collective/install-pkg#readme
 - @babel/runtime 7.29.2 — https://babel.dev/docs/en/next/babel-runtime
+- @braintree/sanitize-url 7.1.2 — https://github.com/braintree/sanitize-url#readme
 - @dnd-kit/accessibility 3.1.1 — https://github.com/clauderic/dnd-kit
 - @dnd-kit/core 6.3.1 — https://github.com/clauderic/dnd-kit
 - @dnd-kit/sortable 8.0.0 — https://github.com/clauderic/dnd-kit
@@ -306,12 +362,15 @@ by `scripts/gen-third-party-notices.ts`; it lists everything installed for the b
 - @hono/node-server 2.1.6 — https://github.com/honojs/node-server
 - @hono/zod-validator 0.2.2 — https://github.com/honojs/middleware
 - @hookform/resolvers 3.10.0 — https://react-hook-form.com
+- @iconify/types 2.0.0 — https://github.com/iconify/iconify
+- @iconify/utils 3.1.8 — https://iconify.design/docs/libraries/utils/
 - @img/colour 1.1.0 — https://github.com/lovell/colour
 - @ioredis/commands 1.5.1 — https://github.com/ioredis/commands
 - @jridgewell/gen-mapping 0.3.13 — https://github.com/jridgewell/sourcemaps/tree/main/packages/gen-mapping
 - @jridgewell/resolve-uri 3.1.2 — https://github.com/jridgewell/resolve-uri
 - @jridgewell/sourcemap-codec 1.5.5 — https://github.com/jridgewell/sourcemaps/tree/main/packages/sourcemap-codec
 - @jridgewell/trace-mapping 0.3.31 — https://github.com/jridgewell/sourcemaps/tree/main/packages/trace-mapping
+- @mermaid-js/parser 2.0.1 — https://github.com/mermaid-js/mermaid/tree/develop/packages/mermaid/parser/#readme
 - @modelcontextprotocol/sdk 1.32.2 — https://modelcontextprotocol.io
 - @msgpackr-extract/msgpackr-extract-linux-x64 3.0.3 — http://github.com/kriszyp/msgpackr-extract
 - @next/env 15.5.16 — https://github.com/vercel/next.js
@@ -385,15 +444,38 @@ by `scripts/gen-third-party-notices.ts`; it lists everything installed for the b
 - @types/bcryptjs 3.0.0 — https://www.npmjs.com/package/@types/bcryptjs
 - @types/bun 1.3.13 — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/bun
 - @types/bun 1.4.4 — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/bun
+- @types/d3 7.4.3 — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3
 - @types/d3-array 3.2.2 — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-array
+- @types/d3-axis 3.0.6 — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-axis
+- @types/d3-brush 3.0.6 — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-brush
+- @types/d3-chord 3.0.6 — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-chord
 - @types/d3-color 3.1.3 — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-color
+- @types/d3-contour 3.0.6 — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-contour
+- @types/d3-delaunay 6.0.4 — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-delaunay
+- @types/d3-dispatch 3.0.7 — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-dispatch
+- @types/d3-drag 3.0.7 — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-drag
+- @types/d3-dsv 3.0.7 — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-dsv
 - @types/d3-ease 3.0.2 — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-ease
+- @types/d3-fetch 3.0.7 — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-fetch
+- @types/d3-force 3.0.10 — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-force
+- @types/d3-format 3.0.4 — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-format
+- @types/d3-geo 3.1.1 — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-geo
+- @types/d3-hierarchy 3.1.7 — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-hierarchy
 - @types/d3-interpolate 3.0.4 — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-interpolate
 - @types/d3-path 3.1.1 — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-path
+- @types/d3-polygon 3.0.2 — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-polygon
+- @types/d3-quadtree 3.0.6 — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-quadtree
+- @types/d3-random 3.0.4 — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-random
 - @types/d3-scale 4.0.9 — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-scale
+- @types/d3-scale-chromatic 3.1.0 — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-scale-chromatic
+- @types/d3-selection 3.0.14 — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-selection
 - @types/d3-shape 3.1.8 — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-shape
 - @types/d3-time 3.0.4 — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-time
+- @types/d3-time-format 4.0.3 — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-time-format
 - @types/d3-timer 3.0.2 — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-timer
+- @types/d3-transition 3.0.9 — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-transition
+- @types/d3-zoom 3.0.9 — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-zoom
+- @types/geojson 7946.0.16 — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/geojson
 - @types/json5 0.0.29 — https://www.github.com/DefinitelyTyped/DefinitelyTyped
 - @types/linkify-it 5.0.0 — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/linkify-it
 - @types/mailparser 3.9.0 — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/mailparser
@@ -406,6 +488,7 @@ by `scripts/gen-third-party-notices.ts`; it lists everything installed for the b
 - @types/react 19.2.14 — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react
 - @types/react-dom 19.2.3 — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react-dom
 - @types/sharp 0.32.0 — https://www.npmjs.com/package/@types/sharp
+- @types/trusted-types 2.0.7 — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/trusted-types
 - @types/web-push 3.6.4 — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/web-push
 - @types/xml-encryption 1.2.4 — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/xml-encryption
 - @types/xml2js 0.4.14 — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/xml2js
@@ -421,6 +504,7 @@ by `scripts/gen-third-party-notices.ts`; it lists everything installed for the b
 - @typescript-eslint/visitor-keys 8.59.2 — https://typescript-eslint.io
 - @unrs/resolver-binding-linux-x64-gnu 1.11.1 — https://github.com/unrs/unrs-resolver#readme
 - @unrs/resolver-binding-linux-x64-musl 1.11.1 — https://github.com/unrs/unrs-resolver#readme
+- @upsetjs/venn.js 2.0.0 — https://github.com/upsetjs/venn.js
 - @xmldom/is-dom-node 1.0.1 — https://github.com/xmldom/is-dom-node#readme
 - @xmldom/xmldom 0.8.15 — https://github.com/xmldom/xmldom
 - accepts 2.0.0 — https://github.com/jshttp/accepts
@@ -484,7 +568,9 @@ by `scripts/gen-third-party-notices.ts`; it lists everything installed for the b
 - color-name 1.1.4 — https://github.com/colorjs/color-name
 - color-string 1.9.1 — https://github.com/Qix-/color-string
 - combined-stream 1.0.8 — https://github.com/felixge/node-combined-stream
+- commander 15.1.0 — https://github.com/tj/commander.js
 - commander 4.1.1 — https://github.com/tj/commander.js
+- commander 7.2.0 — https://github.com/tj/commander.js
 - concat-map 0.0.1 — https://github.com/substack/node-concat-map
 - content-disposition 2.0.1 — https://github.com/jshttp/content-disposition
 - content-type 1.0.5 — https://github.com/jshttp/content-type
@@ -492,14 +578,22 @@ by `scripts/gen-third-party-notices.ts`; it lists everything installed for the b
 - cookie 0.7.2 — https://github.com/jshttp/cookie
 - cookie-signature 1.2.2 — https://github.com/visionmedia/node-cookie-signature
 - cors 2.8.6 — https://github.com/expressjs/cors
+- cose-base 1.0.3 — https://github.com/iVis-at-Bilkent/cose-base#readme
+- cose-base 2.2.0 — https://github.com/iVis-at-Bilkent/cose-base#readme
 - cron-parser 4.9.0 — https://github.com/harrisiirak/cron-parser
 - cross-spawn 7.0.6 — https://github.com/moxystudio/node-cross-spawn
+- cross-spawn 7.1.2 — https://github.com/moxystudio/node-cross-spawn
 - cssesc 3.0.0 — https://mths.be/cssesc
 - csstype 3.2.3 — https://github.com/frenic/csstype
+- cytoscape 3.35.1 — http://js.cytoscape.org
+- cytoscape-cose-bilkent 4.1.0 — https://github.com/cytoscape/cytoscape.js-cose-bilkent
+- cytoscape-fcose 2.2.0 — https://github.com/iVis-at-Bilkent/cytoscape.js-fcose
+- dagre-d3-es 7.0.14 — https://github.com/tbo47/dagre-es
 - data-view-buffer 1.0.2 — https://github.com/inspect-js/data-view-buffer#readme
 - data-view-byte-length 1.0.2 — https://github.com/inspect-js/data-view-byte-length#readme
 - data-view-byte-offset 1.0.1 — https://github.com/inspect-js/data-view-byte-offset#readme
 - date-fns 3.6.0 — https://github.com/date-fns/date-fns
+- dayjs 1.11.23 — https://day.js.org
 - debug 3.2.7 — https://github.com/visionmedia/debug
 - debug 4.4.3 — https://github.com/debug-js/debug
 - decimal.js-light 2.5.1 — https://github.com/MikeMcl/decimal.js-light
@@ -529,6 +623,7 @@ by `scripts/gen-third-party-notices.ts`; it lists everything installed for the b
 - es-set-tostringtag 2.1.0 — https://github.com/es-shims/es-set-tostringtag#readme
 - es-shim-unscopables 1.1.0 — https://github.com/ljharb/es-shim-unscopables#readme
 - es-to-primitive 1.3.0 — https://github.com/ljharb/es-to-primitive
+- es-toolkit 1.54.0 — https://es-toolkit.dev
 - esbuild 0.18.20 — https://github.com/evanw/esbuild
 - esbuild 0.25.12 — https://github.com/evanw/esbuild
 - esbuild 0.27.7 — https://github.com/evanw/esbuild
@@ -587,6 +682,7 @@ by `scripts/gen-third-party-notices.ts`; it lists everything installed for the b
 - globalthis 1.0.4 — https://github.com/ljharb/System.global
 - gopd 1.2.0 — https://github.com/ljharb/gopd#readme
 - graphemer 1.4.0 — https://github.com/flmnt/graphemer
+- hachure-fill 0.5.2 — https://github.com/pshihn/hachure-fill#readme
 - has-bigints 1.1.0 — https://github.com/ljharb/has-bigints#readme
 - has-flag 4.0.0 — https://github.com/sindresorhus/has-flag
 - has-property-descriptors 1.0.2 — https://github.com/inspect-js/has-property-descriptors#readme
@@ -614,6 +710,7 @@ by `scripts/gen-third-party-notices.ts`; it lists everything installed for the b
 - ignore 7.0.5 — https://www.npmjs.com/package/ignore
 - imapflow 2.11.0 — https://imapflow.com/
 - import-fresh 3.3.1 — https://github.com/sindresorhus/import-fresh
+- import-meta-resolve 4.2.0 — https://github.com/wooorm/import-meta-resolve
 - imurmurhash 0.1.4 — https://github.com/jensyt/imurmurhash-js
 - internal-slot 1.1.0 — https://github.com/ljharb/internal-slot#readme
 - ioredis 5.10.1 — https://github.com/luin/ioredis
@@ -664,8 +761,11 @@ by `scripts/gen-third-party-notices.ts`; it lists everything installed for the b
 - jsx-ast-utils 3.3.5 — https://github.com/jsx-eslint/jsx-ast-utils
 - jwa 2.0.1 — https://github.com/brianloveswords/node-jwa
 - jws 4.0.1 — https://github.com/brianloveswords/node-jws
+- katex 0.18.10 — https://katex.org
 - keyv 4.5.4 — https://github.com/jaredwray/keyv
 - language-tags 1.0.9 — https://github.com/mattcg/language-tags
+- layout-base 1.0.2 — https://github.com/iVis-at-Bilkent/layout-base#readme
+- layout-base 2.0.1 — https://github.com/iVis-at-Bilkent/layout-base#readme
 - ldapts 9.2.0 — https://github.com/ldapts/ldapts#readme
 - leac 0.6.0 — https://github.com/mxxii/leac
 - leac 0.7.0 — https://github.com/mxxii/leac
@@ -684,6 +784,7 @@ by `scripts/gen-third-party-notices.ts`; it lists everything installed for the b
 - linkify-it 6.1.0 — https://github.com/markdown-it/linkify-it
 - locate-path 6.0.0 — https://github.com/sindresorhus/locate-path
 - lodash 4.18.1 — https://lodash.com/
+- lodash-es 4.18.1 — https://lodash.com/custom-builds
 - lodash.defaults 4.2.0 — https://lodash.com/
 - lodash.isarguments 3.1.0 — https://lodash.com/
 - lodash.merge 4.6.2 — https://lodash.com/
@@ -692,11 +793,13 @@ by `scripts/gen-third-party-notices.ts`; it lists everything installed for the b
 - mailparser 3.14.5 — https://github.com/nodemailer/mailparser
 - mailparser 3.9.0 — https://github.com/nodemailer/mailparser
 - markdown-it 15.0.3 — https://github.com/markdown-it/markdown-it
+- marked 16.4.2 — https://marked.js.org
 - math-intrinsics 1.1.0 — https://github.com/es-shims/math-intrinsics#readme
 - mdurl 2.1.0 — https://github.com/markdown-it/mdurl
 - media-typer 1.1.1 — https://github.com/jshttp/media-typer
 - merge-descriptors 2.0.0 — https://github.com/sindresorhus/merge-descriptors
 - merge2 1.4.1 — https://github.com/teambition/merge2
+- mermaid 12.4.1 — https://github.com/mermaid-js/mermaid
 - micromatch 4.0.8 — https://github.com/micromatch/micromatch
 - mime-db 1.52.0 — https://github.com/jshttp/mime-db
 - mime-db 1.54.0 — https://github.com/jshttp/mime-db
@@ -733,11 +836,13 @@ by `scripts/gen-third-party-notices.ts`; it lists everything installed for the b
 - own-keys 1.0.1 — https://github.com/ljharb/own-keys#readme
 - p-limit 3.1.0 — https://github.com/sindresorhus/p-limit
 - p-locate 5.0.0 — https://github.com/sindresorhus/p-locate
+- package-manager-detector 1.10.0 — https://github.com/made-in-common/package-manager-detector#readme
 - papaparse 5.5.3 — https://www.papaparse.com/
 - parent-module 1.0.1 — https://github.com/sindresorhus/parent-module
 - parseley 0.12.1 — https://github.com/mxxii/parseley
 - parseley 0.13.1 — https://github.com/mxxii/parseley
 - parseurl 1.3.3 — https://github.com/pillarjs/parseurl
+- path-data-parser 0.1.0 — https://github.com/pshihn/path-data-parser#readme
 - path-exists 4.0.0 — https://github.com/sindresorhus/path-exists
 - path-expression-matcher 1.5.0 — https://github.com/NaturalIntelligence/path-expression-matcher#readme
 - path-expression-matcher 1.6.2 — https://github.com/NaturalIntelligence/path-expression-matcher#readme
@@ -755,6 +860,8 @@ by `scripts/gen-third-party-notices.ts`; it lists everything installed for the b
 - pino-std-serializers 7.1.0 — https://github.com/pinojs/pino-std-serializers#readme
 - pirates 4.0.7 — https://github.com/danez/pirates#readme
 - pkce-challenge 5.0.1 — https://github.com/crouchcd/pkce-challenge#readme
+- points-on-curve 0.2.0 — https://github.com/pshihn/bezier-points#readme
+- points-on-path 0.2.1 — https://github.com/pshihn/points-on-path#readme
 - possible-typed-array-names 1.1.0 — https://github.com/ljharb/possible-typed-array-names#readme
 - postcss 8.4.31 — https://postcss.org/
 - postcss 8.5.14 — https://postcss.org/
@@ -801,6 +908,7 @@ by `scripts/gen-third-party-notices.ts`; it lists everything installed for the b
 - resolve-from 4.0.0 — https://github.com/sindresorhus/resolve-from
 - resolve-pkg-maps 1.0.0 — https://github.com/privatenumber/resolve-pkg-maps
 - reusify 1.1.0 — https://github.com/mcollina/reusify#readme
+- roughjs 4.6.6 — https://roughjs.com
 - router 2.2.0 — https://github.com/pillarjs/router
 - run-parallel 1.2.0 — https://github.com/feross/run-parallel
 - safe-array-concat 1.1.4 — https://github.com/ljharb/safe-array-concat#readme
@@ -846,6 +954,7 @@ by `scripts/gen-third-party-notices.ts`; it lists everything installed for the b
 - strnum 2.3.0 — https://github.com/NaturalIntelligence/strnum
 - strnum 2.5.1 — https://github.com/NaturalIntelligence/strnum
 - styled-jsx 5.1.6 — https://github.com/vercel/styled-jsx
+- stylis 4.4.0 — https://github.com/thysultan/stylis.js
 - sucrase 3.35.1 — https://github.com/alangpierce/sucrase
 - supports-color 7.2.0 — https://github.com/chalk/supports-color
 - supports-preserve-symlinks-flag 1.0.0 — https://github.com/inspect-js/node-supports-preserve-symlinks-flag#readme
@@ -856,11 +965,13 @@ by `scripts/gen-third-party-notices.ts`; it lists everything installed for the b
 - thenify-all 1.6.0 — https://github.com/thenables/thenify-all
 - thread-stream 4.2.1 — https://github.com/mcollina/thread-stream#readme
 - tiny-invariant 1.3.3 — https://github.com/alexreardon/tiny-invariant
+- tinyexec 1.5.1 — https://github.com/tinylibs/tinyexec#readme
 - tinyglobby 0.2.16 — https://superchupu.dev/tinyglobby
 - tlds 1.261.0 — https://github.com/stephenmathieson/node-tlds
 - to-regex-range 5.0.1 — https://github.com/micromatch/to-regex-range
 - toidentifier 1.0.1 — https://github.com/component/toidentifier
 - ts-api-utils 2.5.0 — https://github.com/JoshuaKGoldberg/ts-api-utils
+- ts-dedent 2.3.0 — https://github.com/tamino-martinius/node-ts-dedent
 - tsconfig-paths 3.15.0 — https://github.com/dividab/tsconfig-paths
 - tsx 4.21.0 — https://tsx.is
 - type-check 0.4.0 — https://github.com/gkz/type-check
@@ -923,7 +1034,12 @@ by `scripts/gen-third-party-notices.ts`; it lists everything installed for the b
 
 - argparse 2.0.1 — https://github.com/nodeca/argparse
 
-### Unlicense (1)
+### see package (1)
+
+- khroma 2.1.0 — https://github.com/fabiospampinato/khroma
+
+### Unlicense (2)
 
 - postgres 3.4.5 — https://github.com/porsager/postgres
+- robust-predicates 3.0.3 — https://github.com/mourner/robust-predicates
 

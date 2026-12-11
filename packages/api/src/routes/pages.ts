@@ -20,7 +20,10 @@ import { invalidateIssueCache } from '../middleware/cache';
 import { publishIssue } from '../realtime/publish';
 import { notifyIssueCreated } from '../services/notifications';
 import { collapseDiff, diffLines, diffSummary, summarizeDiff } from '../pages/diff';
-import { canEditPage, canLockPage, canModeratePage, type PageFacts } from '../pages/rules';
+import { canEditInherited, canLockPage, canManageInherited, canManageRestrictions, canModeratePage, canViewInherited, NO_RESTRICTIONS, type ChainLink, type PageFacts, type RestrictionFacts } from '../pages/rules';
+import { PAGE_IMAGE_MAX_BYTES, imageNameFromKey, pageImageScope, pageImageKey, pageImageUrl, parsePageImageName } from '../pages/images';
+import { sniff } from '../migration/rest/avatars';
+import { getSignedDownloadUrl, uploadFile } from '../storage/service';
 import { descendantIds, nextPosition, reorderSiblings, wouldCreateCycle } from '../pages/tree';
 
 type User = typeof schema.users.$inferSelect;
@@ -50,6 +53,72 @@ interface Loaded {
   canModerate: boolean;
   /** may add comments */
   canComment: boolean;
+  /** may change the page's restrictions */
+  canManage: boolean;
+  restrictions: RestrictionFacts;
+  /** ancestors that carry a restriction (the caller can see all of them, otherwise this page would be hidden too) */
+  inherited: Array<{ id: number; title: string; view: boolean; edit: boolean }>;
+}
+
+type RestrictionRow = typeof schema.pageRestrictions.$inferSelect;
+
+/** Restriction rows of several pages and what they mean for the caller (directly or through one of their groups). */
+async function restrictionsForPages(userId: number, pageIds: number[]): Promise<Map<number, { rows: RestrictionRow[]; facts: RestrictionFacts }>> {
+  const out = new Map<number, { rows: RestrictionRow[]; facts: RestrictionFacts }>(pageIds.map((id) => [id, { rows: [], facts: NO_RESTRICTIONS }]));
+  const all = pageIds.length ? await db.select().from(schema.pageRestrictions).where(inArray(schema.pageRestrictions.pageId, pageIds)) : [];
+  if (!all.length) return out;
+  const groupIds = new Set((await db.select({ g: schema.userGroups.groupId }).from(schema.userGroups).where(eq(schema.userGroups.userId, userId))).map((x) => x.g));
+  for (const id of pageIds) {
+    const rows = all.filter((r) => r.pageId === id);
+    if (!rows.length) continue;
+    const listed = (kind: string) => rows.some((r) => r.kind === kind && ((r.subjectType === 'user' && r.subjectId === userId) || (r.subjectType === 'group' && groupIds.has(r.subjectId))));
+    out.set(id, { rows, facts: { hasView: rows.some((r) => r.kind === 'view'), hasEdit: rows.some((r) => r.kind === 'edit'), listedView: listed('view'), listedEdit: listed('edit') } });
+  }
+  return out;
+}
+
+async function restrictionsFor(userId: number, pageId: number) {
+  return (await restrictionsForPages(userId, [pageId])).get(pageId)!;
+}
+
+/** The pages above a page, nearest first (one recursive query however deep the branch is). */
+async function ancestorRows(parentId: number | null): Promise<Array<{ id: number; title: string; authorId: number | null }>> {
+  if (parentId === null) return [];
+  const rows = (await db.execute(sql`
+    WITH RECURSIVE anc AS (
+      SELECT id, parent_id, title, author_id, 1 AS depth FROM pages WHERE id = ${parentId}
+      UNION
+      SELECT p.id, p.parent_id, p.title, p.author_id, anc.depth + 1 FROM pages p JOIN anc ON p.id = anc.parent_id WHERE anc.depth < 100
+    )
+    SELECT id, title, author_id FROM anc ORDER BY depth
+  `)) as unknown as Array<{ id: number; title: string; author_id: number | null }>;
+  return rows.map((r) => ({ id: r.id, title: r.title, authorId: r.author_id }));
+}
+
+/**
+ * SQL condition for lists and searches: no page on the way up (the page itself included) has a view restriction that
+ * names neither the user nor makes them the author. Returns undefined when nothing needs filtering: administrators, or
+ * no view restriction anywhere (the common case costs one cheap query).
+ */
+async function pageViewableSql(user: User, idCol: string) {
+  if (await isAdminUser(user)) return undefined;
+  const any = (await db.execute(sql`SELECT 1 FROM page_restrictions WHERE kind = 'view' LIMIT 1`)) as unknown as unknown[];
+  if (!any.length) return undefined;
+  const id = sql.raw(idCol);
+  const uid = user.id;
+  return sql`NOT EXISTS (
+    WITH RECURSIVE up AS (
+      SELECT p0.id, p0.parent_id, p0.author_id, 1 AS depth FROM pages p0 WHERE p0.id = ${id}
+      UNION
+      SELECT p1.id, p1.parent_id, p1.author_id, up.depth + 1 FROM pages p1 JOIN up ON p1.id = up.parent_id WHERE up.depth < 100
+    )
+    SELECT 1 FROM up
+    WHERE EXISTS (SELECT 1 FROM page_restrictions pr WHERE pr.page_id = up.id AND pr.kind = 'view')
+      AND up.author_id IS DISTINCT FROM ${uid}
+      AND NOT EXISTS (SELECT 1 FROM page_restrictions pr WHERE pr.page_id = up.id AND (
+        (pr.subject_type = 'user' AND pr.subject_id = ${uid})
+        OR (pr.subject_type = 'group' AND pr.subject_id IN (SELECT ug.group_id FROM user_groups ug WHERE ug.user_id = ${uid}))))
+  )`;
 }
 
 async function projectOf(key: string) {
@@ -80,9 +149,19 @@ async function loadPage(user: User, id: number): Promise<Loaded | null> {
     canComment = isAdmin || (await checkProjectPermission(user, pid, 'ADD_COMMENTS'));
   }
   const facts: PageFacts = { inProject, isAuthor: r.row.authorId === user.id, isAdmin, isProjectAdmin, canEditInProject, locked: r.row.locked };
+  // Restrictions of the page and of every page above it (a restriction applies to the whole branch below it).
+  const above = await ancestorRows(r.row.parentId);
+  const byPage = await restrictionsForPages(user.id, [r.row.id, ...above.map((a) => a.id)]);
+  const restrictions = byPage.get(r.row.id)!.facts;
+  const links: ChainLink[] = above.map((a) => ({ isAuthor: a.authorId === user.id, r: byPage.get(a.id)!.facts }));
+  // A page hidden by a view restriction, its own or an ancestor's, does not exist for the caller (404, like a project they cannot browse).
+  if (!canViewInherited(facts, restrictions, links)) return null;
+  const inherited = above.filter((a) => byPage.get(a.id)!.facts.hasView || byPage.get(a.id)!.facts.hasEdit)
+    .map((a) => ({ id: a.id, title: a.title, view: byPage.get(a.id)!.facts.hasView, edit: byPage.get(a.id)!.facts.hasEdit }));
   return {
-    row: r.row, projectKey: r.projectKey, projectName: r.projectName, authorName: r.authorName, facts,
-    canEdit: canEditPage(facts), canLock: canLockPage(facts), canModerate: canModeratePage(facts), canComment,
+    row: r.row, projectKey: r.projectKey, projectName: r.projectName, authorName: r.authorName, facts, restrictions, inherited,
+    canEdit: canEditInherited(facts, restrictions, links), canLock: canLockPage(facts), canModerate: canModeratePage(facts), canComment,
+    canManage: canManageInherited(facts, restrictions, links),
   };
 }
 
@@ -160,7 +239,7 @@ app.get('/rest/api/2/pages', requireAuth, async (c) => {
     .from(schema.pages)
     .leftJoin(schema.projects, eq(schema.projects.id, schema.pages.projectId))
     .leftJoin(schema.users, eq(schema.users.id, schema.pages.authorId))
-    .where(and(where, onlyArchived ? isNotNull(schema.pages.archivedAt) : isNull(schema.pages.archivedAt)))
+    .where(and(where, onlyArchived ? isNotNull(schema.pages.archivedAt) : isNull(schema.pages.archivedAt), await pageViewableSql(user, 'pages.id')))
     .orderBy(asc(schema.pages.position), asc(schema.pages.title), asc(schema.pages.id))
     .limit(2000);
   return c.json({ pages: rows.map(summary) });
@@ -192,6 +271,7 @@ app.get('/rest/api/2/pages/search', requireAuth, async (c) => {
              ts_rank(to_tsvector('simple', p.title || ' ' || p.body), to_tsquery('simple', ${tsq})) AS rank
       FROM pages p
       WHERE p.archived_at IS NULL AND ${scope}
+        AND ${(await pageViewableSql(user, 'p.id')) ?? sql`TRUE`}
         AND (to_tsvector('simple', p.title || ' ' || p.body) @@ to_tsquery('simple', ${tsq}) OR p.title ILIKE ${like})
       ORDER BY title_hit DESC, rank DESC, p.updated_at DESC
       LIMIT 30
@@ -260,8 +340,109 @@ app.get('/rest/api/2/pages/:id', requireAuth, async (c) => {
     projectName: page.projectName,
     ancestors: crumbs,
     linkedIssues: issues,
-    permissions: { canEdit: page.canEdit && !page.row.archivedAt, canLock: page.canLock, canComment: page.canComment, canModerate: page.canModerate },
+    permissions: { canEdit: page.canEdit && !page.row.archivedAt, canLock: page.canLock, canComment: page.canComment, canModerate: page.canModerate, canManageRestrictions: page.canManage },
+    restricted: { view: page.restrictions.hasView || page.inherited.some((a) => a.view), edit: page.restrictions.hasEdit || page.inherited.some((a) => a.edit) },
   });
+});
+
+/* ------------------------------ restrictions ------------------------------ */
+
+const subjectSchema = z.object({ type: z.enum(['user', 'group']), id: z.number().int().positive() }).strict();
+const restrictionsBody = z.object({
+  view: z.array(subjectSchema).max(200).default([]),
+  edit: z.array(subjectSchema).max(200).default([]),
+}).strict();
+
+/** Who is named in the restrictions, with names. Only for people who may change them; others only learn that the page is restricted. */
+/** Picture pasted into a page or its comments: needs edit rights, or comment rights for pictures in comments. */
+app.post('/rest/api/2/pages/:id/images', requireAuth, async (c) => {
+  const user = c.get('user')!;
+  const id = idOf(c.req.param('id'));
+  const page = id ? await loadPage(user, id) : null;
+  if (!page) return c.json(notFound(), 404);
+  if (!(page.canEdit || page.canComment) || page.row.archivedAt) return c.json({ errorMessages: ['Forbidden'] }, 403);
+  const form = await c.req.formData().catch(() => null);
+  const file = form?.get('file');
+  if (!(file instanceof File)) return c.json({ errorMessages: ['No file provided'] }, 400);
+  if (file.size > PAGE_IMAGE_MAX_BYTES) return c.json({ errorMessages: ['The picture is too large (10 MB at most)'] }, 400);
+  const bytes = Buffer.from(await file.arrayBuffer());
+  const mime = sniff(bytes.subarray(0, 16));
+  if (!mime) return c.json({ errorMessages: ['Use a PNG, JPEG, GIF or WebP picture'] }, 400);
+  const ext = mime === 'image/jpeg' ? 'jpg' : mime.split('/')[1];
+  const up = await uploadFile(pageImageScope(page.row.id), 'images', bytes, `x.${ext}`, mime);
+  const name = imageNameFromKey(up.storageKey);
+  if (!name) return c.json({ errorMessages: ['Use a PNG, JPEG, GIF or WebP picture'] }, 400);
+  return c.json({ url: pageImageUrl(page.row.id, name), name: String(file.name || name) }, 201);
+});
+
+/** Serves a page picture to whoever may view the page (signed redirect). */
+app.get('/rest/api/2/pages/:id/images/:name', requireAuth, async (c) => {
+  const user = c.get('user')!;
+  const id = idOf(c.req.param('id'));
+  const name = parsePageImageName(c.req.param('name'));
+  const page = id && name ? await loadPage(user, id) : null;
+  if (!page || !name) return c.json(notFound('Picture'), 404);
+  return c.redirect(await getSignedDownloadUrl(pageImageKey(page.row.id, name)));
+});
+
+app.get('/rest/api/2/pages/:id/restrictions', requireAuth, async (c) => {
+  const user = c.get('user')!;
+  const id = idOf(c.req.param('id'));
+  const page = id ? await loadPage(user, id) : null;
+  if (!page) return c.json(notFound(), 404);
+  if (!page.canManage) return c.json({ restricted: { view: page.restrictions.hasView || page.inherited.some((a) => a.view), edit: page.restrictions.hasEdit || page.inherited.some((a) => a.edit) }, canManage: false });
+  const { rows } = await restrictionsFor(user.id, page.row.id);
+  const userIds = rows.filter((r) => r.subjectType === 'user').map((r) => r.subjectId);
+  const groupIds = rows.filter((r) => r.subjectType === 'group').map((r) => r.subjectId);
+  const [us, gs] = await Promise.all([
+    userIds.length ? db.select({ id: schema.users.id, name: schema.users.displayName }).from(schema.users).where(inArray(schema.users.id, userIds)) : [],
+    groupIds.length ? db.select({ id: schema.groups.id, name: schema.groups.name }).from(schema.groups).where(inArray(schema.groups.id, groupIds)) : [],
+  ]);
+  const names = new Map<string, string | null>([...us.map((u) => [`user:${u.id}`, u.name] as const), ...gs.map((g) => [`group:${g.id}`, g.name] as const)]);
+  const list = (kind: string) => rows.filter((r) => r.kind === kind).map((r) => ({ type: r.subjectType, id: r.subjectId, name: names.get(`${r.subjectType}:${r.subjectId}`) ?? null }));
+  return c.json({ view: list('view'), edit: list('edit'), inherited: page.inherited, canManage: true });
+});
+
+/** Replaces all restrictions of a page. Empty lists remove them. The caller cannot lock themselves out. */
+app.put('/rest/api/2/pages/:id/restrictions', requireAuth, async (c) => {
+  const user = c.get('user')!;
+  const id = idOf(c.req.param('id'));
+  const page = id ? await loadPage(user, id) : null;
+  if (!page) return c.json(notFound(), 404);
+  if (!page.canManage) return c.json({ errorMessages: ['Only the author, project administrators and administrators can change page restrictions'] }, 403);
+  const parsed = restrictionsBody.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) return c.json(badRequest(parsed.error), 400);
+  const b = parsed.data;
+
+  const dedupe = (list: Array<{ type: 'user' | 'group'; id: number }>) => [...new Map(list.map((x) => [`${x.type}:${x.id}`, x])).values()];
+  const view = dedupe(b.view);
+  const edit = dedupe(b.edit);
+
+  // Every named user or group must exist.
+  const all = [...view, ...edit];
+  const uids = [...new Set(all.filter((x) => x.type === 'user').map((x) => x.id))];
+  const gids = [...new Set(all.filter((x) => x.type === 'group').map((x) => x.id))];
+  const [foundU, foundG] = await Promise.all([
+    uids.length ? db.select({ id: schema.users.id }).from(schema.users).where(inArray(schema.users.id, uids)) : [],
+    gids.length ? db.select({ id: schema.groups.id }).from(schema.groups).where(inArray(schema.groups.id, gids)) : [],
+  ]);
+  if (foundU.length !== uids.length || foundG.length !== gids.length) return c.json({ errorMessages: ['Unknown user or group in the list'] }, 400);
+
+  // The caller must still see and manage the page afterwards (the author and administrators always do).
+  const groupIds = new Set((await db.select({ g: schema.userGroups.groupId }).from(schema.userGroups).where(eq(schema.userGroups.userId, user.id))).map((x) => x.g));
+  const listedIn = (list: typeof view) => list.some((x) => (x.type === 'user' && x.id === user.id) || (x.type === 'group' && groupIds.has(x.id)));
+  const after: RestrictionFacts = { hasView: view.length > 0, hasEdit: edit.length > 0, listedView: listedIn(view), listedEdit: listedIn(edit) };
+  if (!canManageRestrictions(page.facts, after)) return c.json({ errorMessages: ['You would lose access to this page. Add yourself or one of your groups first.'] }, 400);
+
+  await db.transaction(async (tx) => {
+    await tx.delete(schema.pageRestrictions).where(eq(schema.pageRestrictions.pageId, page.row.id));
+    const values = [
+      ...view.map((x) => ({ pageId: page.row.id, kind: 'view', subjectType: x.type, subjectId: x.id, createdBy: user.id })),
+      ...edit.map((x) => ({ pageId: page.row.id, kind: 'edit', subjectType: x.type, subjectId: x.id, createdBy: user.id })),
+    ];
+    if (values.length) await tx.insert(schema.pageRestrictions).values(values);
+  });
+  return c.json({ view, edit, restricted: { view: view.length > 0, edit: edit.length > 0 } });
 });
 
 const updateBody = z.object({
@@ -343,6 +524,8 @@ app.post('/rest/api/2/pages/:id/move', requireAuth, async (c) => {
   const live = scope.filter((p) => !p.archivedAt);
   if (parentId !== null) {
     const parent = scope.find((p) => p.id === parentId);
+    // A parent the caller cannot see answers like a missing one (moving below it would also change who can see this page).
+    if (parent && !(await loadPage(user, parentId))) return c.json({ errorMessages: ['The parent must be a page in the same project (or the workspace)'] }, 400);
     if (!parent) return c.json({ errorMessages: ['The parent must be a page in the same project (or the workspace)'] }, 400);
     if (parent.archivedAt) return c.json({ errorMessages: ['The parent page is archived'] }, 400);
   }

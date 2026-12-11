@@ -13,6 +13,32 @@ It needs the system administrator permission.
 API: `GET /rest/api/2/admin/reports/permission-review` and `GET /rest/api/2/admin/reports/permission-review/{KEY}`, both with `?format=csv`.
 The logic is `packages/api/src/admin/permission-review.ts` (pure, covered by tests).
 
+## Other access reports
+
+All need the system administrator permission and accept `?format=csv`.
+
+- **Everything one person can access:** `GET /rest/api/2/admin/reports/user-access/{userId}` lists projects with the permissions and how they were obtained, groups, and restricted pages the person can open.
+- **Groups:** `GET /rest/api/2/admin/reports/groups` shows each group with its members and the projects it gives access to.
+- **Inactive accounts:** `GET /rest/api/2/admin/reports/inactive-users?days=90` lists accounts with no activity (issues or comments) in that period.
+- **Restricted pages:** `GET /rest/api/2/admin/reports/restricted-pages` lists pages with restrictions and who may open them.
+
+The per-project report above can also be opened by a project administrator of that project. Note that the default permission scheme grants project administration only to the administrators group; grant it to the project lead in the scheme if project leads should run reviews.
+
+## Access review campaigns (sign-off)
+
+`Administration > Security > Access reviews` (`/admin/access-reviews`) records a review of one project:
+
+1. **Start a review:** choose a project, a title and an optional due date. Veqsio saves a snapshot of everyone who has access and how.
+2. **Decide:** for each person the reviewer chooses **Keep** or **Revoke** and may add a comment. The name and time of the decision are stored.
+3. **Close** the review. A closed review cannot be changed.
+4. **Decision log (CSV)** exports every person, their access, the decision, the comment, who decided and when.
+
+Decisions are a record only: nothing is removed automatically. Act on the "Revoke" list in the project permissions. Starting and closing a review are written to the audit log.
+Sysadmins and project administrators of the project can run reviews.
+
+API: `POST/GET /rest/api/2/admin/access-reviews`, `GET .../{id}` (`?format=csv`), `PUT .../{id}/items/{itemId}` (`keep` or `revoke`, comment), `POST .../{id}/close`.
+Not built yet: reminders, e-mail export, recurring reviews, issue security levels in the review.
+
 ## Project permissions (project settings)
 
 `Project settings > Access > Permissions` shows the permission scheme of the project as Jira does: permissions grouped (Project, Issues, Comments, Attachments, Time tracking, Administration), each with a description and **Granted to** (roles with their member count, groups, people, project lead, every signed-in user, anyone).

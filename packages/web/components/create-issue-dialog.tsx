@@ -17,6 +17,7 @@ import { useProjects } from '@/hooks/use-project-admin'
 import { useDraft } from '@/hooks/use-draft'
 import { useTerm } from '@/hooks/use-term'
 import { isDraftEmpty, quickCreateDraftKey } from '@/lib/drafts'
+import { removeAttachmentRef } from '@/lib/rich-text'
 import type { TemplatePrefill } from '@/hooks/use-templates'
 import { CustomFieldInput, type MetaField, type MetaProject } from './custom-field-input'
 
@@ -285,7 +286,7 @@ export function CreateIssueDialog({ isOpen, onClose }: { isOpen: boolean; onClos
                   <li key={`${f.name}-${i}`} className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">
                     <Paperclip className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /><span className="truncate">{f.name}</span>
                     <span className="text-caption text-[var(--text-tertiary)]">{Math.max(1, Math.round(f.size / 1024))} {tr('KB')}</span>
-                    <button type="button" aria-label={`Remove ${f.name}`} className="ml-auto p-0.5 hover:text-[var(--error)]" onClick={() => setFiles((cur) => cur.filter((_, j) => j !== i))}><X className="w-3.5 h-3.5" /></button>
+                    <button type="button" aria-label={`Remove ${f.name}`} className="ml-auto p-0.5 hover:text-[var(--error)]" onClick={() => { setDescription((d) => removeAttachmentRef(d, f.name)); setFiles((cur) => cur.filter((_, j) => j !== i)) }}><X className="w-3.5 h-3.5" /></button>
                   </li>
                 ))}
               </ul>
@@ -299,7 +300,7 @@ export function CreateIssueDialog({ isOpen, onClose }: { isOpen: boolean; onClos
 
         {show('description') && (
           <Row label={tr('Description')}>
-            <RichTextEditor label={tr('Description')} placeholder={tr('Add a description… (Markdown supported, @ to mention)')} rows={7} maxLength={100000} value={description} onChange={setDescription} />
+            <RichTextEditor label={tr('Description')} placeholder={tr('Add a description… (Markdown supported, @ to mention)')} rows={7} maxLength={100000} value={description} onChange={setDescription} onPasteImage={(f) => addFiles([f])} />
           </Row>
         )}
 

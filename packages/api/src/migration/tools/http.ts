@@ -118,4 +118,21 @@ export class ToolHttp {
       return { status: res.status, headers: res.headers, json }
     }
   }
+
+  /** Downloads a file (an attachment): same origin check, no redirects, size limit. */
+  async bytes(urlOrPath: string, maxBytes: number): Promise<Buffer> {
+    const url = new URL(urlOrPath, this.opts.baseUrl.replace(/\/?$/, '/'))
+    if (url.origin !== this.origin) throw new Error(`Refusing to contact a host outside ${this.opts.provider}`)
+    let res: Response
+    try {
+      res = await this.fetchImpl(url.toString(), { method: 'GET', headers: { ...this.opts.headers }, redirect: 'manual', signal: AbortSignal.timeout(120_000) })
+    } catch { throw new ToolHttpError(0, `Could not reach ${this.opts.provider}`) }
+    if (res.status === 401 || res.status === 403) throw new ToolAuthError(res.status, this.opts.provider)
+    if (!res.ok) throw new ToolHttpError(res.status, `${this.opts.provider} responded ${res.status} for ${url.pathname}`)
+    const len = Number(res.headers.get('content-length'))
+    if (Number.isFinite(len) && len > maxBytes) throw new ToolHttpError(413, 'The file is too large')
+    const buf = Buffer.from(await res.arrayBuffer())
+    if (buf.length > maxBytes) throw new ToolHttpError(413, 'The file is too large')
+    return buf
+  }
 }

@@ -64,6 +64,8 @@ by \`scripts/gen-third-party-notices.ts\`; it lists everything installed for the
   and not modified. Source: https://github.com/lovell/sharp-libvips and https://github.com/libvips/libvips .
 - **web-push** and **axe-core**, MPL-2.0. The files are used unmodified. Source: https://github.com/web-push-libs/web-push and https://github.com/dequelabs/axe-core .
 - **caniuse-lite**, CC-BY-4.0: browser-support data from https://caniuse.com/ (Alexis Deveria, Lea Verou and contributors).
+- **Mermaid** (MIT, https://github.com/mermaid-js/mermaid) draws diagrams in the browser; its dependencies include **DOMPurify** (offered as MPL-2.0 OR Apache-2.0; we use it under Apache-2.0) and **elkjs** (offered as EPL-2.0 OR GPL-3.0-or-later; used unmodified under EPL-2.0, source: https://github.com/kieler/elkjs).
+- **draw.io / diagrams.net** is not bundled: the page editor opens the hosted embed editor (https://embed.diagrams.net) in an iframe, or a server the administrator runs (the draw.io source is Apache-2.0, https://github.com/jgraph/drawio). "draw.io" and "diagrams.net" are trademarks of their owners.
 - **Container images** used next to Veqsio, each under its own licence: PostgreSQL (PostgreSQL Licence), Valkey (BSD-3-Clause), Caddy (Apache-2.0), nginx (BSD-2-Clause),
   the Bun runtime (MIT) and Node.js (MIT).
 

@@ -344,6 +344,27 @@
       "when": 1796899532691,
       "tag": "0048_sd_email_sender",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1796980107047,
+      "tag": "0049_page_restrictions",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1796981679644,
+      "tag": "0050_portal_banner",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1796985620311,
+      "tag": "0051_access_reviews",
+      "breakpoints": true
     }
   ]
 }

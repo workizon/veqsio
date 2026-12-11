@@ -7,9 +7,10 @@ import { ClickupClient, CLICKUP_INFO } from './clickup'
 import { runToolImport, type EngineHooks, type EngineOptions, type ToolReport } from './engine'
 import { GenericJsonSource, GENERIC_INFO } from './generic'
 import { LinearClient, LINEAR_INFO } from './linear'
+import { RedmineClient, REDMINE_INFO } from './redmine'
 import { UnsupportedCollector, type ExtractOptions, type SourceAdapter, type SourceInfo, type ToolSourceId } from './model'
 
-export const SOURCE_INFO: Record<ToolSourceId, SourceInfo> = { linear: LINEAR_INFO, asana: ASANA_INFO, clickup: CLICKUP_INFO, json: GENERIC_INFO }
+export const SOURCE_INFO: Record<ToolSourceId, SourceInfo> = { linear: LINEAR_INFO, asana: ASANA_INFO, clickup: CLICKUP_INFO, redmine: REDMINE_INFO, json: GENERIC_INFO }
 
 /**
  * Test hook: the integration tests swap in recorded fixtures and a no-op sleep so no request ever leaves the process.
@@ -18,7 +19,7 @@ export const SOURCE_INFO: Record<ToolSourceId, SourceInfo> = { linear: LINEAR_IN
 let transport: { fetchImpl?: typeof fetch; sleep?: (ms: number) => Promise<void> } = {}
 export function setToolTransportOverride(t: typeof transport) { transport = t }
 
-export interface AdapterInput { token?: string; json?: string; namespace?: string }
+export interface AdapterInput { token?: string; json?: string; namespace?: string; baseUrl?: string }
 
 export function createAdapter(source: ToolSourceId, input: AdapterInput): SourceAdapter {
   const common = { fetchImpl: transport.fetchImpl, sleep: transport.sleep }
@@ -26,6 +27,7 @@ export function createAdapter(source: ToolSourceId, input: AdapterInput): Source
     case 'linear': return new LinearClient({ token: input.token ?? '', ...common })
     case 'asana': return new AsanaClient({ token: input.token ?? '', ...common })
     case 'clickup': return new ClickupClient({ token: input.token ?? '', ...common })
+    case 'redmine': return new RedmineClient({ baseUrl: input.baseUrl ?? '', token: input.token ?? '', ...common })
     case 'json': return new GenericJsonSource(input.json ?? '', input.namespace)
   }
 }

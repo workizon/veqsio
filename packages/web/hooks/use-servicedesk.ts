@@ -28,7 +28,7 @@ export type { FieldDef } from '@/lib/request-form'
 import type { FieldDef } from '@/lib/request-form'
 export interface PortalInfo {
   name: string; slug: string; description?: string; welcomeMessage?: string
-  portalTitle?: string | null; introduction?: string | null; logoUrl?: string | null; accentColor?: string | null
+  portalTitle?: string | null; introduction?: string | null; logoUrl?: string | null; bannerUrl?: string | null; accentColor?: string | null
   groups?: string[]
   requestTypes: Array<{
     id: number; name: string; description?: string; helpText?: string; icon?: string; groupName?: string; fields: FieldDef[]
@@ -134,6 +134,18 @@ export function formatDuration(ms: number): string {
 }
 
 /* ---- canned responses (agent reply templates) ---- */
+/** A picture pasted into a canned response belongs to the desk (it is reused in many requests). */
+export async function uploadCannedImage(deskId: number, file: File): Promise<{ url: string; name: string }> {
+  const form = new FormData()
+  form.append('file', file)
+  const res = await fetch(`${SD}/servicedesk/${deskId}/canned-images`, { method: 'POST', credentials: 'include', body: form })
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}))
+    throw new Error(data.errorMessages?.[0] || `Upload failed (HTTP ${res.status})`)
+  }
+  return res.json()
+}
+
 
 export interface CannedResponse { id: number; title: string; body: string; sortOrder: number; createdAt: string }
 

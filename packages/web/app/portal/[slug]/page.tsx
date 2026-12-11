@@ -4,13 +4,19 @@
 import { useI18n } from '@/hooks/use-i18n'
 import { PortalApprovals } from '@/components/approvals/portal-approvals'
 import { RichTextEditor } from '@/components/rich-text-editor'
-import { useState } from 'react'
+import { PastedFiles } from '@/components/pasted-files'
+import { removeAttachmentRef } from '@/lib/rich-text'
+import { useMemo, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { PortalShell } from '@/components/portal-shell'
 import { AlertCircle, ArrowLeft, ArrowRight, BookOpen, Search, X } from 'lucide-react'
 import { Skeleton } from '@/components/skeleton'
 import { EmptyState } from '@/components/empty-state'
 import { RequestFormFields } from '@/components/request-form'
+import { DraftNotice } from '@/components/draft-notice'
+import { useDraft } from '@/hooks/use-draft'
+import { useMyself } from '@/hooks/use-issues'
+import { requestDraftKey } from '@/lib/drafts'
 import { RequestTypeTile } from '@/components/request-type-icon'
 import { toast } from '@/components/toast'
 import { useCreatePortalRequest, usePortal, usePortalKb } from '@/hooks/use-servicedesk'
@@ -29,11 +35,28 @@ export default function PortalPage() {
   const [description, setDescription] = useState('')
   const [values, setValues] = useState<Record<string, unknown>>({})
   const [files, setFiles] = useState<Record<string, File[]>>({})
+  const [pasted, setPasted] = useState<File[]>([])
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [uploading, setUploading] = useState(false)
   const [q, setQ] = useState('')
   const kb = usePortalKb(slug, summary)
   const search = usePortalKb(slug, q)
+
+  // Autosaved draft per signed-in user, portal and request type (never for anonymous visitors, never files).
+  const { data: me } = useMyself()
+  const draftValue = useMemo(() => ({ summary, description, values }), [summary, description, values])
+  const draft = useDraft({
+    key: me && typeId !== null ? requestDraftKey(me.id, 'portal', slug, typeId) : null,
+    value: draftValue,
+    onRestore: (d) => {
+      setSummary(d.summary ?? ''); setDescription(d.description ?? '')
+      setValues((p) => ({ ...p, ...(d.values ?? {}) }))
+    },
+    onDiscard: () => {
+      setSummary(''); setDescription('')
+      setValues(initialValues(data?.requestTypes.find((t) => t.id === typeId)?.fields ?? []))
+    },
+  })
 
   if (isLoading) {
     return (
@@ -60,7 +83,7 @@ export default function PortalPage() {
 
   const choose = (id: number) => {
     const t = data.requestTypes.find((x) => x.id === id)
-    setTypeId(id); setValues(initialValues(t?.fields ?? [])); setFiles({}); setErrors({}); setSummary(''); setDescription('')
+    setTypeId(id); setValues(initialValues(t?.fields ?? [])); setFiles({}); setPasted([]); setErrors({}); setSummary(''); setDescription('')
   }
 
   const submit = async (e: React.FormEvent) => {
@@ -76,7 +99,7 @@ export default function PortalPage() {
     }
     setErrors({})
     const visible = visibleKeys(type.fields, values)
-    const attachments = type.fields.filter((f) => f.type === 'attachment' && visible.has(f.key)).flatMap((f) => files[f.key] ?? [])
+    const attachments = type.fields.filter((f) => f.type === 'attachment' && visible.has(f.key)).flatMap((f) => files[f.key] ?? []).concat(pasted)
     create.mutate(
       {
         requestTypeId: type.id, summary: type.summaryField ? undefined : summary,
@@ -85,6 +108,7 @@ export default function PortalPage() {
       },
       {
         onSuccess: async (r) => {
+          draft.clear()
           if (attachments.length) {
             setUploading(true)
             const failed: string[] = []
@@ -124,6 +148,7 @@ export default function PortalPage() {
 
           <form onSubmit={submit} noValidate aria-label={`${type.name} request`} className="rounded-2xl border border-[var(--surface-3)] bg-[var(--surface-0)] shadow-[var(--shadow-sm)]">
             <div className="p-5 sm:p-7 space-y-6">
+              <DraftNotice savedAt={draft.restored?.savedAt ?? null} onDiscard={draft.discard} />
               <p className="text-caption text-[var(--text-tertiary)]"><span aria-hidden className="text-[var(--error)]">*</span> {tr('Required field')}</p>
 
               {!type.summaryField && (
@@ -162,7 +187,8 @@ export default function PortalPage() {
                 <div className="space-y-1.5">
                   <label htmlFor="req-description" className="block text-body-sm font-medium text-[var(--text-primary)]">{tr('Description')}</label>
                   <p className="text-caption text-[var(--text-tertiary)]">{tr('Include anything that helps us resolve this faster: what you expected, what happened, and any error messages.')}</p>
-                  <RichTextEditor id="req-description" label={tr('Description')} rows={5} maxLength={20000} mentions={false} value={description} onChange={setDescription} />
+                  <RichTextEditor id="req-description" label={tr('Description')} rows={5} maxLength={20000} mentions={false} value={description} onChange={setDescription} onPasteImage={(f) => setPasted((cur) => [...cur, f])} />
+                  <PastedFiles files={pasted} onRemove={(i) => { setDescription((d) => removeAttachmentRef(d, pasted[i].name)); setPasted((cur) => cur.filter((_, j) => j !== i)) }} />
                 </div>
               )}
 
@@ -186,6 +212,11 @@ export default function PortalPage() {
 
   const hero = (
     <section aria-labelledby="portal-hero" className="relative overflow-hidden border-b border-[var(--surface-3)] bg-[var(--surface-0)]">
+      {data.bannerUrl && /^(https:\/\/|\/(?!\/))/.test(data.bannerUrl) && (
+        // The banner sits above the text, so it never has to be readable through (any picture works).
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={data.bannerUrl} alt="" className="relative block w-full h-32 sm:h-48 object-cover" />
+      )}
       <div aria-hidden className="absolute inset-0 bg-[radial-gradient(60%_90%_at_50%_0%,color-mix(in_srgb,var(--brand-500)_16%,transparent),transparent_70%)]" />
       <div aria-hidden className="absolute inset-0 bg-[linear-gradient(to_bottom,transparent_60%,var(--surface-1))] opacity-60" />
       <div className="relative max-w-3xl mx-auto px-4 sm:px-6 pt-12 pb-12 sm:pt-16 sm:pb-16 text-center">

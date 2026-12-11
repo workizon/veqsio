@@ -251,3 +251,23 @@ export function createDraftSession<T>(opts: {
     get pending() { return debouncer.pending },
   }
 }
+
+/** Draft for the page editor: one per user and page (title and body of an unsaved edit). */
+export function pageDraftKey(userId: number | string, pageId: string | number): string {
+  return `${DRAFT_PREFIX}page:${part(userId)}:${part(pageId)}`
+}
+
+/** Draft for the "log work" form of an issue (new worklogs only). */
+export function worklogDraftKey(userId: number | string, issueKey: string): string {
+  return `${DRAFT_PREFIX}worklog:${part(userId)}:${part(issueKey)}`
+}
+
+/** Draft for a public intake form. Visitors are anonymous, so it is per form and holds title and description only. */
+export function intakeDraftKey(slug: string): string {
+  return `${DRAFT_PREFIX}intake:guest:${part(slug)}`
+}
+
+/** Draft for a service desk request form: one per user, place (`portal` or `agent`), desk or portal and request type. */
+export function requestDraftKey(userId: number | string, place: 'portal' | 'agent', deskOrSlug: string | number, requestTypeId: string | number): string {
+  return `${DRAFT_PREFIX}request:${part(userId)}:${place}:${part(deskOrSlug)}:${part(requestTypeId)}`
+}

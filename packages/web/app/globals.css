@@ -619,3 +619,25 @@
   }
 }
 .rich-text img { cursor: zoom-in; }
+
+/* Panels (":::info" blocks) and diagrams in rendered text */
+.rich-text .rt-panel { border: 1px solid var(--surface-3); border-left-width: 4px; border-radius: 8px; padding: 0.5rem 0.75rem; margin: 0.5rem 0; background: var(--surface-1); }
+.rich-text .rt-panel > :first-child { margin-top: 0; }
+.rich-text .rt-panel > :last-child { margin-bottom: 0; }
+.rich-text .rt-panel-title, .rich-text .rt-panel summary { font-weight: 600; }
+.rich-text .rt-panel summary { cursor: pointer; }
+.rich-text .rt-panel-info { border-left-color: var(--brand-500); }
+.rich-text .rt-panel-note { border-left-color: #8b5cf6; }
+.rich-text .rt-panel-warning { border-left-color: #f59e0b; }
+.rich-text .rt-panel-success { border-left-color: #16a34a; }
+.rich-text .rt-panel-error { border-left-color: var(--error); }
+.rich-text .rt-panel-expand { border-left-color: var(--surface-3); }
+.rich-text .rt-mermaid { margin: 0.5rem 0; overflow-x: auto; }
+.rich-text .rt-mermaid svg { max-width: 100%; height: auto; }
+
+/* sortable and filterable tables (hooks/use-table-tools.ts) */
+.rich-text th.rt-sortable { cursor: pointer; user-select: none; white-space: nowrap; }
+.rich-text th.rt-sortable:hover { background: var(--surface-3); }
+.rich-text th[aria-sort="ascending"]::after { content: " \25B2"; font-size: 0.7em; }
+.rich-text th[aria-sort="descending"]::after { content: " \25BC"; font-size: 0.7em; }
+.rich-text .rt-table-filter { max-width: 18rem; margin: 0.5rem 0 0; }

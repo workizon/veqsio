@@ -1,6 +1,9 @@
 'use client'
 
 import { useMemo, useRef, useState } from 'react'
+import { useMermaid } from '@/hooks/use-mermaid'
+import { useTableTools } from '@/hooks/use-table-tools'
+import { useI18n } from '@/hooks/use-i18n'
 import { ImageLightbox } from '@/components/image-lightbox'
 import { collectImages, type LightboxImage } from '@/lib/lightbox'
 import { renderRichText, type RenderOptions } from '@/lib/rich-text'
@@ -20,9 +23,12 @@ export function RichText({
   resolveAttachment?: RenderOptions['resolveAttachment']
   format?: RenderOptions['format']
 }) {
+  const { tr } = useI18n()
   const html = useMemo(() => renderRichText(value ?? '', { resolveAttachment, format }), [value, resolveAttachment, format])
   const ref = useRef<HTMLDivElement>(null)
   const [viewer, setViewer] = useState<{ images: LightboxImage[]; index: number } | null>(null)
+  useMermaid(ref, html)
+  useTableTools(ref, html, { sort: tr('Click to sort'), filter: tr('Filter rows') })
   if (!html) return null
   // a click on a picture in the text opens it in the viewer, together with the other pictures of the same text
   const onClick = (e: React.MouseEvent<HTMLDivElement>) => {

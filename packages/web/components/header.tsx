@@ -31,6 +31,8 @@ import { TopNav, AdminMenu } from './top-nav'
 import { BrandLockup } from './brand-logo'
 import { signOut } from '@/lib/session'
 import { useTerm } from '@/hooks/use-term'
+import { useMyself } from '@/hooks/use-issues'
+import { Avatar } from '@/components/avatar'
 
 /* ------------------------------------------------------------------ */
 /* Search chip: opens the command palette (components/command-palette) */
@@ -171,6 +173,7 @@ export function Header({ onMenuToggle }: { onMenuToggle?: () => void }) {
 
   const router = useRouter()
   const [userMenuOpen, setUserMenuOpen] = useState(false)
+  const { data: me } = useMyself()
   const { createOpen, setCreateOpen } = useUIStore()
   const { t } = useTerm()
   const liveStatus = useRealtimeStatus()
@@ -233,9 +236,13 @@ export function Header({ onMenuToggle }: { onMenuToggle?: () => void }) {
             aria-expanded={userMenuOpen}
             className="flex items-center gap-2 p-1 rounded-lg hover:bg-[var(--surface-2)] transition-colors"
           >
-            <div className="w-8 h-8 rounded-full bg-[var(--brand-500)] flex items-center justify-center">
-              <User className="w-4 h-4 text-white" />
-            </div>
+            {me ? (
+              <Avatar name={me.displayName || me.name || tr('Account')} src={me.avatarUrls?.['48x48']} size="lg" className="!w-8 !h-8" />
+            ) : (
+              <div className="w-8 h-8 rounded-full bg-[var(--brand-500)] flex items-center justify-center">
+                <User className="w-4 h-4 text-white" />
+              </div>
+            )}
             <ChevronDown className="w-4 h-4 text-[var(--text-tertiary)] hidden sm:block" />
           </button>
 
@@ -248,9 +255,9 @@ export function Header({ onMenuToggle }: { onMenuToggle?: () => void }) {
               <div className="absolute right-0 top-full mt-2 w-56 veqsio-modal-panel py-2 z-50">
                 <div className="px-4 py-3 border-b border-[var(--surface-3)]">
                   <p className="text-sm font-medium text-[var(--text-primary)]">
-                    {tr('Administrator')} </p>
+                    {me?.displayName || me?.name || tr('Account')} </p>
                   <p className="text-xs text-[var(--text-tertiary)]">
-                    {tr('admin@veqsio.local')} </p>
+                    {me?.emailAddress ?? ''} </p>
                 </div>
                 <Link
                   href="/profile"

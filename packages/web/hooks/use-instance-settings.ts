@@ -10,7 +10,7 @@ async function api<T>(url: string, options?: RequestInit): Promise<T> {
   return res.json()
 }
 
-export interface PublicSettings { defaultLanguage?: string; maintenance?: { message: string } | null; announcement: { level: 'info' | 'warning' | 'critical'; message: string } | null; passwordMinLength: number; publicProjects?: boolean; issueTerm?: 'issue' | 'work item' | 'ticket' | 'task'; demo?: { resetEveryMinutes: number } | null; /** managed Veqsio Cloud tenant: self-host-only pages are hidden (and refused by the API) */ cloud?: boolean }
+export interface PublicSettings { defaultLanguage?: string; maintenance?: { message: string } | null; announcement: { level: 'info' | 'warning' | 'critical'; message: string } | null; passwordMinLength: number; publicProjects?: boolean; issueTerm?: 'issue' | 'work item' | 'ticket' | 'task'; drawioUrl?: string | null; demo?: { resetEveryMinutes: number } | null; /** managed Veqsio Cloud tenant: self-host-only pages are hidden (and refused by the API) */ cloud?: boolean }
 
 export function usePublicSettings() {
   return useQuery({ queryKey: ['settings', 'public'], queryFn: () => api<PublicSettings>('/rest/api/2/settings/public'), staleTime: 60_000 })
