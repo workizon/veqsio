@@ -189,6 +189,10 @@
         "typescript": "^5.5.0",
       },
     },
+    "packages/updater": {
+      "name": "@veqsio/updater",
+      "version": "1.5.0",
+    },
     "packages/web": {
       "name": "@veqsio/web",
       "version": "1.5.0",
@@ -975,6 +979,8 @@
     "@veqsio/sdk": ["@veqsio/sdk@workspace:packages/sdk"],
 
     "@veqsio/shared": ["@veqsio/shared@workspace:packages/shared"],
+
+    "@veqsio/updater": ["@veqsio/updater@workspace:packages/updater"],
 
     "@veqsio/web": ["@veqsio/web@workspace:packages/web"],
 

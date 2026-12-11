@@ -42,6 +42,7 @@ const optionsSchema = z.object({
   includeWiki: z.boolean().optional(),
   includeAttachments: z.boolean().optional(),
   includeHistory: z.boolean().optional(),
+  includePrivate: z.boolean().optional(),
   textFormat: z.enum(['auto', 'textile', 'markdown']).optional(),
 }).strict()
 
@@ -90,7 +91,7 @@ function extractOptions(o: Input['options']): ExtractOptions {
   return {
     containerIds: o.containerIds, workspaceId: o.workspaceId, groupBy: o.groupBy, includeComments: o.includeComments,
     updatedSince: o.updatedSince ? new Date(o.updatedSince) : undefined,
-    includeWiki: o.includeWiki, includeAttachments: o.includeAttachments, includeHistory: o.includeHistory, textFormat: o.textFormat,
+    includeWiki: o.includeWiki, includeAttachments: o.includeAttachments, includeHistory: o.includeHistory, includePrivate: o.includePrivate, textFormat: o.textFormat,
   }
 }
 
@@ -168,12 +169,12 @@ app.post('/rest/api/2/migration/tools/:source/run', ...guards, async (c) => {
     if (busy) return c.json({ errorMessages: [`An import from ${SOURCE_INFO[source].name} is already running (session ${busy.id})`], sessionId: busy.id }, 409)
   }
 
-  const { containerIds, workspaceId, groupBy, includeComments, onExisting, userMapping, createMissingUsers, projectKeys, updatedSince, namespace, baseUrl, includeWiki, includeAttachments, includeHistory, textFormat } = options
+  const { containerIds, workspaceId, groupBy, includeComments, onExisting, userMapping, createMissingUsers, projectKeys, updatedSince, namespace, baseUrl, includeWiki, includeAttachments, includeHistory, includePrivate, textFormat } = options
   const sessionId = await startToolImport({
     source, adapter, userId: user.id, secrets: token ? [token] : [],
     extract: extractOptions(options),
     engine: { dryRun, onExisting, userMapping, createMissingUsers, projectKeys, includeComments },
-    storedOptions: { containerIds, workspaceId, groupBy, includeComments, onExisting, createMissingUsers, projectKeys, updatedSince, namespace, baseUrl, includeWiki, includeAttachments, includeHistory, textFormat, userMappingCount: Object.keys(userMapping ?? {}).length },
+    storedOptions: { containerIds, workspaceId, groupBy, includeComments, onExisting, createMissingUsers, projectKeys, updatedSince, namespace, baseUrl, includeWiki, includeAttachments, includeHistory, includePrivate, textFormat, userMappingCount: Object.keys(userMapping ?? {}).length },
   })
   return c.json({ sessionId, status: 'running', dryRun }, 202)
 })

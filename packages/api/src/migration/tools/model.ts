@@ -21,6 +21,8 @@ export interface ToolComment {
   body: string
   createdAt: Date | null
   updatedAt?: Date | null
+  /** Hidden from portal customers (Veqsio's internal comment). */
+  internal?: boolean
 }
 
 export interface ToolStatus { name: string; category: StatusCategory }
@@ -170,6 +172,8 @@ export interface ExtractOptions {
   includeWiki?: boolean
   includeAttachments?: boolean
   includeHistory?: boolean
+  /** Redmine: bring private issues and private notes across (default: skip them and list them in the report). */
+  includePrivate?: boolean
   /** Redmine: the text format of the installation (it is a global setting the API does not expose). */
   textFormat?: 'auto' | 'textile' | 'markdown'
 }

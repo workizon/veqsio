@@ -78,9 +78,9 @@ describe('Import from Linear, Asana, ClickUp and JSON', () => {
       expect((await call(admin, 'GET', `${T}/sessions/999999`)).status).toBe(404);
     });
 
-    test('lists the six sources metadata', async () => {
+    test('lists the source metadata', async () => {
       const { sources } = await (await call(admin, 'GET', `${T}/sources`)).json();
-      expect(sources.map((s: any) => s.id)).toEqual(['linear', 'asana', 'clickup', 'json']);
+      expect(sources.map((s: any) => s.id)).toEqual(['linear', 'asana', 'clickup', 'redmine', 'json']);
       expect(sources.every((s: any) => s.maps.length > 0 && s.unsupported.length > 0)).toBe(true);
     });
 

@@ -30,7 +30,7 @@ describe('Redmine adapter (fake server shaped like the official API pages)', () 
   })
 
   test('issue 1: fields, textile, extras table, journals, history, worklogs, watchers, attachments, relation', async () => {
-    const { items, unsupported } = await collect(client())
+    const { items, unsupported } = await collect(client(), { includePrivate: true })
     const i = (items.filter((x) => x.kind === 'issue')[0] as any).issue
     expect(i.title).toBe('Cannot print recipes')
     expect(i.type).toBe('Bug'); expect(i.priority).toBe('Highest'); expect(i.status).toEqual({ name: 'In Progress', category: 'in_progress' })
@@ -44,6 +44,7 @@ describe('Redmine adapter (fake server shaped like the official API pages)', () 
     expect(i.description).toContain('| Done | 40% |')
     expect(i.description).not.toContain('Empty')
     expect(i.comments.map((c: any) => c.body)).toEqual(['Reproduced on *Firefox*.', '*(private note in Redmine)*\n\nInternal remark'])
+    expect(i.comments.map((c: any) => c.internal)).toEqual([false, true])
     expect(i.history.map((h: any) => [h.field, h.from, h.to])).toEqual([['status', 'New', 'In Progress'], ['Done ratio', '0', '40'], ['Environment', 'staging', 'production']])
     expect(i.worklogs.length).toBe(1); expect(i.worklogs[0].comment).toBe('[Development] investigation')
     expect(i.watchers[0].email).toBe('ann@example.com')
@@ -51,7 +52,34 @@ describe('Redmine adapter (fake server shaped like the official API pages)', () 
     expect((await i.attachments[0].download()).length).toBeGreaterThan(20)
     expect(i.links).toEqual([{ targetId: '2', kind: 'Blocks', inverse: false }])
     expect(unsupported.counts.get('time entries that are not logged on an issue')).toBe(1)
-    expect(unsupported.counts.get('private notes (imported as visible comments)')).toBe(1)
+    expect(unsupported.counts.get('private notes (imported as internal comments: every agent can read them)')).toBe(1)
+  })
+  test('private notes are skipped by default and listed in the report', async () => {
+    const { items, unsupported } = await collect(client())
+    const i = (items.filter((x) => x.kind === 'issue')[0] as any).issue
+    expect(i.comments.map((c: any) => c.body)).toEqual(['Reproduced on *Firefox*.'])
+    expect(JSON.stringify(i)).not.toContain('Internal remark')
+    expect([...unsupported.counts.keys()].some((k) => k.startsWith('private notes (skipped'))).toBe(true)
+  })
+  test('private issues are skipped by default, and imported with a label when asked', async () => {
+    const base = redmineFetch({ admin: true })
+    const priv = (async (input: any, init?: any) => {
+      const res = await base(input, init)
+      const url = String(input)
+      if (!/\/issues(\/\d+)?\.json/.test(url)) return res
+      const j: any = await res.json()
+      const mark = (x: any) => { if (x.id === 2) x.is_private = true }
+      if (j.issues) j.issues.forEach(mark); else if (j.issue) mark(j.issue)
+      return new Response(JSON.stringify(j), { status: 200, headers: { 'content-type': 'application/json' } })
+    }) as unknown as typeof fetch
+    const mk = () => new RedmineClient({ baseUrl: 'https://redmine.example.test', token: REDMINE_KEY, fetchImpl: priv, sleep: async () => {}, skipHostCheck: true })
+    const skipped = await collect(mk())
+    expect(skipped.items.filter((x) => x.kind === 'issue').length).toBe(1)
+    expect([...skipped.unsupported.counts.keys()].some((k) => k.startsWith('private issues (skipped'))).toBe(true)
+    const all = await collect(mk(), { includePrivate: true })
+    const issues = all.items.filter((x) => x.kind === 'issue').map((x: any) => x.issue)
+    expect(issues.length).toBe(2)
+    expect(issues.find((x: any) => x.id === '2').labels).toEqual(['redmine-private'])
   })
   test('issue 2: markdown text stays, parent, closed, inverse relation seen from the other side', async () => {
     const { items } = await collect(client())

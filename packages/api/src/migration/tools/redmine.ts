@@ -32,7 +32,7 @@ export const REDMINE_INFO: SourceInfo = {
     'Custom fields and "% done" are kept as a table at the end of each issue description',
   ],
   unsupported: [
-    'Roles, permissions and workflows (Veqsio has its own permission and workflow schemes)', 'Private issues and private notes (everything is imported as visible)',
+    'Roles, permissions and workflows (Veqsio has its own permission and workflow schemes)', 'Private issues and private notes are skipped unless you choose to import them (Veqsio has no per-person visibility for them)',
     'Repositories and changesets', 'Forums, news, documents and files', 'Gantt, saved queries and calendars', 'Wiki page history (only the current version)',
   ],
 }
@@ -270,6 +270,7 @@ export class RedmineClient implements SourceAdapter {
 
       for await (const li of this.pages('issues.json', 'issues', { project_id: p.id, subproject_id: '!*', status_id: '*', sort: 'id' })) {
         if (await ctx.isCancelled()) return
+        if (li.is_private && !opts.includePrivate) { ctx.unsupported.add('private issues (skipped; choose "Import private issues and notes" to bring them across)', 1); continue }
         const d = (await this.optional(`issues/${li.id}.json`, { include: 'journals,watchers,attachments,relations' }))?.issue ?? li
         yield { kind: 'issue', issue: this.issue(d, pid, m, spent.get(d.id) ?? [], opts, ctx) }
       }
@@ -290,14 +291,17 @@ export class RedmineClient implements SourceAdapter {
       if (v.trim()) extras.push(`| ${String(f.name).replace(/\|/g, '\\|')} | ${v.replace(/\|/g, '\\|').replace(/\n/g, ' ')} |`)
     }
     if (Number(d.done_ratio) > 0 && !d.closed_on) extras.push(`| Done | ${d.done_ratio}% |`)
-    if (d.is_private) ctx.unsupported.add('private issues (imported as visible)', 1)
+    if (d.is_private) ctx.unsupported.add('private issues (imported as visible, labelled redmine-private)', 1)
     const body = [desc.markdown, extras.length ? `---\n**From Redmine**\n\n| Field | Value |\n| --- | --- |\n${extras.join('\n')}` : ''].filter(Boolean).join('\n\n') || null
 
     const journals: any[] = d.journals ?? []
-    const comments = journals.filter((j) => String(j.notes ?? '').trim()).map((j) => {
-      if (j.private_notes) ctx.unsupported.add('private notes (imported as visible comments)', 1)
+    const comments = journals.filter((j) => String(j.notes ?? '').trim()).flatMap((j) => {
+      if (j.private_notes) {
+        if (!opts.includePrivate) { ctx.unsupported.add('private notes (skipped; choose "Import private issues and notes" to bring them across)', 1); return [] }
+        ctx.unsupported.add('private notes (imported as internal comments: every agent can read them)', 1)
+      }
       const text = convertRedmineText(String(j.notes), fmt)
-      return { id: String(j.id), author: this.person(m, j.user), body: (j.private_notes ? '*(private note in Redmine)*\n\n' : '') + text.markdown, createdAt: asDate(j.created_on), updatedAt: asDate(j.updated_on) }
+      return [{ id: String(j.id), author: this.person(m, j.user), body: (j.private_notes ? '*(private note in Redmine)*\n\n' : '') + text.markdown, createdAt: asDate(j.created_on), updatedAt: asDate(j.updated_on), internal: !!j.private_notes }]
     })
     const links: ToolIssue['links'] = []
     for (const r of d.relations ?? []) {
@@ -316,7 +320,7 @@ export class RedmineClient implements SourceAdapter {
       assignee: this.person(m, d.assigned_to), creator: this.person(m, d.author),
       createdAt: asDate(d.created_on), updatedAt: asDate(d.updated_on), resolvedAt: asDate(d.closed_on),
       dueDate: asDate(d.due_date), startDate: asDate(d.start_date),
-      labels: [], components: d.category?.name ? [String(d.category.name)] : [],
+      labels: d.is_private ? ['redmine-private'] : [], components: d.category?.name ? [String(d.category.name)] : [],
       parentId: d.parent?.id ? String(d.parent.id) : null,
       timeEstimateSeconds: hours(d.estimated_hours), timeSpentSeconds: spentSeconds || null,
       comments: opts.includeComments === false ? [] : comments, links,

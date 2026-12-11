@@ -52,7 +52,7 @@ const COPY: Record<ToolSource, { title: string; blurb: string; tokenLabel?: stri
     tokenLabel: 'Redmine API key',
     help: 'Redmine > My account > API access key. The REST API must be enabled (Administration > Settings > API). An administrator key also brings users, groups and e-mail addresses.',
     maps: ['Projects (subprojects too) become projects', 'Trackers become issue types, statuses become statuses and board columns, priorities are mapped', 'Issues with author, assignee, dates, estimate, parent, categories (components) and target versions', 'Journals become comments and the change history; attachments are copied', 'Time entries become worklogs, versions become releases, watchers and relations are kept', 'Groups with their members; users are matched by e-mail', 'Project wikis (Textile or Markdown) become Pages', 'Custom fields and % done are kept as a table at the end of the description'],
-    unsupported: ['Roles, permissions and workflows', 'Private issues and notes (imported as visible)', 'Repositories, forums, news, documents, files', 'Gantt, saved queries', 'Wiki page history'],
+    unsupported: ['Roles, permissions and workflows', 'Private issues and notes (skipped unless you choose to import them)', 'Repositories, forums, news, documents, files', 'Gantt, saved queries', 'Wiki page history'],
   },
   json: {
     title: 'Import from a JSON file',
@@ -104,6 +104,7 @@ export function MigrationToolWizard({ source }: { source: ToolSource }) {
   const [wiki, setWiki] = useState(true)
   const [attachmentsOn, setAttachmentsOn] = useState(true)
   const [historyOn, setHistoryOn] = useState(true)
+  const [privateOn, setPrivateOn] = useState(false)
   const [textFormat, setTextFormat] = useState<'auto' | 'textile' | 'markdown'>('auto')
   const [sessionId, setSessionId] = useState<number | null>(null)
   const [session, setSession] = useState<Session | null>(null)
@@ -112,7 +113,7 @@ export function MigrationToolWizard({ source }: { source: ToolSource }) {
     containerIds: [...selected], projectKeys: Object.fromEntries([...selected].map((id) => [id, keys[id]]).filter(([, k]) => k)),
     includeComments: comments, onExisting, createMissingUsers: createUsers,
     ...(source === 'clickup' ? { groupBy } : {}),
-    ...(source === 'redmine' ? { baseUrl: baseUrl.trim(), includeWiki: wiki, includeAttachments: attachmentsOn, includeHistory: historyOn, textFormat } : {}), ...extra,
+    ...(source === 'redmine' ? { baseUrl: baseUrl.trim(), includeWiki: wiki, includeAttachments: attachmentsOn, includeHistory: historyOn, includePrivate: privateOn, textFormat } : {}), ...extra,
   })
 
   /** JSON for live sources, multipart for the file (bodies above 2 MiB are not accepted as JSON). */
@@ -286,6 +287,7 @@ export function MigrationToolWizard({ source }: { source: ToolSource }) {
                       <label className="flex items-center gap-2"><input type="checkbox" checked={wiki} onChange={(e) => setWiki(e.target.checked)} />{tr('Also import the wiki into Pages')}</label>
                       <label className="flex items-center gap-2"><input type="checkbox" checked={attachmentsOn} onChange={(e) => setAttachmentsOn(e.target.checked)} />{tr('Also copy attachments')}</label>
                       <label className="flex items-center gap-2"><input type="checkbox" checked={historyOn} onChange={(e) => setHistoryOn(e.target.checked)} />{tr('Also import the change history')}</label>
+                      <label className="flex items-start gap-2"><input type="checkbox" className="mt-1" checked={privateOn} onChange={(e) => setPrivateOn(e.target.checked)} /><span>{tr('Also import private issues and private notes')}<span className="block text-xs text-gray-500">{tr('Off by default. Veqsio cannot show a private note only to the people who may read it in Redmine: private notes become internal comments (hidden from portal customers, visible to every agent) and private issues become normal issues labelled redmine-private. Leave this off if the text is confidential.')}</span></span></label>
                       <label className="flex items-center gap-2">{tr('Text format of your Redmine')}
                         <select className="veqsio-input" value={textFormat} onChange={(e) => setTextFormat(e.target.value as 'auto' | 'textile' | 'markdown')}>
                           <option value="auto">{tr('Detect automatically')}</option>

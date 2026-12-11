@@ -19,6 +19,7 @@ Address rules (SSRF protection): only `http` and `https`, no user name or passwo
 | Wiki | on | import each project's wiki into Pages (see [migration-wiki.md](migration-wiki.md)) |
 | Attachments | on | download issue attachments (up to 25 MB each) and wiki pictures |
 | History | on | import journal changes as issue history |
+| Private issues and notes | off | **off: private issues and private notes are skipped** and listed in the report. On: private notes become *internal comments* (hidden from portal customers, but every agent can read them) and private issues become normal issues labelled `redmine-private`. Veqsio cannot limit a note to the people who may read it in Redmine, so leave this off for confidential text |
 | Text format | auto | `auto`, `textile` or `markdown`: how descriptions, notes and wiki text are written. `auto` detects Textile |
 
 Run a **preview** (dry run) first: it lists counts, warnings and everything that cannot be represented.
@@ -51,11 +52,11 @@ Textile and Markdown are converted (headings, lists, tables, code, images, links
 
 ## Not imported yet
 
-Roles, permissions and workflow transitions; private issues (private notes are imported as visible comments with a prefix and counted in the report); repositories and changeset links; custom fields as real fields; wiki page history; plugins and their data; passwords (people sign in through SSO or the password reset).
+Roles, permissions and workflow transitions; per-person visibility of private issues and notes (see the option above: they are skipped by default); repositories and changeset links; custom fields as real fields; wiki page history; plugins and their data; passwords (people sign in through SSO or the password reset).
 
 ## Running it again
 
-Re-running updates what was imported before instead of duplicating it: issues, comments, worklogs, attachments, history and links are matched by their Redmine ids. The wiki of a project is imported once per project; a second run skips it with a warning.
+Re-running updates what was imported before instead of duplicating it (switching off "private issues and notes" later does not delete what an earlier run already imported): issues, comments, worklogs, attachments, history and links are matched by their Redmine ids. The wiki of a project is imported once per project; a second run skips it with a warning.
 
 ## Testing
 

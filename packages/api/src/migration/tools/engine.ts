@@ -460,9 +460,9 @@ export async function runToolImport(
           if (!ex) commentId = null
         }
         if (commentId) {
-          await db.update(schema.comments).set({ body, authorId, updatedAt: c.updatedAt ?? c.createdAt ?? now }).where(eq(schema.comments.id, commentId))
+          await db.update(schema.comments).set({ body, authorId, isInternal: c.internal ?? false, updatedAt: c.updatedAt ?? c.createdAt ?? now }).where(eq(schema.comments.id, commentId))
         } else {
-          const [row] = await db.insert(schema.comments).values({ issueId, body, authorId, createdAt: c.createdAt ?? values.createdAt, updatedAt: c.updatedAt ?? c.createdAt ?? values.createdAt }).returning({ id: schema.comments.id })
+          const [row] = await db.insert(schema.comments).values({ issueId, body, authorId, isInternal: c.internal ?? false, createdAt: c.createdAt ?? values.createdAt, updatedAt: c.updatedAt ?? c.createdAt ?? values.createdAt }).returning({ id: schema.comments.id })
           commentId = row.id
         }
         await setRef('comment', c.id, commentId)
