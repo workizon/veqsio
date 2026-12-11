@@ -1,6 +1,6 @@
 {
   "name": "@veqsio/updater",
-  "version": "0.1.0",
+  "version": "1.5.0",
   "private": true,
   "type": "module",
   "description": "Applies a signed Veqsio release on the host: backup, pull by digest, migrate, restart, health check, rollback. Runs as its own container; the API never gets the Docker socket.",
