@@ -15,7 +15,7 @@ import { db } from '../db';
 import * as schema from '@veqsio/db';
 import { eq, and, count, isNull, inArray, desc, sql } from 'drizzle-orm';
 import { sendEmail, queueEmails } from '../services/email';
-import { notifyIssueCreated, notifyIssueUpdated, notifyIssueAssigned } from '../services/notifications';
+import { notifyIssueCreated, notifyIssueUpdated, notifyIssueDeleted, notifyIssueAssigned } from '../services/notifications';
 import { generateIssueKey } from '../issues/key-generator';
 import { planMove, applyMove, MoveError } from '../history/move-issue';
 import { recordAudit } from '../audit/log';
@@ -399,6 +399,7 @@ app.delete('/rest/api/2/issue/:idOrKey', requireAuth, requirePermission('DELETE_
   await db.delete(schema.issues).where(eq(schema.issues.id, issue.id));
   await invalidateIssueCache(issue.key);
   publishIssue('issue.deleted', issue, user.id);
+  try { await notifyIssueDeleted(issue, user.id); } catch (e) { console.error('[notification] Failed to send delete notification:', e); }
   return c.json({});
 });
 

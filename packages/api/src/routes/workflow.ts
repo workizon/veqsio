@@ -13,7 +13,7 @@ import { normalizeCategory, TransitionValidationError } from '../workflow/transi
 import type { AppContext } from '../auth/middleware';
 import { publishIssue } from '../realtime/publish';
 import { loadScreenFields } from '../workflow/screen';
-import { notifyIssueUpdated, notifyIssueAssigned } from '../services/notifications';
+import { notifyIssueUpdated, notifyIssueAssigned, notifyIssueTransitioned } from '../services/notifications';
 import { customerSideUserIds } from '../servicedesk/access';
 
 import { db } from '../db';
@@ -120,6 +120,16 @@ app.post('/rest/api/2/issue/:idOrKey/transitions', requireAuth, requirePermissio
       } catch (e) {
         console.error('[notification] transition screen fields:', e);
       }
+    }
+    // Outgoing event (webhooks, chat, plugins). Not awaited: delivery retries can take a while and must not slow the transition.
+    try {
+      const after = await getIssue(issue.id);
+      if (after && after.fields?.status?.id !== issue.fields?.status?.id) {
+        void notifyIssueTransitioned(after as any, [{ field: 'status', oldValue: issue.fields?.status?.name ?? null, newValue: after.fields?.status?.name ?? null }], user.id)
+          .catch((e) => console.error('[notification] transition webhook:', e));
+      }
+    } catch (e) {
+      console.error('[notification] transition webhook:', e);
     }
     const { emitIssueTransitioned } = await import('../services/automation-engine');
     await emitIssueTransitioned(issue.id, user.id, Number(transitionId));

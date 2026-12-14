@@ -15,6 +15,30 @@ Deactivated users (`users.active = false`) never authenticate: the session middl
 
 Anonymous requests get `401` on everything except the health check and the login endpoints.
 
+## Two-step sign-in (TOTP)
+
+Every local or directory (LDAP) account can add a second step to the password: a 6-digit code from an authenticator app (RFC 6238, SHA-1, 30 s, one step of clock drift accepted). It is part of the community edition.
+
+- **Enrolment:** Profile > Two-step sign-in. The secret is generated on the server and stored encrypted (AES-256-GCM, `SECRETS_ENCRYPTION_KEY`); it counts only after the user proves they hold it with a valid code. Ten one-time recovery codes are shown once and stored as hashes.
+- **Sign-in:** a correct password returns `mfaRequired` and a short-lived token (5 minutes, 5 tries) instead of a session. The session is created only by `POST /rest/auth/1/session/mfa`. A code can be used once (replays are refused); wrong codes also feed the login throttle.
+- **Turning it off:** needs the password and a valid code. Lost device and codes: an administrator can reset it (`DELETE /rest/auth/1/mfa/users/:id`), which also ends that user's sessions.
+- **Audit log:** `mfa.enabled`, `mfa.disabled`, `mfa.recovery_codes_regenerated`, `mfa.recovery_code_used`, `mfa.reset_by_admin`.
+- **Not covered:** SSO users (OIDC, SAML) rely on their identity provider's second factor; personal access tokens are separate credentials and are not affected; enforcing it for everyone and passkeys are not implemented.
+
+## IP allow-list (Enterprise)
+
+Administration > Settings > Security: **Restrict access to listed IP addresses** and **Allowed IP addresses and ranges**. Needs a licence with `advanced_permissions` (Enterprise).
+
+- **What it does:** while on, only the listed addresses reach the web app, the sign-in page and the REST API, API tokens included. Everybody else gets `403` with `ipRestricted: true`. IPv4, IPv6 and CIDR ranges (`203.0.113.7`, `10.0.0.0/8`, `2001:db8::/32`), up to 100 entries. An IPv4 address that arrives as `::ffff:a.b.c.d` counts as the IPv4 address.
+- **Stays open:** `/health`, `/ready`, `/metrics`, the inbound webhook endpoints (`/rest/api/2/webhooks/inbound/`, `/rest/webhooks/scm/`) and the public intake form (`/rest/public/intake/`), because the services that call them (Git hosts, alert sources, load balancers) come from addresses nobody can list. Those endpoints keep their own signature or token checks. SCIM and SSO callbacks are **not** exempt: add your identity provider's addresses to the list.
+- **Which address counts:** the one your reverse proxy reports, the same as for rate limits: the entry `TRUSTED_PROXY_HOPS` (default 1) places from the right in `X-Forwarded-For`. Behind Cloudflare plus another proxy set it to the number of proxies in front of the app, otherwise every request looks like it comes from the proxy and the list will not work as intended.
+- **No self-lock-out:** the setting is refused (400) when your own address is not in the list, when the list is empty, or when an edit of an active list would remove your own address. Turning it off is always allowed.
+- **Way back in:** start the server once with `IP_ALLOWLIST_DISABLE=1`, change the setting, then remove the variable.
+- **Licence:** a lapsed or missing licence stops the list from being enforced (it never locks administrators out); turning it on without the licence is refused with 402.
+- **Not part of configuration as code:** the two settings are left out of the export and ignored on import (with a warning), so a document applied from another address cannot lock everybody out.
+- **Veqsio Cloud:** not used there. A cloud workspace has its own access list in the customer area, enforced by the workspace server.
+- **Not covered:** the list is checked per request, there is no per-user or per-role list, and an address in the list is trusted for every endpoint above except the open ones.
+
 ## Authorization layers
 
 Every protected route applies the layers that fit it. Deny by default.
@@ -211,6 +235,7 @@ Severity is the author's judgement for a typical self-hosted deployment. "Confir
 
 - **Real storage backends.** Attachment serving was tested against the mock backend only. With S3/R2 the browser downloads from the storage origin via a signed URL; whether that origin serves uploaded HTML inline depends on the bucket configuration (set `Content-Disposition: attachment` or use a separate domain).
 - **SSRF.** Webhook and application-link URLs are not filtered for private addresses (administrator-only after finding 6).
+- **Mail and directory hosts (Cloud).** Service desk SMTP/IMAP and LDAP hosts refuse loopback, private and internal addresses when `VEQSIO_CLOUD=1` (also after DNS resolution); metadata and link-local addresses are refused everywhere.
 - **Stored XSS in the web app.** The suite proves the API returns payloads as data; whether every React component renders them as text was not audited (React escapes by default; any `dangerouslySetInnerHTML` use was not reviewed in this pass).
 - **Service desk portal, SCIM and OIDC authorization** are covered by their own suites (`portal-hardening`, `scim`, `oidc`); the IDOR sweep here targets the core API. Service desk routes are included in the anonymous sweep only.
 - **Rate limiting without a proxy**: a deployment that exposes the API directly must set `TRUSTED_PROXY_HOPS=0`, otherwise clients can still choose their own address through `X-Forwarded-For`.
@@ -226,3 +251,7 @@ A permission scheme entry can name: a single user (direct), a group, a project r
 ## Automation rules
 
 Automation rules run with the identity of the person who created them and can change issues, add comments and call webhooks, so managing them is administration. A global rule (no project) needs the system administrator permission; a project rule needs project administrator rights on that project. A rule you may not manage does not appear in lists and answers 404 on every route (read, change, toggle, run, delete, history). Webhook actions can only be added by system administrators. A project rule can only be run manually on issues of its own project. Before this was enforced any signed-in user could manage every rule; instances created from earlier builds should review their rules (Automation page) after upgrading.
+
+## Template catalog
+
+The template catalog is signed with Ed25519 and every template file is checked against its SHA-256 before it is shown or imported; an unsigned or tampered default catalog is refused. Imports never run code, fetch links or write secrets, are previewed first and never overwrite data. Details: [template-marketplace.md](template-marketplace.md).

@@ -10,8 +10,8 @@ async function api<T>(url: string, options?: RequestInit): Promise<T> {
   return res.json()
 }
 
-export type ScmProvider = 'github' | 'gitlab' | 'gitea' | 'bitbucket'
-export interface ScmRepo { id: number; provider: ScmProvider; baseUrl: string | null; name: string; defaultBranch: string; hasToken: boolean }
+export type ScmProvider = 'github' | 'gitlab' | 'gitea' | 'bitbucket' | 'bitbucket_server' | 'azure_devops'
+export interface ScmRepo { id: number; provider: ScmProvider; baseUrl: string | null; name: string; defaultBranch: string; hasToken: boolean; createIssues?: boolean; prOpenedTransition?: string | null; prMergedTransition?: string | null }
 export interface ScmRepoCreated extends ScmRepo { webhookUrl: string; webhookSecret: string }
 export interface DevLink { id: number; repository: string; provider: ScmProvider; ref: string; branch: string | null; title: string | null; url: string | null; status: string | null; buildStatus: string | null; author: string | null; updated: string }
 export interface Development {
@@ -29,8 +29,17 @@ export function useScmRepos(project: string) {
 export function useLinkRepo(project: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (body: { provider: ScmProvider; name: string; baseUrl?: string | null; defaultBranch?: string; accessToken?: string | null }) =>
+    mutationFn: (body: { provider: ScmProvider; name: string; baseUrl?: string | null; defaultBranch?: string; accessToken?: string | null; createIssues?: boolean; prOpenedTransition?: string | null; prMergedTransition?: string | null }) =>
       api<ScmRepoCreated>(`/rest/api/2/project/${encodeURIComponent(project)}/repositories`, { method: 'POST', body: JSON.stringify(body) }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: reposKey(project) }),
+  })
+}
+
+export function useUpdateRepo(project: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, ...body }: { id: number; prOpenedTransition?: string | null; prMergedTransition?: string | null; createIssues?: boolean }) =>
+      api<ScmRepo>(`/rest/api/2/project/${encodeURIComponent(project)}/repositories/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
     onSuccess: () => qc.invalidateQueries({ queryKey: reposKey(project) }),
   })
 }

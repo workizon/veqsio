@@ -9,10 +9,13 @@ import * as schema from '@veqsio/db';
 import { db } from '../db';
 import { FEATURES, disabledFeatures, invalidateFeatures, invalidateProjectFeatures, setFeatureEnabled } from '../features';
 import { SETTINGS, getInstanceSettings, updateInstanceSettings } from './instance';
+import { exportSchema, planSchemaImport, type SchemaExport } from './config-io-schema';
 
-export const CONFIG_VERSION = 1;
+/** Version 2 adds the schema part (issue types, statuses, workflows, schemes, custom fields). Version 1 documents are still accepted. */
+export const CONFIG_VERSION = 2;
+const ACCEPTED_VERSIONS = [1, 2];
 
-export interface ConfigDoc {
+export interface ConfigDoc extends Partial<SchemaExport> {
   version: number;
   settings: Record<string, unknown>;
   disabledFeatures: string[];
@@ -25,14 +28,19 @@ export interface ConfigDoc {
   }>;
 }
 
+/** Never travels in a configuration document: a document applied from a different address could lock everybody out. */
+export const NOT_IN_CONFIG = new Set(['ipAllowlistEnabled', 'ipAllowlist']);
+
 export async function exportConfig(): Promise<ConfigDoc> {
   const settings = await getInstanceSettings();
   const projects = await db.select().from(schema.projects).orderBy(schema.projects.projectKey);
   const comps = await db.select().from(schema.components);
   const vers = await db.select().from(schema.versions);
+  const modelling = await exportSchema();
   return {
     version: CONFIG_VERSION,
-    settings: Object.fromEntries(SETTINGS.map((s) => [s.key, settings[s.key]])),
+    ...modelling,
+    settings: Object.fromEntries(SETTINGS.filter((s) => !NOT_IN_CONFIG.has(s.key)).map((s) => [s.key, settings[s.key]])),
     disabledFeatures: [...(await disabledFeatures())].sort(),
     projects: projects.map((p) => ({
       key: p.projectKey,
@@ -52,7 +60,7 @@ const str = (v: unknown, max: number): string | null => (typeof v === 'string' &
 /** Validates and (unless dryRun) applies a configuration document. Nothing is applied when there are errors. */
 export async function importConfig(doc: unknown, dryRun: boolean): Promise<ImportReport> {
   const report: ImportReport = { applied: false, changes: [], warnings: [], errors: [] };
-  if (!isObj(doc) || doc.version !== CONFIG_VERSION) { report.errors.push(`Expected a configuration document with version ${CONFIG_VERSION}`); return report; }
+  if (!isObj(doc) || typeof doc.version !== 'number' || !ACCEPTED_VERSIONS.includes(doc.version)) { report.errors.push(`Expected a configuration document with version ${ACCEPTED_VERSIONS.join(' or ')}`); return report; }
   const known = new Set(FEATURES.map((f) => f.id));
   const scoped = new Set(FEATURES.filter((f) => f.projectScoped).map((f) => f.id));
 
@@ -60,6 +68,7 @@ export async function importConfig(doc: unknown, dryRun: boolean): Promise<Impor
   const current = await getInstanceSettings();
   const settingsPatch: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(settings)) {
+    if (NOT_IN_CONFIG.has(k)) { report.warnings.push(`setting ${k} is not part of a configuration document and was ignored (change it under Administration > Settings)`); continue; }
     if (JSON.stringify(current[k]) !== JSON.stringify(v)) { settingsPatch[k] = v; report.changes.push(`setting ${k}`); }
   }
   // dry validation through the real validator (it throws nothing, it returns errors)
@@ -116,6 +125,8 @@ export async function importConfig(doc: unknown, dryRun: boolean): Promise<Impor
       }
     }
   }
+
+  ops.push(...(await planSchemaImport(doc, report)));
 
   if (report.errors.length || dryRun) return report;
   if (Object.keys(settingsPatch).length) await updateInstanceSettings(settingsPatch);

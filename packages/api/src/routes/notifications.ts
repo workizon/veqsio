@@ -14,6 +14,7 @@ import {
   updateWebhook,
   getWebhookDeliveries,
   testWebhook,
+  ALL_EVENTS,
 } from '../services/webhooks';
 import type { AppContext } from '../auth/middleware';
 import type { WebhookEvent } from '../services/webhooks';
@@ -22,15 +23,8 @@ const app = new Hono<AppContext>();
 app.use('/rest/api/2/notification*', sessionMiddleware);
 app.use('/rest/api/2/webhook*', sessionMiddleware);
 
-const eventTypeSchema = z.enum([
-  'issue.created',
-  'issue.updated',
-  'issue.deleted',
-  'comment.added',
-  'issue.transitioned',
-  'sprint.started',
-  'sprint.closed',
-]);
+// Every event the dispatcher knows (it used to list seven, so sla.*, approval.* and incident.major could not be subscribed to over REST).
+const eventTypeSchema = z.enum(ALL_EVENTS as [WebhookEvent, ...WebhookEvent[]]);
 
 // Notification Schemes
 app.get('/rest/api/2/notification', requireAuth, requireGlobalPermission('ADMINISTER'), async (c) => {
@@ -230,7 +224,10 @@ app.get('/rest/api/2/webhook/:id/delivery', requireAuth, requireGlobalPermission
 
 app.post('/rest/api/2/webhook/:id/test', requireAuth, requireGlobalPermission('ADMINISTER'), async (c) => {
   const id = Number(c.req.param('id'));
-  const result = await testWebhook(id);
+  // Optional body {"event": "issue.created"}: send a sample of that event instead of a bare ping.
+  const body = await c.req.json().catch(() => ({}));
+  const event = typeof body?.event === 'string' ? body.event : undefined;
+  const result = await testWebhook(id, event);
   if (result.error && !result.success) {
     return c.json({ success: false, error: result.error }, 400);
   }

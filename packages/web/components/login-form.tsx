@@ -21,6 +21,8 @@ export function LoginForm() {
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [mfaToken, setMfaToken] = useState<string | null>(null)
+  const [mfaCode, setMfaCode] = useState('')
   const [isDemo, setIsDemo] = useState(false)
   const { data: oidcProviders } = usePublicOidcProviders()
   const { data: samlProviders } = usePublicSamlProviders()
@@ -41,26 +43,64 @@ export function LoginForm() {
     setLoading(true)
 
     try {
-      const res = await fetch('/rest/auth/1/session', {
+      const res = await fetch(mfaToken ? '/rest/auth/1/session/mfa' : '/rest/auth/1/session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, password }),
+        body: JSON.stringify(mfaToken ? { mfaToken, code: mfaCode } : { username, password }),
         credentials: 'include',
       })
 
       if (res.ok) {
+        const data = await res.json().catch(() => ({}))
+        if (data.mfaRequired && data.mfaToken) {
+          // password accepted: the second step comes next
+          setMfaToken(data.mfaToken)
+          setMfaCode('')
+          return
+        }
         toast(tr('Welcome back!'), 'success')
         const next = new URLSearchParams(window.location.search).get('next')
         router.push(next && next.startsWith('/') && !next.startsWith('//') && !next.includes('\\') && !/[\u0000-\u001f\u007f]/.test(next) ? next : '/dashboard')
       } else {
         const data = await res.json()
         toast(data.errorMessages?.[0] || tr('Login failed'), 'error')
+        if (mfaToken && res.status === 401) { setMfaToken(null); setMfaCode('') } // challenge used up or expired: back to the password
       }
     } catch (err) {
       toast(tr('Network error'), 'error')
     } finally {
       setLoading(false)
     }
+  }
+
+  if (mfaToken) {
+    return (
+      <form onSubmit={handleSubmit} className="w-full max-w-sm space-y-5">
+        <div className="mb-8">
+          <BrandLogo size={40} className="mb-6 lg:hidden" />
+          <h1 className="text-3xl font-semibold tracking-tight text-[var(--text-primary)]">{tr('Two-step sign-in')}</h1>
+          <p className="text-body-sm text-[var(--text-secondary)] mt-1">{tr('Enter the 6-digit code from your authenticator app, or a recovery code.')}</p>
+        </div>
+        <label htmlFor="mfa-code" className="block text-sm font-medium text-[var(--text-secondary)]">{tr('Code')}</label>
+        <input
+          type="text"
+          id="mfa-code"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          autoFocus
+          maxLength={32}
+          placeholder="123456"
+          value={mfaCode}
+          onChange={(e) => setMfaCode(e.target.value)}
+          className="veqsio-input w-full h-11 tracking-widest"
+          required
+        />
+        <button type="submit" disabled={loading || !mfaCode.trim()} className="veqsio-btn-primary w-full h-11 flex items-center justify-center gap-2 disabled:opacity-60">
+          {loading ? tr('Signing in…') : tr('Verify')}
+        </button>
+        <button type="button" onClick={() => { setMfaToken(null); setMfaCode('') }} className="veqsio-btn-secondary w-full">{tr('Back')}</button>
+      </form>
+    )
   }
 
   return (

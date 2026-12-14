@@ -10,7 +10,7 @@ const SAMPLE: Record<string, string[]> = {
   approvals: ['/rest/api/2/approval/mine'],
   roadmap: ['/rest/agile/1.0/project/ABC/roadmap'],
   worklogs: ['/rest/api/2/worklog/list', '/rest/api/2/issue/ABC-1/worklog'],
-  git: ['/rest/webhooks/scm/github'],
+  git: ['/rest/webhooks/scm/github', '/rest/api/2/user/scm-accounts', '/rest/api/2/admin/scm-oauth-apps'],
   intake: ['/rest/api/2/project/ABC/intake'],
   reactions: ['/rest/api/2/issue/ABC-1/comment/5/reaction'],
   updates: ['/rest/api/2/project/ABC/status-updates'],
@@ -21,7 +21,9 @@ const SAMPLE: Record<string, string[]> = {
   teamspaces: ['/rest/api/2/teamspace', '/rest/api/2/teamspace/3'],
   oncall: ['/rest/api/2/oncall/schedule', '/rest/api/2/oncall/alert', '/rest/api/2/oncall/schedule/2/override'],
   agents: ['/rest/api/2/admin/agents', '/rest/api/2/agent-runs/9'],
-  integrations: ['/rest/api/2/webhooks/inbound/abc123'],
+  integrations: ['/rest/api/2/webhooks/inbound/abc123', '/rest/api/2/integrations/slack/command', '/rest/api/2/user/slack-link-code', '/rest/api/2/admin/slack-commands'],
+  weblinks: ['/rest/api/2/issue/ABC-1/weblink', '/rest/api/2/issue/ABC-1/weblink/4'],
+  calendar: ['/rest/api/2/calendar/feed', '/rest/api/2/calendar/feed/abcdef.ics'],
   ai: ['/rest/api/2/ai/features', '/rest/api/2/issue/ai/suggest', '/rest/api/2/issue/ABC-1/ai/summarize', '/rest/api/2/automation/ai/draft', '/rest/api/2/project/ABC/ai/release-notes'],
 };
 

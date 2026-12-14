@@ -14,7 +14,7 @@ export const ENTERPRISE_FEATURES = [
   'audit_export',
   'audit_retention',
   'ha_cluster',           // reserved: multi-node works in every edition
-  'advanced_permissions', // reserved: nothing is gated by this name yet
+  'advanced_permissions', // IP allow-list for sign-in and API (Administration > Settings > Security)
   'itsm',               // incident, problem and change management
   'sla_automation',       // reserved: SLAs are free in every edition
   'assets_cmdb',
@@ -56,7 +56,7 @@ export const FEATURE_LABELS: Record<EnterpriseFeature, string> = {
   audit_export: 'Audit log export',
   audit_retention: 'Audit log retention',
   ha_cluster: 'High availability cluster',
-  advanced_permissions: 'Advanced permissions',
+  advanced_permissions: 'Advanced permissions (IP allow-list)',
   itsm: 'ITSM (incident, problem, change)',
   sla_automation: 'SLA automation',
   assets_cmdb: 'Assets and CMDB',

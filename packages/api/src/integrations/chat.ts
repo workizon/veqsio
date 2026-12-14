@@ -1,6 +1,6 @@
 /**
  * Chat notification messages: one neutral `ChatMessage` is built from an internal event payload and rendered for
- * Slack (Block Kit) or Microsoft Teams (Adaptive Card, or the legacy MessageCard). All user-supplied text is
+ * Slack (Block Kit), Microsoft Teams (Adaptive Card, or the legacy MessageCard), Discord (embed), Mattermost (Markdown) or Telegram (HTML). All user-supplied text is
  * escaped for the target format and capped, so an issue title cannot inject mentions, links or markup.
  */
 import { stripControl } from './template';
@@ -159,6 +159,53 @@ export function formatTeams(m: ChatMessage, format: TeamsFormat = 'adaptive'): R
       },
     }],
   };
+}
+
+/* ------------------------------ Discord ------------------------------ */
+
+/** Discord renders Markdown in embed descriptions and field values: neutralise formatting, links and mention syntax. Pings are also switched off with allowed_mentions. */
+export const discordEscape = (s: string) => s.replace(/([\\`*_~|>#[\]()<])/g, '\\$1').replace(/@/g, '@\u200b');
+
+export function formatDiscord(m: ChatMessage): Record<string, unknown> {
+  const embed: Record<string, unknown> = {
+    title: m.title.slice(0, 256), // embed titles are plain text
+    color: 0x0052cc,
+    author: { name: m.headline.slice(0, 256) },
+  };
+  if (m.url) embed.url = m.url;
+  if (m.quote) embed.description = discordEscape(m.quote).slice(0, 4000);
+  if (m.facts.length) embed.fields = m.facts.slice(0, 25).map((f) => ({ name: f.label.slice(0, 256), value: discordEscape(f.value).slice(0, 1024) || '—', inline: true }));
+  if (m.project) embed.footer = { text: `Veqsio · ${m.project}`.slice(0, 2048) };
+  return { username: 'Veqsio', allowed_mentions: { parse: [] }, embeds: [embed] };
+}
+
+/* ----------------------------- Mattermost ----------------------------- */
+
+/** Mattermost renders Markdown and turns @channel, @all, @here and @name into notifications: break those and neutralise formatting and links. */
+export const mattermostEscape = (s: string) => s.replace(/([\\`*_~|>#[\]()<!])/g, '\\$1').replace(/@/g, '@\u200b');
+
+export function formatMattermost(m: ChatMessage): Record<string, unknown> {
+  const title = m.url ? `[${mattermostEscape(m.title)}](${m.url})` : mattermostEscape(m.title);
+  const lines = [`#### ${mattermostEscape(m.headline)}`, `**${title}**`];
+  if (m.facts.length) lines.push('', ...m.facts.slice(0, 10).map((f) => `**${mattermostEscape(f.label)}:** ${mattermostEscape(f.value)}`));
+  if (m.quote) lines.push('', ...m.quote.split('\n').map((l) => `> ${mattermostEscape(l)}`));
+  if (m.project) lines.push('', `_Veqsio · ${mattermostEscape(m.project)}_`);
+  return { username: 'Veqsio', text: lines.join('\n').slice(0, 15000) };
+}
+
+/* ------------------------------ Telegram ------------------------------ */
+
+export const telegramEscape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+/** A numeric chat id (groups are negative) or a public @channelname. */
+export const TELEGRAM_CHAT_ID = /^(-?\d{1,20}|@[A-Za-z][A-Za-z0-9_]{4,31})$/;
+
+export function formatTelegram(m: ChatMessage, chatId: string): Record<string, unknown> {
+  const title = m.url ? `<a href="${telegramEscape(m.url).replace(/"/g, '&quot;')}">${telegramEscape(m.title)}</a>` : telegramEscape(m.title);
+  const lines = [`<b>${telegramEscape(m.headline)}</b>`, title];
+  if (m.facts.length) lines.push('', ...m.facts.slice(0, 10).map((f) => `<b>${telegramEscape(f.label)}:</b> ${telegramEscape(f.value)}`));
+  if (m.quote) lines.push('', `<blockquote>${telegramEscape(m.quote)}</blockquote>`);
+  if (m.project) lines.push('', `<i>Veqsio · ${telegramEscape(m.project)}</i>`);
+  return { chat_id: chatId, text: lines.join('\n').slice(0, 4000), parse_mode: 'HTML', disable_web_page_preview: true };
 }
 
 export const TEST_MESSAGE: ChatMessage = {

@@ -14,6 +14,7 @@ import {
   MIN_POLL_SECONDS, MAX_POLL_SECONDS, clampPollSeconds, isBlockedImapHost, pollDesk, settingsOf, testImapConnection, type ImapSettings,
 } from '../servicedesk/imap-poller'
 import { encryptSecret, secretsConfigured } from '../auth/secrets'
+import { hostAllowedForEgress } from '../security/outbound'
 import { isBlockedSmtpHost, senderOfChannel, sendTestMail } from '../servicedesk/desk-sender'
 import { getTransporter, mailTransportOverride } from '../services/email'
 
@@ -164,7 +165,7 @@ app.put('/rest/servicedeskapi/servicedesk/:id/email-channel', requireAuth, zVali
   if (body.fromName !== undefined) patch.fromName = body.fromName || null
   if (body.smtp) {
     const s = body.smtp
-    if (s.host && isBlockedSmtpHost(s.host)) return c.json({ errorMessages: ['This host is not allowed'] }, 400)
+    if (s.host && (isBlockedSmtpHost(s.host) || !(await hostAllowedForEgress(s.host)))) return c.json({ errorMessages: ['This host is not allowed'] }, 400)
     if (s.host !== undefined) patch.smtpHost = s.host || null
     if (s.port !== undefined) patch.smtpPort = s.port
     if (s.tls !== undefined) patch.smtpTls = s.tls
@@ -189,7 +190,7 @@ app.put('/rest/servicedeskapi/servicedesk/:id/email-channel', requireAuth, zVali
   }
   if (body.imap) {
     const i = body.imap
-    if (i.host && isBlockedImapHost(i.host)) return c.json({ errorMessages: ['This host is not allowed'] }, 400)
+    if (i.host && (isBlockedImapHost(i.host) || !(await hostAllowedForEgress(i.host)))) return c.json({ errorMessages: ['This host is not allowed'] }, 400)
     if (i.host !== undefined) patch.imapHost = i.host
     if (i.port !== undefined) patch.imapPort = i.port
     if (i.tls !== undefined) patch.imapTls = i.tls

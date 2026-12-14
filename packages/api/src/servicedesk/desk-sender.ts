@@ -12,6 +12,7 @@ import { eq } from 'drizzle-orm'
 import { db } from '../db'
 import * as schema from '@veqsio/db'
 import { decryptSecret } from '../auth/secrets'
+import { hostBlockedForEgress, hostAllowedForEgress } from '../security/outbound'
 
 type Channel = typeof schema.sdEmailChannels.$inferSelect
 export type MailTransport = Pick<Transporter, 'sendMail'>
@@ -36,7 +37,7 @@ export function formatFrom(address: string, name?: string | null): string {
 /** Hosts that must never be contacted from the server (cloud metadata, link-local). */
 export function isBlockedSmtpHost(host: string): boolean {
   const h = host.trim().toLowerCase()
-  return /^169\.254\./.test(h) || h === 'metadata.google.internal' || h === 'metadata' || /^fe80:/.test(h) || h === 'fd00:ec2::254'
+  return /^169\.254\./.test(h) || h === 'metadata.google.internal' || h === 'metadata' || /^fe80:/.test(h) || h === 'fd00:ec2::254' || hostBlockedForEgress(h)
 }
 
 /** The own sender of a channel, or null when it has none (instance SMTP and From apply). Never throws: a broken password envelope means "no own SMTP". */
@@ -57,7 +58,10 @@ export function senderOfChannel(ch: Pick<Channel, 'fromAddress' | 'fromName' | '
 
 export async function loadDeskSender(serviceDeskId: number): Promise<DeskSender | null> {
   const [ch] = await db.select().from(schema.sdEmailChannels).where(eq(schema.sdEmailChannels.serviceDeskId, serviceDeskId)).limit(1)
-  return senderOfChannel(ch)
+  const sender = senderOfChannel(ch)
+  // DNS check at send time: a name that now points inside (Cloud) or at a metadata address falls back to the instance mail server.
+  if (sender?.smtp && !(await hostAllowedForEgress(sender.smtp.host))) return { ...sender, smtp: null }
+  return sender
 }
 
 /** Transport for a desk sender. `fallback` is the instance transport (also the capturing transport of the tests). */

@@ -1,12 +1,15 @@
 # Git integrations
 
-Veqsio links issues to GitHub, GitLab, Gitea (including self-hosted) and Bitbucket. Open **Project settings → Repositories** (needs the Administer Project permission).
+Veqsio links issues to GitHub, GitLab, Gitea and Forgejo (self-hosted), Bitbucket Cloud, Bitbucket Server / Data Center and Azure DevOps. Open **Project settings → Repositories** (needs the Administer Project permission).
 
 ## Set-up
 1. Link a repository (`owner/name`, optional server URL for self-hosted GitLab / Gitea / GitHub Enterprise, default branch, optional access token).
 2. Copy the payload URL and secret shown once into the provider's webhook settings (`POST /rest/webhooks/scm/<id>`):
    - GitHub / Gitea: content type `application/json`, secret = the one shown. Events: push, pull requests, workflow runs (GitHub) / push, pull requests (Gitea).
    - GitLab: "Secret token" = the secret. Triggers: push, merge request, pipeline.
+   - Bitbucket Server / Data Center: name the repository `PROJECTKEY/slug`, give the server URL, paste the secret into the webhook's "Secret" (deliveries are signed with `X-Hub-Signature: sha256=`). Events: Repository push, Pull request. Push events carry no commit messages, so Veqsio reads them through the repository's HTTP access token (up to 25 per push); without a token the branch is still linked.
+   - Forgejo: choose "Gitea / Forgejo" (Forgejo is a Gitea fork with the same API and webhooks; the Forgejo-named signature and event headers are accepted too). Not yet tried against a live Forgejo.
+   - Azure DevOps: name the repository `Organization/Project/Repository` (spaces in the project name are fine), or `Project/Repository` with the server address for Azure DevOps Server. Service hooks cannot sign deliveries, so the URL carries `?token=<secret>`: keep it private. Under Project settings → Service hooks create Web Hooks for *Code pushed*, *Pull request created*, *Pull request updated*, *Pull request merge attempted* and *Build completed*. The access token is a personal access token with Code (read & write). A build that finishes "partially succeeded" counts as successful.
    - Bitbucket Cloud: deliveries are not signed, so the URL itself carries `?token=<secret>`; keep it private.
 3. A new secret can be issued at any time ("New secret").
 
@@ -24,5 +27,20 @@ With an access token on the repository, **Create branch** on the issue creates `
 ## Release notes
 `GET /rest/api/2/project/<KEY>/versions/<id>/release-notes` returns Markdown grouped by issue type (`?format=json` for JSON) for the issues of a fix version.
 
+## Create issues from commits
+Off by default, per repository (checkbox "Create issues from commits", or `createIssues` in the API). A commit message line `#new-issue Summary` (or `#create-issue`) creates an issue in the project. The commit author's e-mail must match an active user who may create issues there; at most 5 issues per delivery; the commit is linked to the new issue and a repeated delivery creates nothing twice.
+
+## Status changes from pull requests
+Off by default, per repository (Project settings → Repositories → *Status rules*). Give a transition or target status name for **pull request opened** (e.g. `In Review`) and/or **merged** (e.g. `Done`; `done` also picks any transition that lands in a done status). The move happens once per change of the pull request's state (a retried delivery does nothing), runs as the person who linked the repository (their permissions apply) and only if the issue's workflow allows that move from its current status; otherwise the issue stays where it is. A pull request closed without merging never moves anything.
+
+## Your own Git account (creating branches as yourself)
+"Create branch" can act as the person instead of the project token. Each person connects an account in **Profile → Git accounts**:
+- **Sign in with GitHub / GitLab / Gitea / Bitbucket Cloud** once an administrator has registered an OAuth app (below), or
+- **paste a personal access token** (any provider, including Bitbucket Server and Azure DevOps, which have no OAuth sign-in here).
+
+The person's token is used for the matching provider and server; without one the project token is used, and if neither exists the button explains what to do. Tokens are encrypted like the project tokens; expired OAuth tokens are refreshed (GitLab, Gitea, Bitbucket). Disconnecting deletes the token. This is covered by the `git` switch.
+
+**Administrator set-up** (**Admin → Integrations → Git sign-in**): register an OAuth application at the provider with the callback address shown there (`<your address>/rest/api/2/scm-oauth/callback`), then enter its client id and secret. Scopes requested: GitHub `repo`, GitLab `api`; Gitea and Bitbucket use the app's own settings (Bitbucket: repositories write). The secret is stored encrypted and never shown again. All provider addresses go through the same SSRF guard as the rest of the Git integration.
+
 ## Not built
-Per-user OAuth apps (a project token is used), deployments, Bitbucket Server, issue creation from commits, pull request review state.
+Deployments, syncing provider releases and tags, pull request review state, CI status for Gitea and Bitbucket.

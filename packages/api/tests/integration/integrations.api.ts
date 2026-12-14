@@ -365,7 +365,7 @@ describe('Integrations: inbound webhooks, Sentry intake, Slack / Teams', () => {
 
     expect((await call('POST', base, { type: 'slack', name: 'x', url: SLACK, events: [] })).status).toBe(400);
     expect((await call('POST', base, { type: 'slack', name: 'x', url: SLACK, events: ['nope'] })).status).toBe(400);
-    expect((await call('POST', base, { type: 'discord', name: 'x', url: SLACK, events: ['issue.created'] })).status).toBe(400);
+    expect((await call('POST', base, { type: 'irc', name: 'x', url: SLACK, events: ['issue.created'] })).status).toBe(400);
 
     const s = await call('POST', base, { type: 'slack', name: 'Dev channel', url: SLACK, events: ['issue.created', 'issue.transitioned', 'comment.added', 'issue.assigned', 'sprint.started', 'release.published'] });
     expect(s.status).toBe(201);
@@ -521,5 +521,46 @@ describe('Integrations: inbound webhooks, Sentry intake, Slack / Teams', () => {
     expect((await call('DELETE', `${base}/${teams.id}`)).status).toBe(200);
     expect((await call('DELETE', `${base}/${teams.id}`)).status).toBe(404);
     expect((await call('DELETE', `${base}/${slack.id}`)).status).toBe(200);
+  });
+
+  test('Discord, Mattermost and Telegram channels: service specific URL and settings checks, and each gets its own message format', async () => {
+    const base = '/rest/api/2/project/TEST/notification-channels';
+    const ev = ['issue.created'];
+    // wrong addresses for the service are refused
+    expect((await call('POST', base, { type: 'discord', name: 'd', url: SLACK, events: ev })).status).toBe(400);
+    expect((await call('POST', base, { type: 'discord', name: 'd', url: 'https://discord.com/not-a-webhook', events: ev })).status).toBe(400);
+    expect((await call('POST', base, { type: 'telegram', name: 't', url: 'https://api.telegram.org/bot123:abc/sendMessage', events: ev })).status).toBe(400); // no chat id
+    expect((await call('POST', base, { type: 'telegram', name: 't', url: 'https://api.telegram.org/bot123:abc/sendMessage', events: ev, settings: { telegramChatId: 'not a chat' } })).status).toBe(400);
+    expect((await call('POST', base, { type: 'telegram', name: 't', url: 'https://example.com/bot123:abc/sendMessage', events: ev, settings: { telegramChatId: '-100123' } })).status).toBe(400);
+
+    const DISCORD = 'https://discord.com/api/webhooks/123456/secretdiscordtoken';
+    const TELEGRAM = 'https://api.telegram.org/bot123456:secrettelegramtoken/sendMessage';
+    const MM = 'https://203.0.113.20/hooks/secretmmtoken';
+    const d = await (await call('POST', base, { type: 'discord', name: 'Discord', url: DISCORD, events: ev })).json();
+    const t = await (await call('POST', base, { type: 'telegram', name: 'Telegram', url: TELEGRAM, events: ev, settings: { telegramChatId: '-1001234567890' } })).json();
+    const m = await (await call('POST', base, { type: 'mattermost', name: 'Mattermost', url: MM, events: ev })).json();
+    for (const created of [d, t, m]) expect(created.id).toBeTruthy();
+    const listed = JSON.stringify(await (await call('GET', base)).json());
+    for (const secret of ['secretdiscordtoken', 'secrettelegramtoken', 'secretmmtoken']) expect(listed).not.toContain(secret); // tokens are never shown again
+
+    calls.length = 0;
+    setNotifyFetch((async (url: any, init: any) => { calls.push({ url: String(url), body: JSON.parse(init.body) }); return new Response('ok', { status: 200 }); }) as any);
+    const created = await call('POST', '/rest/api/2/issue', { fields: { project: { id: seeded.project.id }, issuetype: { id: seeded.issueType.id }, summary: 'Ping @channel <b>x</b> [a](http://evil)' } });
+    const { key } = await created.json();
+    await flushChatNotifications();
+    const toDiscord = calls.find((c) => c.url === DISCORD)!.body;
+    const toTelegram = calls.find((c) => c.url === TELEGRAM)!.body;
+    const toMm = calls.find((c) => c.url === MM)!.body;
+    expect(toDiscord.allowed_mentions).toEqual({ parse: [] });
+    expect(toDiscord.embeds[0].title).toContain(key);
+    expect(toTelegram).toMatchObject({ chat_id: '-1001234567890', parse_mode: 'HTML' });
+    expect(toTelegram.text).not.toContain('<b>x</b>'); // user text is escaped, only our own tags remain
+    expect(toTelegram.text).toContain('&lt;b&gt;x&lt;/b&gt;');
+    expect(toMm.text).not.toMatch(/@channel/); // the mention is broken
+    expect(toMm.text).not.toContain('[a](http://evil)');
+    // an existing channel cannot be pointed at a wrong address later
+    expect((await call('PUT', `${base}/${d.id}`, { url: SLACK })).status).toBe(400);
+    expect((await call('PUT', `${base}/${t.id}`, { settings: {} })).status).toBe(400);
+    for (const x of [d, t, m]) await call('DELETE', `${base}/${x.id}`);
   });
 });

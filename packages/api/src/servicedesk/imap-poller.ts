@@ -13,6 +13,7 @@ import { ImapFlow } from 'imapflow'
 import { db } from '../db'
 import * as schema from '@veqsio/db'
 import { decryptSecret } from '../auth/secrets'
+import { hostBlockedForEgress, hostAllowedForEgress } from '../security/outbound'
 import { normalizeAddress, sanitizeSubject } from './inbound-email'
 import { parseRawMessage, type NormalizedMail } from './mime'
 import { processInboundMail } from './inbound-process'
@@ -50,7 +51,7 @@ export function setMailSourceFactoryForTests(f: MailSourceFactory | null): void 
 /** Hosts an admin may not point the poller at (link-local / cloud metadata). Private ranges stay allowed: mail servers live there. */
 export function isBlockedImapHost(host: string): boolean {
   const h = host.trim().toLowerCase()
-  return /^169\.254\./.test(h) || h === 'metadata.google.internal' || h === 'metadata' || /^fe80:/.test(h) || h === 'fd00:ec2::254'
+  return /^169\.254\./.test(h) || h === 'metadata.google.internal' || h === 'metadata' || /^fe80:/.test(h) || h === 'fd00:ec2::254' || hostBlockedForEgress(h)
 }
 
 /** Normalised poll interval in seconds (>= 60). */
@@ -122,7 +123,7 @@ export type TestResult = { ok: true; unseen: number } | { ok: false; error: stri
 
 /** Connect, open the folder and count unseen mail. Never throws. */
 export async function testImapConnection(s: ImapSettings): Promise<TestResult> {
-  if (isBlockedImapHost(s.host)) return { ok: false, error: 'This host is not allowed' }
+  if (isBlockedImapHost(s.host) || !(await hostAllowedForEgress(s.host))) return { ok: false, error: 'This host is not allowed' }
   const src = makeSource(s)
   try {
     await src.open()
@@ -184,7 +185,7 @@ export async function pollDesk(desk: Desk, ch: Channel): Promise<PollSummary | {
     await recordPoll(ch.id, 'error', 'Stored password could not be decrypted, enter it again', null)
     return { skipped: 'not-configured' }
   }
-  if (!settings || isBlockedImapHost(settings.host)) return { skipped: 'not-configured' }
+  if (!settings || isBlockedImapHost(settings.host) || !(await hostAllowedForEgress(settings.host))) return { skipped: 'not-configured' }
   if (!(await acquireLease(ch.id))) return { skipped: 'locked' }
 
   const sum: PollSummary = { processed: 0, created: 0, commented: 0, rejected: 0, errors: 0, skippedBig: 0 }

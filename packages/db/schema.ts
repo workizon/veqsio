@@ -282,6 +282,27 @@ export const issueLinks = pgTable('issue_links', {
   linkTypeIdIdx: index('issue_links_link_type_id_idx').on(table.linkTypeId),
 }));
 
+/** Web links on an issue (Confluence page, Google doc, Figma file, any address). The card is worked out from the URL, never fetched. */
+export const issueWebLinks = pgTable('issue_web_links', {
+  id: serial('id').primaryKey(),
+  issueId: integer('issue_id').notNull().references(() => issues.id, { onDelete: 'cascade' }),
+  url: text('url').notNull(),
+  title: varchar('title', { length: 255 }),
+  createdBy: integer('created_by').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+}, (table) => ({
+  issueUrlIdx: uniqueIndex('issue_web_links_issue_url_idx').on(table.issueId, table.url),
+}));
+
+/** One private calendar feed (iCalendar subscription URL) per user. The token is stored as a hash for lookup and encrypted so the URL can be shown again. */
+export const calendarFeeds = pgTable('calendar_feeds', {
+  userId: integer('user_id').primaryKey().references(() => users.id, { onDelete: 'cascade' }),
+  tokenHash: varchar('token_hash', { length: 64 }).notNull().unique(),
+  tokenEnc: text('token_enc').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+});
+
 export const watchers = pgTable('watchers', {
   issueId: integer('issue_id').notNull().references(() => issues.id, { onDelete: 'cascade' }),
   userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
@@ -1733,11 +1754,65 @@ export const scmRepositories = pgTable('scm_repositories', {
   // Both encrypted with the instance secret key (auth/secrets.ts).
   webhookSecretEnc: text('webhook_secret_enc').notNull(),
   accessTokenEnc: text('access_token_enc'),
+  // Opt-in: a commit message line "#new-issue Summary" creates an issue in the project (needs a Veqsio user with that e-mail who may create issues).
+  createIssues: boolean('create_issues').notNull().default(false),
+  // Opt-in status changes from pull request events: a transition (or target status) name, tried like a smart commit's #word. Run as the person who linked the repository.
+  prOpenedTransition: varchar('pr_opened_transition', { length: 100 }),
+  prMergedTransition: varchar('pr_merged_transition', { length: 100 }),
   createdBy: integer('created_by').references(() => users.id),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
 }, (table) => ({
   projectIdx: index('scm_repositories_project_idx').on(table.projectId),
   uniq: uniqueIndex('scm_repositories_provider_name_idx').on(table.provider, table.baseUrl, table.name),
+}));
+
+/** A Slack person linked to a Veqsio user (slash commands act as that user). */
+export const slackUserLinks = pgTable('slack_user_links', {
+  id: serial('id').primaryKey(),
+  userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  slackTeamId: varchar('slack_team_id', { length: 40 }).notNull(),
+  slackUserId: varchar('slack_user_id', { length: 40 }).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
+}, (table) => ({
+  byUser: uniqueIndex('slack_user_links_user_idx').on(table.userId),
+  bySlack: uniqueIndex('slack_user_links_slack_idx').on(table.slackTeamId, table.slackUserId),
+}));
+
+/** One-time codes (hashed) a person types into Slack to link their account. */
+export const slackLinkCodes = pgTable('slack_link_codes', {
+  id: serial('id').primaryKey(),
+  userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  codeHash: varchar('code_hash', { length: 64 }).notNull().unique(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+});
+
+/** OAuth apps an administrator registered at a Git provider (one per provider and server). The secret is encrypted. */
+export const scmOauthApps = pgTable('scm_oauth_apps', {
+  id: serial('id').primaryKey(),
+  provider: varchar('provider', { length: 20 }).notNull(),
+  baseUrl: text('base_url').notNull().default(''),
+  clientId: text('client_id').notNull(),
+  clientSecretEnc: text('client_secret_enc').notNull(),
+  createdBy: integer('created_by').references(() => users.id),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
+}, (table) => ({
+  uniq: uniqueIndex('scm_oauth_apps_provider_base_idx').on(table.provider, table.baseUrl),
+}));
+
+/** A person's own token for a Git provider (OAuth or a pasted personal access token), used instead of the project token to create branches. */
+export const userScmTokens = pgTable('user_scm_tokens', {
+  id: serial('id').primaryKey(),
+  userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  provider: varchar('provider', { length: 20 }).notNull(),
+  baseUrl: text('base_url').notNull().default(''),
+  kind: varchar('kind', { length: 10 }).notNull().default('oauth'),
+  tokenEnc: text('token_enc').notNull(),
+  refreshEnc: text('refresh_enc'),
+  expiresAt: timestamp('expires_at', { withTimezone: true }),
+  accountName: varchar('account_name', { length: 255 }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
+}, (table) => ({
+  uniq: uniqueIndex('user_scm_tokens_user_provider_base_idx').on(table.userId, table.provider, table.baseUrl),
 }));
 
 /** Branches, commits and pull/merge requests found in webhook events that mention an issue key. */
@@ -2136,7 +2211,7 @@ export const inboundLinks = pgTable('inbound_links', {
 export const notificationChannels = pgTable('notification_channels', {
   id: serial('id').primaryKey(),
   projectId: integer('project_id').references(() => projects.id, { onDelete: 'cascade' }),
-  type: varchar('type', { length: 20 }).notNull(), // slack | teams
+  type: varchar('type', { length: 20 }).notNull(), // slack | teams | discord | telegram | mattermost
   name: varchar('name', { length: 100 }).notNull(),
   urlEnc: text('url_enc').notNull(), // incoming webhook URL, encrypted at rest
   events: jsonb('events').$type<string[]>().notNull().default([]),
@@ -2399,3 +2474,16 @@ export const accessReviewItems = pgTable('access_review_items', {
 }, (t) => ({
   reviewIdx: index('access_review_items_review_idx').on(t.reviewId),
 }));
+
+/** Two-step sign-in (TOTP). One row per user; `enabledAt` null = secret generated but not yet confirmed. */
+export const userMfa = pgTable('user_mfa', {
+  userId: integer('user_id').primaryKey().references(() => users.id, { onDelete: 'cascade' }),
+  /** TOTP secret, encrypted with SECRETS_ENCRYPTION_KEY (AES-256-GCM envelope) */
+  secretEnc: text('secret_enc').notNull(),
+  enabledAt: timestamp('enabled_at', { withTimezone: true }),
+  /** sha256 hex of each unused recovery code */
+  recoveryHashes: jsonb('recovery_hashes').notNull().$type<string[]>().default([]),
+  /** last accepted time step: a code can be used once */
+  lastStep: bigint('last_step', { mode: 'number' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});

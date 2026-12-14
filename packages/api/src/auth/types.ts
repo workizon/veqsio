@@ -14,3 +14,10 @@ export interface AuthResult {
   sessionId: string;
   user: { id: number; username: string; displayName: string; email: string };
 }
+
+/** The password was right but a second step (authenticator code) is still needed. */
+export interface MfaRequired {
+  mfaRequired: true;
+  mfaToken: string;
+  username: string;
+}

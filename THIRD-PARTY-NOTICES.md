@@ -19,7 +19,7 @@ by `scripts/gen-third-party-notices.ts`; it lists everything installed for the b
 
 ## Packages by licence
 
-959 packages.
+960 packages.
 
 ### (MIT OR CC0-1.0) (1)
 
@@ -336,7 +336,7 @@ by `scripts/gen-third-party-notices.ts`; it lists everything installed for the b
 - @img/sharp-libvips-linuxmusl-x64 1.2.4 — https://sharp.pixelplumbing.com
 - @img/sharp-libvips-linuxmusl-x64 1.3.4 — https://sharp.pixelplumbing.com
 
-### MIT (671)
+### MIT (672)
 
 - @alloc/quick-lru 5.2.0 — https://github.com/sindresorhus/quick-lru
 - @antfu/install-pkg 2.1.0 — https://github.com/antfu-collective/install-pkg#readme
@@ -879,6 +879,7 @@ by `scripts/gen-third-party-notices.ts`; it lists everything installed for the b
 - proxy-from-env 2.1.0 — https://github.com/Rob--W/proxy-from-env#readme
 - punycode 2.3.1 — https://mths.be/punycode
 - punycode.js 2.3.1 — https://mths.be/punycode
+- qrcode-generator 2.0.4 — https://github.com/kazuhikoarase/qrcode-generator
 - queue-microtask 1.2.3 — https://github.com/feross/queue-microtask
 - quick-format-unescaped 4.0.4 — https://github.com/davidmarkclements/quick-format#readme
 - range-parser 1.3.0 — https://github.com/jshttp/range-parser

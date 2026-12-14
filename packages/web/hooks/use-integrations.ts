@@ -120,7 +120,8 @@ export function useTestInboundSource(project: string) {
 
 /* --------------------------- chat channels --------------------------- */
 
-export type ChannelType = 'slack' | 'teams'
+export type ChannelType = 'slack' | 'teams' | 'discord' | 'telegram' | 'mattermost'
+export interface ChannelSettings { teamsFormat?: 'adaptive' | 'messagecard'; telegramChatId?: string }
 export interface NotificationChannel {
   id: number
   projectId: number | null
@@ -128,7 +129,7 @@ export interface NotificationChannel {
   name: string
   url: string
   events: string[]
-  settings: { teamsFormat?: 'adaptive' | 'messagecard' }
+  settings: ChannelSettings
   enabled: boolean
   consecutiveFailures: number
   createdAt: string
@@ -144,7 +145,7 @@ export function useNotificationChannels(s: ChannelScope) {
   return useQuery({ queryKey: chanKey(s), queryFn: () => api<{ channels: NotificationChannel[]; events: ChannelEvent[] }>(chanBase(s)) })
 }
 
-export type ChannelInput = { type?: ChannelType; name?: string; url?: string; events?: string[]; settings?: { teamsFormat?: 'adaptive' | 'messagecard' }; enabled?: boolean }
+export type ChannelInput = { type?: ChannelType; name?: string; url?: string; events?: string[]; settings?: ChannelSettings; enabled?: boolean }
 
 export function useSaveChannel(s: ChannelScope) {
   const qc = useQueryClient()

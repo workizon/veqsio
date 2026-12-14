@@ -32,6 +32,7 @@ const OWN_AUTH: Record<string, 'signature' | 'metrics'> = {
   'POST /rest/api/2/intake/{slug}/email': 'signature',
   'POST /rest/servicedeskapi/inbound-email/{slug}': 'signature',
   'POST /rest/api/2/webhooks/inbound/{slug}': 'signature',
+  'GET /rest/api/2/calendar/feed/{file}': 'signature',
   'GET /metrics': 'metrics',
 };
 

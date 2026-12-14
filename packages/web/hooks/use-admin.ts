@@ -23,6 +23,8 @@ export interface User {
   avatarUrls: Record<string, string>
   active: boolean
   timeZone: string
+  /** only sent to administrators */
+  mfaEnabled?: boolean
 }
 
 export interface UserListResponse {
@@ -92,6 +94,14 @@ export function useUpdateUser() {
       queryClient.invalidateQueries({ queryKey: ['users'] })
       queryClient.invalidateQueries({ queryKey: ['user-search'] })
     },
+  })
+}
+
+export function useResetUserMfa() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (userId: string | number) => fetchJson<void>(`/rest/auth/1/mfa/users/${userId}`, { method: 'DELETE' }),
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['users'] }) },
   })
 }
 

@@ -91,6 +91,8 @@ export async function getState(state: string): Promise<{ verifier: string; nonce
 /* ------------------------------------------------------------------ */
 
 export async function discoverOIDC(tenantId: string): Promise<OIDCConfig> {
+  // The tenant id goes into the URL path of a fixed host; refuse anything that is not a GUID or a plain domain name.
+  if (!/^[A-Za-z0-9][A-Za-z0-9.-]{0,252}$/.test(tenantId) || tenantId.includes('..')) throw new Error('Invalid tenant id');
   const url = `https://login.microsoftonline.com/${tenantId}/v2.0/.well-known/openid-configuration`;
   const res = await fetch(url);
   if (!res.ok) {

@@ -7,7 +7,11 @@ const connectionString = process.env.DATABASE_URL || 'postgresql://veqsio:veqsio
 const poolMax = Number(process.env.DB_POOL_MAX) || 10;
 const idleTimeout = Number(process.env.DB_IDLE_TIMEOUT) || 30;
 const connectTimeout = Number(process.env.DB_CONNECT_TIMEOUT) || 10;
-const client = postgres(connectionString, { max: poolMax, idle_timeout: idleTimeout, connect_timeout: connectTimeout });
+// PostgreSQL's JIT compiler costs 100 to 400 ms on the first run of a big query (counts and lists behind the issue-security predicate,
+// reports) and rarely pays off for this workload, so request connections turn it off. DB_JIT=on keeps the server's own setting
+// (needed behind a connection pooler that refuses startup parameters).
+const jitOff = (process.env.DB_JIT || '').toLowerCase() !== 'on';
+const client = postgres(connectionString, { max: poolMax, idle_timeout: idleTimeout, connect_timeout: connectTimeout, ...(jitOff ? { connection: { jit: 'off' } } : {}) });
 // Background jobs hold one connection for the whole run (the transaction that owns their advisory lock). That connection must
 // not come from `client`: job.run() needs a second one from it, so enough jobs starting together (all timers tick on the same
 // second) would take the whole pool and then wait on each other forever, starving every request too. Connections here are only

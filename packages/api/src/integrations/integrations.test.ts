@@ -3,7 +3,7 @@ import { applyMapping, mappingSchema, cleanLabel } from './mapping';
 import { normalizeSentry } from './sentry';
 import { hmacHex, verifyHmac, providedSecret, headerIdempotencyKey } from './verify';
 import { redactPayload } from './redact';
-import { buildChatMessage, chatEventFor, formatSlack, formatTeams, slackEscape, teamsEscape } from './chat';
+import { buildChatMessage, chatEventFor, formatDiscord, formatMattermost, formatSlack, formatTeams, formatTelegram, slackEscape, teamsEscape, TELEGRAM_CHAT_ID } from './chat';
 
 const grafana = {
   status: 'firing',
@@ -177,5 +177,31 @@ describe('chat formatters', () => {
   test('status change fact for transitions', () => {
     const m = buildChatMessage('issue.transitioned', { ...payload, authorName: 'Ann', changes: [{ field: 'status', oldValue: 'To Do', newValue: 'Done' }] });
     expect(m.facts[0]).toEqual({ label: 'Status', value: 'To Do → Done' });
+  });
+  test('Discord embed: plain title, escaped markdown, no pings possible', () => {
+    const m = buildChatMessage('comment.added', { ...payload, authorName: 'Eve', commentBody: 'see [link](http://evil) *bold* @everyone <@123>' });
+    const d = formatDiscord(m) as any;
+    expect(d.allowed_mentions).toEqual({ parse: [] });
+    expect(d.embeds[0].url).toBe('https://x.test/issues/APP-1');
+    expect(d.embeds[0].description).not.toContain('[link](http://evil)');
+    expect(d.embeds[0].description).not.toMatch(/@everyone|<@123>/);
+    expect(d.embeds[0].fields.length).toBeGreaterThan(0);
+  });
+  test('Mattermost markdown: link on the title, mentions broken, formatting neutralised', () => {
+    const m = buildChatMessage('comment.added', { ...payload, authorName: 'Eve', commentBody: '@channel @all `code` [x](http://evil)' });
+    const t = (formatMattermost(m) as any).text as string;
+    expect(t).toContain('](https://x.test/issues/APP-1)');
+    expect(t).not.toMatch(/@channel|@all/);
+    expect(t).not.toContain('[x](http://evil)');
+  });
+  test('Telegram HTML: only our own tags, user text escaped, chat id checked', () => {
+    const m = buildChatMessage('issue.created', { ...payload, summary: '<script>alert(1)</script> & "q"' });
+    const b = formatTelegram(m, '-1001') as any;
+    expect(b).toMatchObject({ chat_id: '-1001', parse_mode: 'HTML', disable_web_page_preview: true });
+    expect(b.text).not.toContain('<script>');
+    expect(b.text).toContain('&lt;script&gt;');
+    expect(b.text).toContain('<a href="https://x.test/issues/APP-1">');
+    for (const ok of ['-1001234567890', '12345', '@my_channel']) expect(TELEGRAM_CHAT_ID.test(ok)).toBe(true);
+    for (const bad of ['', 'abc', '@a', '1 2', '-', '@bad name']) expect(TELEGRAM_CHAT_ID.test(bad)).toBe(false);
   });
 });

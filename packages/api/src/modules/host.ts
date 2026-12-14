@@ -23,7 +23,7 @@ import { hasFeature, getLicenseInfo } from '../license'
 import { hasGlobalPermission, hasProjectPermission } from '../rbac/service'
 import { requireAuth, type AppContext } from '../auth/middleware'
 import { runModuleMigrations } from './migrations'
-import { registerWorklogGuard, registerTransitionCheck, registerRequestCreatedHook, unregisterHooks } from './hooks'
+import { registerWorklogGuard, registerTransitionCheck, registerRequestCreatedHook, registerCalendarSource, unregisterHooks } from './hooks'
 import { coreServices } from './core-services'
 import { registerDeskTemplate } from '../servicedesk/template-registry'
 
@@ -142,6 +142,14 @@ async function discover(): Promise<void> {
             if (!(await isServing(manifest.id))) return
             await ensureReady(e)
             await afterRequest(info as never, ctx)
+          })
+        }
+        const calendar = def.hooks?.calendarEvents
+        if (calendar) {
+          registerCalendarSource(manifest.id, async (input) => {
+            if (!(await isServing(manifest.id))) return []
+            await ensureReady(e)
+            return calendar(input, ctx)
           })
         }
         for (const t of def.deskTemplates ?? []) {

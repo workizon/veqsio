@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { sessionMiddleware, requireAuth } from '../auth/middleware';
 import { register } from '../auth/service';
 import * as schema from '@veqsio/db';
-import { eq, like, count, or, ilike, asc } from 'drizzle-orm';
+import { eq, like, count, or, ilike, asc, and } from 'drizzle-orm';
 import { parseOrderBy, orderByClauses } from '../lib/order-by';
 import type { AppContext } from '../auth/middleware';
 
@@ -14,6 +14,8 @@ import { isInternalUser as canReadUserDirectory } from '../middleware/permission
 import { uploadFile, deleteFile } from '../storage/service';
 import { sniff } from '../migration/rest/avatars';
 import * as cache from '../services/cache';
+import { hasGlobalPermission } from '../rbac/service';
+import { inArray, isNotNull } from 'drizzle-orm';
 
 const app = new Hono<AppContext>();
 app.use('/rest/api/2/user*', sessionMiddleware);
@@ -57,6 +59,13 @@ app.get('/rest/api/2/user', requireAuth, async (c) => {
   )).limit(maxResults).offset(startAt);
   const totalResult = await db.select({ count: count() }).from(schema.users).where(where);
   const total = totalResult[0]?.count || 0;
+  // Administrators see who has two-step sign-in on (to offer a reset); nobody else learns it.
+  let mfaOn = new Set<number>();
+  if (allUsers.length && await hasGlobalPermission(c.get('user')!.id, 'ADMINISTER')) {
+    const rows = await db.select({ id: schema.userMfa.userId }).from(schema.userMfa)
+      .where(and(inArray(schema.userMfa.userId, allUsers.map((u) => u.id)), isNotNull(schema.userMfa.enabledAt)));
+    mfaOn = new Set(rows.map((r) => r.id));
+  }
 
   return c.json({
     startAt,
@@ -73,6 +82,7 @@ app.get('/rest/api/2/user', requireAuth, async (c) => {
       timeZone: u.timezone,
       id: u.id,
       isAgent: u.username.startsWith('agent:'),
+      ...(mfaOn.has(u.id) ? { mfaEnabled: true } : {}),
     })),
   });
 });

@@ -21,6 +21,8 @@ import { DetailsPanel, type DetailsHandle } from '@/components/issue/details-pan
 import { IssueDialogs, type IssueDialogKind } from '@/components/issue/issue-dialogs'
 import { IssueHeader, type IssueHeaderHandle } from '@/components/issue/issue-header'
 import { LinkedIssues, type LinkedIssuesHandle } from '@/components/issue/linked-issues'
+import { useFeatures } from '@/hooks/use-features'
+import { WebLinksSection, type WebLinksHandle } from '@/components/issue/web-links-section'
 import { CustomersSection } from '@/components/issue/customers-section'
 import { DevelopmentSection } from '@/components/issue/development-section'
 import { ApprovalsSection } from '@/components/issue/approvals-section'
@@ -66,6 +68,8 @@ export default function IssueDetailPage() {
   const activityRef = useRef<ActivityHandle>(null)
   const childrenRef = useRef<ChildIssuesHandle>(null)
   const linksRef = useRef<LinkedIssuesHandle>(null)
+  const webLinksRef = useRef<WebLinksHandle>(null)
+  const webLinksOn = useFeatures().isEnabled('weblinks') // Administration > Features and modules
 
   const [dialog, setDialog] = useState<IssueDialogKind>(null)
   const [quickOpen, setQuickOpen] = useState(false)
@@ -167,6 +171,7 @@ export default function IssueDetailPage() {
     { id: 'attach', label: tr('Attach files'), run: uploader.open },
     ...(issue.fields.issuetype?.subtask ? [] : [{ id: 'subtask', label: tr('Create sub-task'), run: () => childrenRef.current?.focusAdd() }]),
     { id: 'link', label: tr('Link issue'), run: () => linksRef.current?.openAdd() },
+    ...(webLinksOn ? [{ id: 'web-link', label: tr('Add web link'), run: () => webLinksRef.current?.openAdd() }] : []),
     { id: 'clone', label: tr('Clone'), run: () => setDialog('clone') },
     { id: 'move', label: tr('Move'), run: () => setDialog('move') },
     { id: 'change-type', label: tr('Change type'), run: () => setDialog('change-type') },
@@ -222,6 +227,7 @@ export default function IssueDetailPage() {
             attach: uploader.open,
             addSubtask: () => childrenRef.current?.focusAdd(),
             addLink: () => linksRef.current?.openAdd(),
+            addWebLink: webLinksOn ? () => webLinksRef.current?.openAdd() : undefined,
             clone: () => setDialog('clone'),
             move: () => setDialog('move'),
             remove: () => setDialog('delete'),
@@ -240,6 +246,7 @@ export default function IssueDetailPage() {
             <DescriptionSection ref={descriptionRef} issueKey={key} description={issue.fields.description} resolveAttachment={resolveAttachment} />
             <ChildIssues ref={childrenRef} issue={issue} />
             <LinkedIssues ref={linksRef} issue={issue} />
+            {webLinksOn && <WebLinksSection ref={webLinksRef} issueKey={key} />}
             <ModuleIssuePanels issueKey={key} projectKey={issue.fields.project?.key || ''} location="content" />
             <DevelopmentSection issueKey={key} />
             <CustomersSection issueKey={key} />

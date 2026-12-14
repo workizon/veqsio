@@ -3,6 +3,7 @@
  * implementation uses `ldapts`, tests use an in-memory fake. This file also holds the injection-safety helpers
  * (RFC 4515 filter escaping, RFC 4514 DN escaping) and the bind guard that refuses anonymous / unauthenticated binds.
  */
+import { hostAllowedForEgress } from '../security/outbound';
 import { Client, InvalidCredentialsError, SizeLimitExceededError } from 'ldapts';
 
 export class LdapError extends Error {
@@ -122,6 +123,11 @@ export function attributeToStrings(name: string, value: unknown): string[] {
 /* ------------------------------------------------------------------ */
 
 export const ldaptsFactory: LdapClientFactory = async (cfg) => {
+  // The directory address is set by an administrator: keep it away from metadata addresses everywhere and from
+  // internal hosts on Veqsio Cloud (a LAN directory stays allowed on a self-hosted install).
+  let ldapHost = '';
+  try { ldapHost = new URL(cfg.url).hostname; } catch { /* refused below */ }
+  if (!ldapHost || !(await hostAllowedForEgress(ldapHost))) throw new LdapError('refused', 'This host is not allowed');
   const secure = cfg.url.toLowerCase().startsWith('ldaps:');
   const tlsOptions = { rejectUnauthorized: cfg.tlsRejectUnauthorized };
   const client = new Client({ url: cfg.url, timeout: cfg.timeoutMs, connectTimeout: cfg.timeoutMs, tlsOptions: secure ? tlsOptions : undefined, strictDN: false });

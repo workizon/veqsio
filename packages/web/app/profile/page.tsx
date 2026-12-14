@@ -13,11 +13,17 @@ import { useMyIssues } from '@/hooks/use-dashboards'
 import { useMyself, useUpdateMyself, useUploadMyAvatar, useRemoveMyAvatar } from '@/hooks/use-issues'
 import { useActivityStream } from '@/hooks/use-dashboards'
 import { Avatar } from '@/components/avatar'
+import { MfaSettings } from '@/components/mfa-settings'
+import { useFeatures } from '@/hooks/use-features'
+import { CalendarFeedSettings } from '@/components/calendar-feed-settings'
+import { SlackLinkSettings } from '@/components/slack-commands-settings'
+import { GitAccountsSettings } from '@/components/git-accounts-settings'
 import { toast } from '@/components/toast'
 import { Camera, Trash2, Edit3, Mail, User, CheckCircle2, Clock, ArrowRight, KeyRound } from 'lucide-react'
 
 export default function ProfilePage() {
   const { tr } = useI18n();
+  const features = useFeatures()
 
   const { data: user, isLoading: userLoading } = useMyself()
   const { data: myIssues, isLoading: issuesLoading } = useMyIssues()
@@ -157,6 +163,14 @@ export default function ProfilePage() {
             </div>
           </div>
         </div>
+
+        <MfaSettings />
+
+        {features.isEnabled('calendar') && <CalendarFeedSettings />}
+
+        {features.isEnabled('git') && <GitAccountsSettings />}
+
+        {features.isEnabled('integrations') && <SlackLinkSettings />}
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Assigned issues */}

@@ -2,7 +2,7 @@
  * Core extension point: veto hooks that modules register for core operations (currently worklogs).
  * Core services call `runWorklogGuards` before they write. A guard that throws vetoes the change (fail closed).
  */
-import type { WorklogChange, WorklogVeto } from '@veqsio/sdk'
+import type { WorklogChange, WorklogVeto, CalendarFeedInput, CalendarFeedEvent } from '@veqsio/sdk'
 import { unregisterDeskTemplates } from '../servicedesk/template-registry'
 
 export type WorklogGuard = (change: WorklogChange) => void | WorklogVeto | Promise<void | WorklogVeto>
@@ -19,6 +19,7 @@ export function unregisterHooks(owner: string): void {
   worklogGuards.delete(owner)
   unregisterTransitionChecks(owner)
   unregisterRequestCreatedHook(owner)
+  unregisterCalendarSource(owner)
   unregisterDeskTemplates(owner)
 }
 
@@ -116,4 +117,28 @@ export async function runRequestCreatedHooks(info: RequestCreatedInfo): Promise<
   for (const [owner, hook] of requestCreatedHooks) {
     try { await hook(info) } catch (err) { console.error(`[modules] request hook of ${owner} failed:`, err) }
   }
+}
+
+/* ------------------------------------------------------------------ */
+/*  Calendar feed sources: entries a module adds to a person's feed    */
+/* ------------------------------------------------------------------ */
+
+export type CalendarSource = (input: CalendarFeedInput) => CalendarFeedEvent[] | Promise<CalendarFeedEvent[]>
+const calendarSources = new Map<string, CalendarSource>()
+
+export function registerCalendarSource(owner: string, source: CalendarSource): void {
+  calendarSources.set(owner, source)
+}
+
+export function unregisterCalendarSource(owner: string): void {
+  calendarSources.delete(owner)
+}
+
+/** Entries from every source. A failing source is logged and skipped: the feed must still be served. */
+export async function runCalendarSources(input: CalendarFeedInput): Promise<CalendarFeedEvent[]> {
+  const out: CalendarFeedEvent[] = []
+  for (const [owner, source] of calendarSources) {
+    try { out.push(...(await source(input))) } catch (err) { console.error(`[modules] calendar source of ${owner} failed:`, err) }
+  }
+  return out
 }

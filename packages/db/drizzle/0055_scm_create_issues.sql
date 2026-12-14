@@ -1,0 +1,1 @@
+ALTER TABLE "scm_repositories" ADD COLUMN "create_issues" boolean DEFAULT false NOT NULL;

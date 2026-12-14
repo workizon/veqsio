@@ -1,0 +1,1371 @@
+{
+  "formatVersion": 1,
+  "generatedBy": "scripts/sign.mjs",
+  "signature": {
+    "kid": "catalog-2026a",
+    "value": "bSVPTaEmOEaAidi_QkI8MCo1sqxKpHQ-E9sPtLhGDo7ksMia3_BvFFtgXa1_0HuXzAcLOVuTaVEiHHvuzxf0Dg"
+  },
+  "listings": [
+    {
+      "id": "access-request-least-privilege",
+      "kind": "workflow",
+      "name": "Access request with least privilege",
+      "description": "Requests for system or data access with manager, data owner and security approvals, provisioning and verification, plus periodic access reviews and revocation. Keeps a clear trail of who approved what.",
+      "tags": [
+        "security",
+        "approvals",
+        "compliance",
+        "it",
+        "service-desk"
+      ],
+      "version": "1.0.0",
+      "path": "templates/workflow/access-request-least-privilege.json",
+      "sha256": "52345eef9bbd58038ef9347a21dd4cfd093d61a4a4118d8cd2fb0ff215ac6e9f"
+    },
+    {
+      "id": "accessibility-and-localisation",
+      "kind": "automation",
+      "name": "Accessibility and localisation",
+      "description": "Follow-ups for two quality areas that are easy to forget: accessibility defects get a checklist and a severity floor; translation and locale issues get routed, asked for a language and checked against the release. Arrives switched off: read it, then enable it.",
+      "tags": [
+        "quality",
+        "qa",
+        "labels",
+        "checklist"
+      ],
+      "version": "1.0.0",
+      "path": "templates/automation/accessibility-and-localisation.json",
+      "sha256": "416a18b8b0dbf686faa86d5dcff6707c9444f2bda00ddeeba69c790617ef67fc"
+    },
+    {
+      "id": "account-access-help",
+      "kind": "canned-responses",
+      "name": "Account access help",
+      "description": "Eight replies for sign-in problems: password reset, locked account, verification codes, changed email, identity checks and suspected unauthorised access. Added to one service desk.",
+      "tags": [
+        "support",
+        "security",
+        "helpdesk",
+        "service-desk"
+      ],
+      "version": "1.0.0",
+      "path": "templates/canned-responses/account-access-help.json",
+      "sha256": "cd0ccb48a03bd5fd7bf33d87350630ce25b4634ece9853a443ce50a6e312bf80"
+    },
+    {
+      "id": "backlog-grooming",
+      "kind": "automation",
+      "name": "Backlog grooming",
+      "description": "Keeps the backlog useful: marks fresh issues for grooming, sweeps for ones missing a description, sizes up very old work, asks reporters for missing detail and promotes groomed work to ready. Built for a weekly grooming session. Arrives switched off: read it, then enable it.",
+      "tags": [
+        "planning",
+        "hygiene",
+        "backlog",
+        "agile"
+      ],
+      "version": "1.0.0",
+      "path": "templates/automation/backlog-grooming.json",
+      "sha256": "4fe4fe389e93cd72aa8c6c6f234ecee916d147eaad6d1a3cd04b392b35f140a4"
+    },
+    {
+      "id": "billing-and-refunds",
+      "kind": "canned-responses",
+      "name": "Billing and refunds",
+      "description": "Eight replies for billing questions: invoice requests, failed payments, duplicate charges, refund decisions and plan changes. Added to one service desk; nothing existing is changed.",
+      "tags": [
+        "support",
+        "finance",
+        "service-desk",
+        "helpdesk"
+      ],
+      "version": "1.0.0",
+      "path": "templates/canned-responses/billing-and-refunds.json",
+      "sha256": "9757c43f737565601a41ac13ecd4558933c4efafef96c2f240fa820b3ded92d8"
+    },
+    {
+      "id": "blocked-work-flagging",
+      "kind": "automation",
+      "name": "Blocked work flagging",
+      "description": "Makes blocked work visible: asks for the reason when the label blocked appears, watches for stale blockers and clears the signals when work resumes. Arrives switched off: read it, then enable it.",
+      "tags": [
+        "blocked",
+        "dependencies",
+        "flow",
+        "hygiene"
+      ],
+      "version": "1.0.0",
+      "path": "templates/automation/blocked-work-flagging.json",
+      "sha256": "27e912a48e47a0facc644d44eb0c26468e4c35c0b7819f038222a0743402bdc1"
+    },
+    {
+      "id": "bug-intake-rules",
+      "kind": "automation",
+      "name": "Bug intake rules",
+      "description": "Labels every new bug for triage, and flags the highest priority ones with a comment. Arrives switched off: read it, then enable it.",
+      "tags": [
+        "bugs",
+        "triage"
+      ],
+      "version": "1.0.0",
+      "path": "templates/automation/bug-intake-rules.json",
+      "sha256": "87ee281aca81be6c400b01406225fabfa78ce171e11b443ce0d50487e8436a46"
+    },
+    {
+      "id": "bug-lifecycle-qa",
+      "kind": "workflow",
+      "name": "Bug lifecycle with QA",
+      "description": "Reproduce, prioritise, fix, review, verify and regression-test a bug before it ships. QA and regression failures send the bug back to development with a required comment.",
+      "tags": [
+        "bugs",
+        "qa",
+        "regression",
+        "testing",
+        "quality",
+        "software"
+      ],
+      "version": "1.0.0",
+      "path": "templates/workflow/bug-lifecycle-qa.json",
+      "sha256": "0ba3fb3f618fd1b5a425403b9f264968a8d69849ae305385096394a6f04868c5"
+    },
+    {
+      "id": "bug-management-filters",
+      "kind": "filters",
+      "name": "Bug management filters",
+      "description": "Filters to manage defects: open bugs by urgency, bugs without an owner or reproduction details, bugs found and fixed recently, and long-lived bugs. The filters arrive private (not shared, not starred) and belong to you.",
+      "tags": [
+        "filters",
+        "bugs",
+        "jql",
+        "quality"
+      ],
+      "version": "1.0.0",
+      "path": "templates/filters/bug-management-filters.json",
+      "sha256": "12e35843d1165d3f8938c33d9f0df5cdbcf48a204664198ea7fdcef7e539c1b8"
+    },
+    {
+      "id": "bug-priority-by-keywords",
+      "kind": "automation",
+      "name": "Bug priority by keywords",
+      "description": "Sets a first guess of bug priority from words in the summary and description: data loss, security, outage and crash raise it; typos and cosmetic issues lower it. Only unprioritised-looking Medium bugs are touched, and a label records why. Arrives switched off: read it, then enable it.",
+      "tags": [
+        "bugs",
+        "triage",
+        "quality",
+        "labels"
+      ],
+      "version": "1.0.0",
+      "path": "templates/automation/bug-priority-by-keywords.json",
+      "sha256": "efdd0a1c3d25f35a533429d82e9b66451eec972bd6307a5f6c1e7996779e6b29"
+    },
+    {
+      "id": "bug-report-replies",
+      "kind": "canned-responses",
+      "name": "Bug report replies",
+      "description": "Eight replies for handling bug reports: acknowledge, ask for steps and environment, confirm, explain workarounds, announce fixes and close duplicates. Added to one service desk.",
+      "tags": [
+        "support",
+        "bugs",
+        "service-desk",
+        "qa"
+      ],
+      "version": "1.0.0",
+      "path": "templates/canned-responses/bug-report-replies.json",
+      "sha256": "6cbfabb419b2a2852beaf7bb312e9b2e13c137749cb3486c46a5dcc4cfdaffdc"
+    },
+    {
+      "id": "bug-triage-basic",
+      "kind": "workflow",
+      "name": "Bug triage",
+      "description": "Triage, fix, review. Closing stamps the resolved date, reopening clears the resolution, and Won't fix needs a resolution.",
+      "tags": [
+        "bugs",
+        "qa"
+      ],
+      "version": "1.0.0",
+      "path": "templates/workflow/bug-triage-basic.json",
+      "sha256": "166dcaf0e2e75dc41fb2e2aac354b43d80231d9f5e4e7262c6d207d2f824a220"
+    },
+    {
+      "id": "change-management",
+      "kind": "workflow",
+      "name": "Change management",
+      "description": "Standard, normal and emergency changes in one flow: assessment, CAB or emergency approval, scheduling, implementation, validation with rollback, and a post-implementation review.",
+      "tags": [
+        "change",
+        "itsm",
+        "cab",
+        "approvals",
+        "operations",
+        "risk"
+      ],
+      "version": "1.0.0",
+      "path": "templates/workflow/change-management.json",
+      "sha256": "3e3408260d7a80898acb88b5372aa84c991e8e7e4d11258706d7b89e190d19e7"
+    },
+    {
+      "id": "closing-housekeeping",
+      "kind": "automation",
+      "name": "Closing housekeeping",
+      "description": "When an issue is closed, takes off the labels that no longer apply and leaves a short note. Arrives switched off: read it, then enable it.",
+      "tags": [
+        "housekeeping",
+        "labels"
+      ],
+      "version": "1.0.0",
+      "path": "templates/automation/closing-housekeeping.json",
+      "sha256": "9296e0d2c6c40c90cb0fb2dc98cce5903b64b6e5f78e458ed82512420b82c4f4"
+    },
+    {
+      "id": "code-review-reminders",
+      "kind": "automation",
+      "name": "Code review reminders",
+      "description": "Keeps reviews moving: labels work that waits for review, sweeps for reviews waiting too long, nudges stalled reviews of urgent work, and tracks changes requested and approvals through labels the team adds or that comments trigger. Arrives switched off: read it, then enable it.",
+      "tags": [
+        "agile",
+        "quality",
+        "hygiene",
+        "checklist"
+      ],
+      "version": "1.0.0",
+      "path": "templates/automation/code-review-reminders.json",
+      "sha256": "1d4c1abe8a7666907da106f2328b7753ccb2e2d4022cab2c014f54be257ee877"
+    },
+    {
+      "id": "content-approval",
+      "kind": "workflow",
+      "name": "Content approval",
+      "description": "Draft, review, approve, publish. Only the project administrators can request changes, approve or publish.",
+      "tags": [
+        "content",
+        "marketing",
+        "approval"
+      ],
+      "version": "1.0.0",
+      "path": "templates/workflow/content-approval.json",
+      "sha256": "1969d575305ba9af6370a7d791f6576f23fd3e9b5dbcd415922933f08749360e"
+    },
+    {
+      "id": "content-calendar",
+      "kind": "workflow",
+      "name": "Content calendar",
+      "description": "Plans and produces marketing content from idea to scheduled post: brief, draft, edit, design, brand review, scheduling, publishing and a performance review. Supports holds, rework and repurposing.",
+      "tags": [
+        "marketing",
+        "planning",
+        "approvals",
+        "operations"
+      ],
+      "version": "1.0.0",
+      "path": "templates/workflow/content-calendar.json",
+      "sha256": "23e3497902ed89c8dd8c3dcd15412144027ffed558c431af3cc654df2b0e3458"
+    },
+    {
+      "id": "contract-review",
+      "kind": "workflow",
+      "name": "Contract review",
+      "description": "Legal contract workflow from intake through drafting, internal and legal review, risk escalation, counterparty redlines and signature. Approvals gate the risk and final signatory steps.",
+      "tags": [
+        "legal",
+        "contracts",
+        "approvals",
+        "compliance",
+        "review",
+        "risk"
+      ],
+      "version": "1.0.0",
+      "path": "templates/workflow/contract-review.json",
+      "sha256": "66a916f9b5b1be7db40c804bb3a7a09629d65797b0749c0c58fc657ac5779bb3"
+    },
+    {
+      "id": "contributor-onboarding",
+      "kind": "automation",
+      "name": "Contributor onboarding",
+      "description": "Welcomes first-time reporters and new contributors: tags starter-friendly work, explains how to write good issues and gives easy tasks a short guide. Arrives switched off: read it, then enable it.",
+      "tags": [
+        "onboarding",
+        "community",
+        "contributors",
+        "good-first-issue"
+      ],
+      "version": "1.0.0",
+      "path": "templates/automation/contributor-onboarding.json",
+      "sha256": "03a4f675a04f2cac62d67d3cc4082b1f57c35fbcaf5db2bd6506a89186c2473d"
+    },
+    {
+      "id": "customer-complaint-handling",
+      "kind": "workflow",
+      "name": "Customer complaint handling",
+      "description": "A formal path for complaints: acknowledge, investigate, propose a resolution, approve compensation where needed, deliver, and follow up. Includes escalation, complaints that are not upheld, and reopening.",
+      "tags": [
+        "support",
+        "service-desk",
+        "customers",
+        "compliance",
+        "escalation"
+      ],
+      "version": "1.0.0",
+      "path": "templates/workflow/customer-complaint-handling.json",
+      "sha256": "5b54b41b4c7a8ffbb7a21212ea814dd5e9bf0737f675fae17a1f85fbea576a12"
+    },
+    {
+      "id": "customer-escalation",
+      "kind": "automation",
+      "name": "Customer escalation",
+      "description": "Handles upset or high-stakes customers: spots escalation wording, raises priority, marks VIP and repeat contacts, asks for an owner update and brings the label down once the issue is resolved. Labels drive filters and boards. Arrives switched off: read it, then enable it.",
+      "tags": [
+        "escalation",
+        "support",
+        "triage",
+        "labels"
+      ],
+      "version": "1.0.0",
+      "path": "templates/automation/customer-escalation.json",
+      "sha256": "f08b4bfade9c07cecdf0a74400560e1e80775785854b18f04e3a1fd53a288cc8"
+    },
+    {
+      "id": "customer-onboarding",
+      "kind": "workflow",
+      "name": "Customer onboarding",
+      "description": "Guides a new customer from sign-up to go-live: kickoff, information gathering, configuration, data migration, training, a go-live review and a hypercare period. Stalled and churned customers have their own paths.",
+      "tags": [
+        "onboarding",
+        "customers",
+        "operations",
+        "service-desk"
+      ],
+      "version": "1.0.0",
+      "path": "templates/workflow/customer-onboarding.json",
+      "sha256": "f1fb7e8c02bd15560c0ff7ccb28b557f783c4a57d05e6ba88391c7fcefeb3950"
+    },
+    {
+      "id": "customer-reported-bugs",
+      "kind": "automation",
+      "name": "Customer reported bugs",
+      "description": "Policy for bugs that come from customers: label by source, ask for reproduction details, raise urgent cases and make sure the customer follow-up is not forgotten. Arrives switched off: read it, then enable it.",
+      "tags": [
+        "customer",
+        "bugs",
+        "support",
+        "triage"
+      ],
+      "version": "1.0.0",
+      "path": "templates/automation/customer-reported-bugs.json",
+      "sha256": "64669a6abf46eaea8d5b1e5c6e67a5506cc27d711d2c59ef80652a5f5ec23003"
+    },
+    {
+      "id": "data-subject-request",
+      "kind": "workflow",
+      "name": "Data subject request",
+      "description": "Handle access, erasure and similar privacy requests: identity check with a paused clock, scoping, data collection, legal assessment, redaction, DPO approval and a documented outcome, including deadline extensions.",
+      "tags": [
+        "privacy",
+        "gdpr",
+        "compliance",
+        "legal",
+        "data",
+        "requests"
+      ],
+      "version": "1.0.0",
+      "path": "templates/workflow/data-subject-request.json",
+      "sha256": "16e5b963012f89534c75ea299d6f52239a6ed2ea021271ff9574aec54bc66a95"
+    },
+    {
+      "id": "definition-of-done",
+      "kind": "automation",
+      "name": "Definition of done",
+      "description": "Adds a shared completion checklist when work reaches Done, tags work that skipped review or testing, and offers a reopening trail. Arrives switched off: read it, then enable it.",
+      "tags": [
+        "agile",
+        "definition-of-done",
+        "quality",
+        "checklist"
+      ],
+      "version": "1.0.0",
+      "path": "templates/automation/definition-of-done.json",
+      "sha256": "bc5a7451a6f0255fc2ff0250e33430804a9788a95739e5d467b234e8cacf0a76"
+    },
+    {
+      "id": "definition-of-ready",
+      "kind": "automation",
+      "name": "Definition of ready",
+      "description": "Makes sure stories and tasks are ready before work starts: asks for acceptance criteria and estimates, labels what is not ready and lets work in progress carry a readiness note. Arrives switched off: read it, then enable it.",
+      "tags": [
+        "agile",
+        "definition-of-ready",
+        "refinement",
+        "stories"
+      ],
+      "version": "1.0.0",
+      "path": "templates/automation/definition-of-ready.json",
+      "sha256": "041e481997d42ba849c38b55486d744b26c13caefb6c0b02f0c315ec2568a43f"
+    },
+    {
+      "id": "design-review",
+      "kind": "workflow",
+      "name": "Design review",
+      "description": "Design work from brief to shipped: critique, accessibility review, user testing, stakeholder sign-off by approval, engineering handoff and a design QA loop on the finished build.",
+      "tags": [
+        "design",
+        "ux",
+        "review",
+        "accessibility",
+        "approvals",
+        "product"
+      ],
+      "version": "1.0.0",
+      "path": "templates/workflow/design-review.json",
+      "sha256": "e01056b70c266b7036a17ac837c4133cc752948671c22c7fb3834b51d55a9150"
+    },
+    {
+      "id": "documentation-follow-ups",
+      "kind": "automation",
+      "name": "Documentation follow-ups",
+      "description": "Makes sure that changes that need documentation do not lose it: tags candidates, asks for docs notes on completion and sweeps for missing documentation. Arrives switched off: read it, then enable it.",
+      "tags": [
+        "documentation",
+        "docs",
+        "follow-up",
+        "quality"
+      ],
+      "version": "1.0.0",
+      "path": "templates/automation/documentation-follow-ups.json",
+      "sha256": "91a56d2bce54272ed999666d863abf539ec2777c68473f72e51d9731d938adfc"
+    },
+    {
+      "id": "employee-offboarding",
+      "kind": "workflow",
+      "name": "Employee offboarding",
+      "description": "Handles a departure end to end: exit planning, knowledge handover, exit interview, equipment return, access removal, final HR checks and manager sign-off. A fast-track path removes access immediately when needed.",
+      "tags": [
+        "hr",
+        "operations",
+        "security",
+        "compliance",
+        "approvals"
+      ],
+      "version": "1.0.0",
+      "path": "templates/workflow/employee-offboarding.json",
+      "sha256": "1120dcb3711d3e7b5d7382641e8a5b5be21addc5354f6f09d0f8cb40b15344ae"
+    },
+    {
+      "id": "employee-onboarding",
+      "kind": "workflow",
+      "name": "Employee onboarding",
+      "description": "From accepted offer to the end of the first 90 days. A start date can be set at any step; cancelling is possible until the person has started.",
+      "tags": [
+        "hr",
+        "onboarding"
+      ],
+      "version": "1.0.0",
+      "path": "templates/workflow/employee-onboarding.json",
+      "sha256": "69078a72959333fdc52ada2f0f1342f6d116a1e72eb4c9e5ecd47d111bc3afe1"
+    },
+    {
+      "id": "epic-housekeeping",
+      "kind": "automation",
+      "name": "Epic housekeeping",
+      "description": "Keeps epics tidy: asks for goals and success criteria, flags epics that stay open too long and reminds the team to review the scope when an epic is done. Arrives switched off: read it, then enable it.",
+      "tags": [
+        "epics",
+        "planning",
+        "hygiene",
+        "roadmap"
+      ],
+      "version": "1.0.0",
+      "path": "templates/automation/epic-housekeeping.json",
+      "sha256": "066de91ba94022d61342ba4f0cbe7e3899f7f29d14a7c88e4e33a9c033c7bbbe"
+    },
+    {
+      "id": "escalation-and-handover",
+      "kind": "canned-responses",
+      "name": "Escalation and handover",
+      "description": "Eight messages for passing work between people and teams: escalating to a specialist, shift handover notes, asking for urgent help, informing the customer of an escalation and closing the loop. Added to one service desk.",
+      "tags": [
+        "support",
+        "escalation",
+        "service-desk",
+        "operations"
+      ],
+      "version": "1.0.0",
+      "path": "templates/canned-responses/escalation-and-handover.json",
+      "sha256": "2f19623774953de51222b54e7761c8b90b3d844020b03e505314f8afdda8dce7"
+    },
+    {
+      "id": "event-planning",
+      "kind": "workflow",
+      "name": "Event planning",
+      "description": "Plans an event from proposal and budget approval through venue and suppliers, promotion, final preparations, the event itself and a wrap-up. Supports postponing and cancelling at any stage.",
+      "tags": [
+        "planning",
+        "marketing",
+        "operations",
+        "approvals"
+      ],
+      "version": "1.0.0",
+      "path": "templates/workflow/event-planning.json",
+      "sha256": "6e36a9804f81005d99aee80505b33cf99707c81007989a4fd6d9d01114a942f5"
+    },
+    {
+      "id": "everyday-filters",
+      "kind": "filters",
+      "name": "Everyday filters",
+      "description": "Six saved filters most teams want: my open issues, created by me, recently updated, unassigned, overdue and high priority open. They are created private, owned by you.",
+      "tags": [
+        "filters",
+        "jql"
+      ],
+      "version": "1.0.0",
+      "path": "templates/filters/everyday-filters.json",
+      "sha256": "b18ba924ee69e256964acef815d35c73a5000296595f4a36437486b63826c957"
+    },
+    {
+      "id": "expense-approval",
+      "kind": "workflow",
+      "name": "Expense approval",
+      "description": "Expense claims move from submission through line manager and finance review, with an executive step for large amounts, then payment scheduling and payout. Includes information requests, rejection and withdrawal.",
+      "tags": [
+        "approvals",
+        "finance",
+        "operations",
+        "compliance"
+      ],
+      "version": "1.0.0",
+      "path": "templates/workflow/expense-approval.json",
+      "sha256": "13f6904ce9ca1112ad3ac3bc8d579652b76ebecea393946ace334f296e08198f"
+    },
+    {
+      "id": "external-security-report",
+      "kind": "workflow",
+      "name": "External security report",
+      "description": "Handles vulnerability reports from outsiders, such as a bug bounty or a responsible disclosure inbox: acknowledge, triage, validate, fix, verify, reward and publish. Duplicates and invalid reports are closed politely.",
+      "tags": [
+        "security",
+        "compliance",
+        "support",
+        "release"
+      ],
+      "version": "1.0.0",
+      "path": "templates/workflow/external-security-report.json",
+      "sha256": "c9d6300c332608d313dcbca7262eeebbb9f157956f36058479e9a5a5a41b1126"
+    },
+    {
+      "id": "feature-request-intake",
+      "kind": "workflow",
+      "name": "Feature request intake",
+      "description": "Collects ideas and requests from customers and colleagues, clarifies them, gathers demand, and takes them through review, acceptance, planning and release. Declined and duplicate requests are closed with a reason.",
+      "tags": [
+        "product",
+        "planning",
+        "support",
+        "agile",
+        "approvals"
+      ],
+      "version": "1.0.0",
+      "path": "templates/workflow/feature-request-intake.json",
+      "sha256": "5584026c42ccbb0605a65184167fc94876d9c0312d08371784f02f82b34aab91"
+    },
+    {
+      "id": "feature-request-replies",
+      "kind": "canned-responses",
+      "name": "Feature request replies",
+      "description": "Eight replies for product feedback: thanks for the idea, ask for the use case, say it is under consideration, planned, shipped, or not planned. Added to one service desk.",
+      "tags": [
+        "support",
+        "product",
+        "service-desk",
+        "planning"
+      ],
+      "version": "1.0.0",
+      "path": "templates/canned-responses/feature-request-replies.json",
+      "sha256": "a1a55e07d788c45d60738c4ce270c215d5fd986a9308040d9e7964c47571ea14"
+    },
+    {
+      "id": "flaky-test-tracking",
+      "kind": "automation",
+      "name": "Flaky test tracking",
+      "description": "Turns flaky tests from folklore into tracked work: identifies reports by wording, counts recurrence with escalating labels, makes a long-running flake visible and keeps a stable list of quarantined tests. Arrives switched off: read it, then enable it.",
+      "tags": [
+        "qa",
+        "quality",
+        "bugs",
+        "hygiene"
+      ],
+      "version": "1.0.0",
+      "path": "templates/automation/flaky-test-tracking.json",
+      "sha256": "d26625b0d0b81fac71ac5c4b837aa818ed2cf8261dfda4ef72b80341602a3271"
+    },
+    {
+      "id": "hiring-pipeline",
+      "kind": "workflow",
+      "name": "Hiring pipeline",
+      "description": "One issue per candidate through screening, interviews, debrief, references, offer approval and negotiation. Rejections, withdrawals and a talent pool keep a record of why a candidate left the process.",
+      "tags": [
+        "hiring",
+        "recruiting",
+        "hr",
+        "approvals",
+        "pipeline",
+        "people"
+      ],
+      "version": "1.0.0",
+      "path": "templates/workflow/hiring-pipeline.json",
+      "sha256": "86fe1ffa9f8e892cd9ff0ec691e6a6765f0da11454ed540b4a8278af1a7e6d84"
+    },
+    {
+      "id": "hotfix-handling",
+      "kind": "automation",
+      "name": "Hotfix handling",
+      "description": "Gives urgent production fixes a fast lane: an issue labelled hotfix becomes Highest, gets a short checklist, and is tracked until the fix is verified and a follow-up for tests and a post-mortem is raised. Manual sweeps catch hotfixes that stall. Arrives switched off: read it, then enable it.",
+      "tags": [
+        "release",
+        "escalation",
+        "bugs",
+        "checklist"
+      ],
+      "version": "1.0.0",
+      "path": "templates/automation/hotfix-handling.json",
+      "sha256": "7fe9b7ef6d3285ff90f2b795d11e44f7834ed8fc9483c20bb8b17b3c2f124c5f"
+    },
+    {
+      "id": "hr-helpdesk",
+      "kind": "canned-responses",
+      "name": "HR helpdesk",
+      "description": "Eight replies for an internal people team: leave questions, payslip queries, contract documents, benefits, onboarding paperwork, policy questions and confidential matters. Added to one service desk.",
+      "tags": [
+        "hr",
+        "helpdesk",
+        "service-desk",
+        "people"
+      ],
+      "version": "1.0.0",
+      "path": "templates/canned-responses/hr-helpdesk.json",
+      "sha256": "43020bf06286eb01ff65e2d37de153e4beeeaf59d2a9272a5596ccf764f38cf3"
+    },
+    {
+      "id": "hr-request-handling",
+      "kind": "automation",
+      "name": "HR request handling",
+      "description": "For a people-team desk: sorts requests (leave, payroll, equipment, benefits, certificates), treats sensitive wording with care, nudges requests waiting for the employee and reminds the team about requests close to a deadline. No personal data is stored in rules. Arrives switched off: read it, then enable it.",
+      "tags": [
+        "checklist",
+        "labels",
+        "hygiene",
+        "support"
+      ],
+      "version": "1.0.0",
+      "path": "templates/automation/hr-request-handling.json",
+      "sha256": "692d4d1d2d82f8a239e892ea269f890f813a46399e0f55e2ec16d08b22430365"
+    },
+    {
+      "id": "incident-management",
+      "kind": "workflow",
+      "name": "Incident management",
+      "description": "Severity-aware incident handling from report to post-incident review. Major incidents are declared by incident managers, vendor waits are tracked, and closing needs the review and follow-up actions.",
+      "tags": [
+        "incident",
+        "itsm",
+        "operations",
+        "sla",
+        "on-call",
+        "postmortem"
+      ],
+      "version": "1.0.0",
+      "path": "templates/workflow/incident-management.json",
+      "sha256": "11210eb308a0733d20be4dd0d361f0ab6723801eb64fd9ef2f694912a86dd9de"
+    },
+    {
+      "id": "incident-severity-handling",
+      "kind": "automation",
+      "name": "Incident severity handling",
+      "description": "Turns the priority of an incident into severity labels, posts a response checklist for the most serious ones, and keeps the labels in step when the priority changes or the incident is resolved. Arrives switched off: read it, then enable it.",
+      "tags": [
+        "incident",
+        "severity",
+        "escalation",
+        "operations"
+      ],
+      "version": "1.0.0",
+      "path": "templates/automation/incident-severity-handling.json",
+      "sha256": "ea960102203bd3e819706de95a4654d34bf77e67f5140d5423a1bf25155e3897"
+    },
+    {
+      "id": "incident-status-updates",
+      "kind": "canned-responses",
+      "name": "Incident status updates",
+      "description": "Eight customer-facing messages for an outage or degraded service: investigating, identified, fix in progress, monitoring, resolved, plus scheduled maintenance notices and a follow-up. Added to one service desk.",
+      "tags": [
+        "support",
+        "incident",
+        "operations",
+        "service-desk"
+      ],
+      "version": "1.0.0",
+      "path": "templates/canned-responses/incident-status-updates.json",
+      "sha256": "b8d86b67c180c30ad90200c02d532ca1e0ccb2ab885b11cd57d3ad321d02026e"
+    },
+    {
+      "id": "issue-quality-gate",
+      "kind": "automation",
+      "name": "Issue quality gate",
+      "description": "A friendly gate on new bugs, stories and tasks: asks for steps to reproduce, expected and actual behaviour, a useful summary and a description of acceptable length. Missing pieces are labelled and explained; the labels go away once fixed. Arrives switched off: read it, then enable it.",
+      "tags": [
+        "quality",
+        "bugs",
+        "checklist",
+        "triage"
+      ],
+      "version": "1.0.0",
+      "path": "templates/automation/issue-quality-gate.json",
+      "sha256": "60a36e66e37a4d7b3fcde1ec5e7058facd1eca0b4419840ef0c0b4293fbed473"
+    },
+    {
+      "id": "it-helpdesk",
+      "kind": "canned-responses",
+      "name": "IT helpdesk replies",
+      "description": "Replies for an internal IT helpdesk: password reset, access requests, new equipment, and remote-session scheduling.",
+      "tags": [
+        "it",
+        "helpdesk"
+      ],
+      "version": "1.0.0",
+      "path": "templates/canned-responses/it-helpdesk.json",
+      "sha256": "9c79d9a730bfda1d993bef386bf4e32691263edce9738aef3133245adf252e0b"
+    },
+    {
+      "id": "it-service-request",
+      "kind": "workflow",
+      "name": "IT service request",
+      "description": "For service desk style requests: waiting for the customer pauses the work, resolving asks for a resolution, closing is a separate confirmation.",
+      "tags": [
+        "it",
+        "service-desk",
+        "requests"
+      ],
+      "version": "1.0.0",
+      "path": "templates/workflow/it-service-request.json",
+      "sha256": "fa2bc74915b04d3e4b124b81e17d4474f8bafb1a6b36b77a17690e0137f58546"
+    },
+    {
+      "id": "kanban-wip-board",
+      "kind": "workflow",
+      "name": "Kanban board with expedite lane",
+      "description": "A continuous-flow board with a ready queue, an expedite lane for urgent work, blocked and waiting states, review and a ship step. Pull-based, with hold and drop paths.",
+      "tags": [
+        "kanban",
+        "agile",
+        "operations",
+        "planning"
+      ],
+      "version": "1.0.0",
+      "path": "templates/workflow/kanban-wip-board.json",
+      "sha256": "96d7360d0d881314609e1b5fd11b5050d47052dd6cb536d993c5e51570077bf9"
+    },
+    {
+      "id": "label-based-triage",
+      "kind": "automation",
+      "name": "Label based triage",
+      "description": "A small routing language built on labels: area labels such as frontend, backend, mobile or docs add a team routing note and a default priority; a missing area is flagged; an area label can be added by keyword. Use it where assignees are set by hand but the queue must be sorted. Arrives switched off: read it, then enable it.",
+      "tags": [
+        "triage",
+        "labels",
+        "planning",
+        "hygiene"
+      ],
+      "version": "1.0.0",
+      "path": "templates/automation/label-based-triage.json",
+      "sha256": "7bee1e1f6d0a8121d16b5491df081035c8f0e2d83c0e1046c6b0cbfa7e83dd58"
+    },
+    {
+      "id": "leave-request",
+      "kind": "workflow",
+      "name": "Leave request",
+      "description": "A time-off request that goes to the line manager and, when needed, to HR. Covers change requests, approval, the leave itself, extensions and cancellation, including cancellation after leave has started.",
+      "tags": [
+        "hr",
+        "approvals",
+        "people",
+        "operations"
+      ],
+      "version": "1.0.0",
+      "path": "templates/workflow/leave-request.json",
+      "sha256": "cc572d550bcf0b42e07262b90147cb0a7aa9afe65e004e569f2d2cddff355c2e"
+    },
+    {
+      "id": "performance-regression-tracking",
+      "kind": "automation",
+      "name": "Performance regression tracking",
+      "description": "Makes slowdowns visible and owned: detects performance wording, asks for measurements, marks regressions against a release, escalates user-facing slowness, and sweeps for performance issues without numbers. Arrives switched off: read it, then enable it.",
+      "tags": [
+        "bugs",
+        "quality",
+        "qa",
+        "release"
+      ],
+      "version": "1.0.0",
+      "path": "templates/automation/performance-regression-tracking.json",
+      "sha256": "2fc96ce408280ef684321ae5a789a6794f40defb19b70097118d0851cb5f237a"
+    },
+    {
+      "id": "personal-work-dashboard",
+      "kind": "filters",
+      "name": "Personal work dashboard",
+      "description": "Ten filters for one person's day: what to do now, what is due, what is waiting on others, what you watch and what you finished recently. The filters arrive private (not shared, not starred) and belong to you.",
+      "tags": [
+        "filters",
+        "jql",
+        "reporting",
+        "planning"
+      ],
+      "version": "1.0.0",
+      "path": "templates/filters/personal-work-dashboard.json",
+      "sha256": "17ad045f4e5eef65f5601fa6a6e4a5117210b0a8c47054efc94569ae8d7443e4"
+    },
+    {
+      "id": "planning-and-roadmap-filters",
+      "kind": "filters",
+      "name": "Planning and roadmap filters",
+      "description": "Filters for product and delivery planning: epics and their state, stories ready to plan, work with no epic or sprint, items due soon and recent additions to the backlog. The filters arrive private (not shared, not starred) and belong to you.",
+      "tags": [
+        "filters",
+        "planning",
+        "jql",
+        "agile"
+      ],
+      "version": "1.0.0",
+      "path": "templates/filters/planning-and-roadmap-filters.json",
+      "sha256": "c977413a182fa51c472f9a1b4bb04740a772ba244a390547a508aa76fe9341f5"
+    },
+    {
+      "id": "polite-decline-and-out-of-scope",
+      "kind": "canned-responses",
+      "name": "Polite decline and out of scope",
+      "description": "Eight kind but clear replies for requests you cannot fulfil: out of scope, not supported, wrong channel, missing information, policy limits, and requests closed without reply. Added to one service desk.",
+      "tags": [
+        "support",
+        "service-desk",
+        "helpdesk",
+        "operations"
+      ],
+      "version": "1.0.0",
+      "path": "templates/canned-responses/polite-decline-and-out-of-scope.json",
+      "sha256": "9fdc696236fb5f589df5c7ead6f2abbbd04b813677f2775ebbbe69895f3c262a"
+    },
+    {
+      "id": "product-roadmap-item",
+      "kind": "workflow",
+      "name": "Product roadmap item",
+      "description": "Tracks a roadmap bet from idea through discovery, validation, commitment, design, delivery and beta to launch and an impact review. Items can be flagged at risk, deferred or dropped.",
+      "tags": [
+        "product",
+        "planning",
+        "agile",
+        "release"
+      ],
+      "version": "1.0.0",
+      "path": "templates/workflow/product-roadmap-item.json",
+      "sha256": "32b686b9dc359006237e4f5d51d47b7b67bec9522e074dfd7f622750e99f0337"
+    },
+    {
+      "id": "project-intake-approval",
+      "kind": "workflow",
+      "name": "Project intake and approval",
+      "description": "A front door for project ideas: screening, business case, resource check, prioritisation and a steering committee decision before work is handed to delivery. Requests can be sent back, put on hold or rejected.",
+      "tags": [
+        "planning",
+        "approvals",
+        "operations",
+        "compliance"
+      ],
+      "version": "1.0.0",
+      "path": "templates/workflow/project-intake-approval.json",
+      "sha256": "830618964b7f0e737951b0d85e0a71f94a8b99bc4c525ce893bebaa6479c9890"
+    },
+    {
+      "id": "purchase-approval",
+      "kind": "workflow",
+      "name": "Purchase approval",
+      "description": "Purchase requests with manager, budget and executive approval, vendor compliance review, ordering, delivery tracking, invoice matching and a dispute loop before payment.",
+      "tags": [
+        "procurement",
+        "purchasing",
+        "finance",
+        "approvals",
+        "vendors",
+        "budget"
+      ],
+      "version": "1.0.0",
+      "path": "templates/workflow/purchase-approval.json",
+      "sha256": "d000bdc4e7461e159c1bc074c7ce8bcaf57acdab5c8b31c46029511806ba6ddf"
+    },
+    {
+      "id": "purchase-request-nudges",
+      "kind": "automation",
+      "name": "Purchase request nudges",
+      "description": "For purchasing and vendor requests: sorts by cost words, asks for the details approvers need (reason, cost, vendor, alternatives), nudges stalled approvals and reminds the requester to supply missing quotes. Works with any workflow; approvals themselves stay with people. Arrives switched off: read it, then enable it.",
+      "tags": [
+        "checklist",
+        "planning",
+        "hygiene",
+        "labels"
+      ],
+      "version": "1.0.0",
+      "path": "templates/automation/purchase-request-nudges.json",
+      "sha256": "91983062f753010401515baf8ef25e30a05c184438a7a6a878fe19e8ff5e7ac3"
+    },
+    {
+      "id": "qa-handoff",
+      "kind": "automation",
+      "name": "QA hand-off",
+      "description": "Supports the hand-over between development and testing: asks for test notes, tracks issues that need testing, and records the outcome with labels. Arrives switched off: read it, then enable it.",
+      "tags": [
+        "qa",
+        "testing",
+        "handoff",
+        "workflow"
+      ],
+      "version": "1.0.0",
+      "path": "templates/automation/qa-handoff.json",
+      "sha256": "b480966e567324da076b790eb81685a583a4eef1032a281c9ac231f6177d3fbf"
+    },
+    {
+      "id": "refund-and-returns",
+      "kind": "workflow",
+      "name": "Refund and returns processing",
+      "description": "For shops and subscription services: check eligibility, arrange a return when needed, inspect the item, approve and pay the refund, or send a replacement. Rejections and cancellations are recorded with a reason.",
+      "tags": [
+        "finance",
+        "support",
+        "customers",
+        "operations",
+        "approvals"
+      ],
+      "version": "1.0.0",
+      "path": "templates/workflow/refund-and-returns.json",
+      "sha256": "161778b1ed3ef70350c2eb00c581d7f7df2a880933473b13c1232374cbf26cb8"
+    },
+    {
+      "id": "regression-tracking",
+      "kind": "automation",
+      "name": "Regression tracking",
+      "description": "Helps the team track regressions: labels them, asks for the version that introduced the problem, raises their priority and requires an automated test before they are closed. Arrives switched off: read it, then enable it.",
+      "tags": [
+        "regression",
+        "bugs",
+        "quality",
+        "testing"
+      ],
+      "version": "1.0.0",
+      "path": "templates/automation/regression-tracking.json",
+      "sha256": "7feb6b3943919401cda80429f8aaa97f1d15f70d5d6f52978dcc1404e684ff03"
+    },
+    {
+      "id": "release-management-filters",
+      "kind": "filters",
+      "name": "Release management filters",
+      "description": "Filters for release managers: what is going into the release, blockers, items still open, changes needing notes and what shipped recently. They use the labels release-candidate, release-blocker and breaking-change. The filters arrive private (not shared, not starred) and belong to you.",
+      "tags": [
+        "filters",
+        "release",
+        "jql",
+        "planning"
+      ],
+      "version": "1.0.0",
+      "path": "templates/filters/release-management-filters.json",
+      "sha256": "54449b37bd79606009c5ecb16f4175f3d8f8b6c4bda1f862e932c5bd58b75114"
+    },
+    {
+      "id": "release-notes-preparation",
+      "kind": "automation",
+      "name": "Release notes preparation",
+      "description": "Prepares release notes while the work happens: labels issues by note category (feature, fix, breaking, deprecation), asks for a one-line note on user-visible work, flags breaking changes for an upgrade section, and sweeps for resolved work missing a note. Arrives switched off: read it, then enable it.",
+      "tags": [
+        "release",
+        "checklist",
+        "quality",
+        "planning"
+      ],
+      "version": "1.0.0",
+      "path": "templates/automation/release-notes-preparation.json",
+      "sha256": "b4b6f42b4676d9bf418b644789d839ebbd460293460b724fdca08112eb00c1c5"
+    },
+    {
+      "id": "release-readiness",
+      "kind": "automation",
+      "name": "Release readiness",
+      "description": "Tracks the release train: labels issues for the next release, checks that release candidates are documented and tested and lists open items in a go or no-go comment. Arrives switched off: read it, then enable it.",
+      "tags": [
+        "release",
+        "readiness",
+        "checklist",
+        "quality"
+      ],
+      "version": "1.0.0",
+      "path": "templates/automation/release-readiness.json",
+      "sha256": "4e26962e9580ad15d04888a18491790b3a283b432652870573a4cf9877409f95"
+    },
+    {
+      "id": "release-train",
+      "kind": "workflow",
+      "name": "Release train",
+      "description": "Planned train with feature complete, code freeze, release candidate, regression and a go or no-go approval before deployment. Failed regression loops back to the freeze, and rollbacks and deferrals are first-class paths.",
+      "tags": [
+        "release",
+        "deployment",
+        "agile",
+        "approvals",
+        "qa",
+        "devops"
+      ],
+      "version": "1.0.0",
+      "path": "templates/workflow/release-train.json",
+      "sha256": "f8b6505cd8147a7773eecd8ad48ec0f397f3e73886b78193de90092f674f3aaa"
+    },
+    {
+      "id": "response-time-nudges",
+      "kind": "automation",
+      "name": "Response time nudges",
+      "description": "SLA-style reminders without a clock: run the manual sweeps once or twice a day to flag support issues that have had no reaction, no update or no answer from the customer. Priority sets how long is too long. Arrives switched off: read it, then enable it.",
+      "tags": [
+        "support",
+        "escalation",
+        "hygiene",
+        "labels"
+      ],
+      "version": "1.0.0",
+      "path": "templates/automation/response-time-nudges.json",
+      "sha256": "936fd1fee1a83fa489f0e79f41312f80345b23210537df0d59e256862e2c007e"
+    },
+    {
+      "id": "retrospective-follow-ups",
+      "kind": "automation",
+      "name": "Retrospective follow-ups",
+      "description": "Makes retrospective actions stick: marks issues born in a retro, asks for an owner and a due date, nudges overdue actions, sweeps for actions untouched since the last sprint and records the outcome when they are closed. Arrives switched off: read it, then enable it.",
+      "tags": [
+        "agile",
+        "planning",
+        "hygiene",
+        "checklist"
+      ],
+      "version": "1.0.0",
+      "path": "templates/automation/retrospective-follow-ups.json",
+      "sha256": "f73fcd67e04dd4bcc7e8deb5901def7a3ec2f0b1c3b6f1e05da62a8416f0e815"
+    },
+    {
+      "id": "sales-deal-pipeline",
+      "kind": "workflow",
+      "name": "Sales deal pipeline",
+      "description": "Lead to signed contract with a discount approval gate, legal review, stalled deals and lost-deal reasons. Moves that lose or disqualify a deal require a comment.",
+      "tags": [
+        "sales",
+        "crm",
+        "pipeline",
+        "deals",
+        "approvals",
+        "revenue"
+      ],
+      "version": "1.0.0",
+      "path": "templates/workflow/sales-deal-pipeline.json",
+      "sha256": "3a24f24f42d631c6902a4b4a60638eb8f4235f4267d2f20d1c702efc614894b9"
+    },
+    {
+      "id": "scrum-sprint-flow",
+      "kind": "workflow",
+      "name": "Scrum sprint flow",
+      "description": "A sprint workflow for scrum teams: refinement, sprint planning, development with a blocked state, code review, QA, and a product owner acceptance at the demo. Includes carry-over and rework loops.",
+      "tags": [
+        "scrum",
+        "agile",
+        "planning",
+        "qa",
+        "kanban"
+      ],
+      "version": "1.0.0",
+      "path": "templates/workflow/scrum-sprint-flow.json",
+      "sha256": "7385f1b2d306114c1025de993cc289333b0d29684687efaf1f2ff45158130469"
+    },
+    {
+      "id": "security-and-compliance-filters",
+      "kind": "filters",
+      "name": "Security and compliance filters",
+      "description": "Filters for security leads and auditors: open security issues, vulnerabilities by priority, items waiting for review, overdue fixes, issues with a security level and recently closed security work. The filters arrive private (not shared, not starred) and belong to you.",
+      "tags": [
+        "filters",
+        "security",
+        "jql",
+        "reporting"
+      ],
+      "version": "1.0.0",
+      "path": "templates/filters/security-and-compliance-filters.json",
+      "sha256": "403f2168bcd87d504d6d38552c0e1533a0053ba16de5bd96587cd2b839b229a5"
+    },
+    {
+      "id": "security-issue-handling",
+      "kind": "automation",
+      "name": "Security issue handling",
+      "description": "Handles issues labelled security: marks them as confidential in spirit, raises the priority, posts a handling checklist and asks for a disclosure review before closing. Arrives switched off: read it, then enable it.",
+      "tags": [
+        "security",
+        "vulnerability",
+        "compliance",
+        "labels"
+      ],
+      "version": "1.0.0",
+      "path": "templates/automation/security-issue-handling.json",
+      "sha256": "7607773314fe5614f8fc7e743b9f2ce54c1828c8a07af96f67a526000502da55"
+    },
+    {
+      "id": "shipping-and-returns",
+      "kind": "canned-responses",
+      "name": "Shipping and returns",
+      "description": "Eight replies for online shops: order received, delay, tracking, lost or damaged parcels, wrong item, returns and exchanges. Added to one service desk.",
+      "tags": [
+        "support",
+        "customers",
+        "service-desk",
+        "operations"
+      ],
+      "version": "1.0.0",
+      "path": "templates/canned-responses/shipping-and-returns.json",
+      "sha256": "2f0aedc9b871a366cd799a4c30a4071d4fa9a06157d2309964a5700f525e0b0b"
+    },
+    {
+      "id": "simple-kanban",
+      "kind": "workflow",
+      "name": "Simple kanban",
+      "description": "Three columns and nothing else: To do, Doing, Done. A good start for a small team.",
+      "tags": [
+        "kanban",
+        "starter"
+      ],
+      "version": "1.0.0",
+      "path": "templates/workflow/simple-kanban.json",
+      "sha256": "cf39af7cc078d60d42fc8e83f835792878d5e42cb9a7acb697ebb98de6191674"
+    },
+    {
+      "id": "software-dev-flow",
+      "kind": "workflow",
+      "name": "Software development flow",
+      "description": "Backlog, ready, in progress, review and testing before Done. Review and test failures send work back; closing sets the resolution and the resolved date.",
+      "tags": [
+        "software",
+        "development",
+        "kanban"
+      ],
+      "version": "1.0.0",
+      "path": "templates/workflow/software-dev-flow.json",
+      "sha256": "8ea00190d8f726bd5aaa25e86feebfef11569e9bce069de5d17f1cfad1f15eab"
+    },
+    {
+      "id": "sprint-ceremony-hygiene",
+      "kind": "automation",
+      "name": "Sprint ceremony hygiene",
+      "description": "Manual sweeps for sprint planning, the daily stand-up and the retrospective: flags sprint work without a description or an owner, work that has stalled, and unfinished work carried over from closed sprints. Labels clear themselves when the issue is fixed. Arrives switched off: read it, then enable it.",
+      "tags": [
+        "agile",
+        "hygiene",
+        "planning",
+        "checklist"
+      ],
+      "version": "1.0.0",
+      "path": "templates/automation/sprint-ceremony-hygiene.json",
+      "sha256": "5c27bb6f9b1cdcdbf4c526e44c98d969dd443d7850d62c3c135b952a27f93f1f"
+    },
+    {
+      "id": "sprint-health-filters",
+      "kind": "filters",
+      "name": "Sprint health filters",
+      "description": "Filters for a stand-up and sprint review: the current sprint, what is blocked or flagged, unowned and silent work, and what was not finished in earlier sprints. The filters arrive private (not shared, not starred) and belong to you.",
+      "tags": [
+        "filters",
+        "agile",
+        "jql",
+        "reporting"
+      ],
+      "version": "1.0.0",
+      "path": "templates/filters/sprint-health-filters.json",
+      "sha256": "efa4fcf7e3ac02219db5f1a403cdf6a55b657f55804c0f3d3a161687cea1d67b"
+    },
+    {
+      "id": "stale-and-aging-work-filters",
+      "kind": "filters",
+      "name": "Stale and aging work",
+      "description": "Filters that find neglected work: issues quiet for 14, 30, 90 or 180 days, high priority items nobody touched, old unassigned items and items stuck in progress. The filters arrive private (not shared, not starred) and belong to you.",
+      "tags": [
+        "filters",
+        "stale",
+        "hygiene",
+        "jql"
+      ],
+      "version": "1.0.0",
+      "path": "templates/filters/stale-and-aging-work-filters.json",
+      "sha256": "edb7d95fff631abc2c7c3bc57dc3e05e636661611b634b941bdfc49a4bfcff9e"
+    },
+    {
+      "id": "stale-issue-hygiene",
+      "kind": "automation",
+      "name": "Stale issue hygiene",
+      "description": "Manual sweeps that keep the backlog healthy: flags quiet issues, nudges reporters, escalates forgotten high priority work and un-flags issues when someone comments. Arrives switched off: read it, then enable it.",
+      "tags": [
+        "hygiene",
+        "backlog",
+        "stale",
+        "maintenance"
+      ],
+      "version": "1.0.0",
+      "path": "templates/automation/stale-issue-hygiene.json",
+      "sha256": "52f0fb4fe92e7a415a9ebf493d81e7b8d7df7d99f570943e00d7e1fd14071fee"
+    },
+    {
+      "id": "support-basics",
+      "kind": "canned-responses",
+      "name": "Support basics",
+      "description": "Eight everyday replies for a support team: acknowledge, ask for details, status updates, resolved and closing. Added to one service desk; nothing existing is changed.",
+      "tags": [
+        "support",
+        "service-desk"
+      ],
+      "version": "1.0.0",
+      "path": "templates/canned-responses/support-basics.json",
+      "sha256": "c3f9412ff756fe1ba8b002920ca57d4d06195f76a1ae74e03289b8b4e1da0d4d"
+    },
+    {
+      "id": "support-queue-filters",
+      "kind": "filters",
+      "name": "Support queue filters",
+      "description": "Filters for a support team lead or agent: the whole queue, unanswered and waiting requests, escalations, VIP customers and what was resolved today. The filters arrive private (not shared, not starred) and belong to you.",
+      "tags": [
+        "filters",
+        "support",
+        "jql",
+        "escalation"
+      ],
+      "version": "1.0.0",
+      "path": "templates/filters/support-queue-filters.json",
+      "sha256": "4caae3d8baf1eeb334ac36233ed1a8acafc1439be1f977e26de94a3089c886f7"
+    },
+    {
+      "id": "support-ticket-categorisation",
+      "kind": "automation",
+      "name": "Support ticket categorisation",
+      "description": "Sorts incoming support issues by what the customer wrote: login and account, billing, how-to questions, bug reports, feature requests, performance and data export. Each category sets a label and an optional priority so queues and filters stay clean. Arrives switched off: read it, then enable it.",
+      "tags": [
+        "support",
+        "triage",
+        "labels",
+        "escalation"
+      ],
+      "version": "1.0.0",
+      "path": "templates/automation/support-ticket-categorisation.json",
+      "sha256": "6d5ea52dd92b5e04304afdee2040062bfb9d9eec4995fa4f19c7137d31f11703"
+    },
+    {
+      "id": "support-tiers",
+      "kind": "workflow",
+      "name": "Customer support tiers",
+      "description": "Three-tier support with customer waiting states, engineering fix tracking, management escalation and a confirm-then-close resolution. Escalations require a comment so the next tier gets the context.",
+      "tags": [
+        "support",
+        "helpdesk",
+        "escalation",
+        "sla",
+        "customers",
+        "tiers"
+      ],
+      "version": "1.0.0",
+      "path": "templates/workflow/support-tiers.json",
+      "sha256": "b8821f929433b953ee0918e6150b47c3bbfd7b7ee6b632d43de9d858b2bf4cb1"
+    },
+    {
+      "id": "team-triage-filters",
+      "kind": "filters",
+      "name": "Team triage filters",
+      "description": "Filters for a triage meeting: new arrivals, issues without owner, priority or description, items waiting for information and the highest priority open items. The filters arrive private (not shared, not starred) and belong to you.",
+      "tags": [
+        "filters",
+        "triage",
+        "jql",
+        "bugs"
+      ],
+      "version": "1.0.0",
+      "path": "templates/filters/team-triage-filters.json",
+      "sha256": "1a43906ff7c2d72d606734c30e66addc0361e028038b209ab2ef8b46d7ff8f38"
+    },
+    {
+      "id": "tech-debt-tracking",
+      "kind": "automation",
+      "name": "Tech debt tracking",
+      "description": "Keeps technical debt visible and under control: labels debt by area, asks for cost and risk, limits the number of Highest priority items and prompts regular review. Arrives switched off: read it, then enable it.",
+      "tags": [
+        "tech-debt",
+        "maintenance",
+        "refactoring",
+        "planning"
+      ],
+      "version": "1.0.0",
+      "path": "templates/automation/tech-debt-tracking.json",
+      "sha256": "11dd9e8689abd29f6c8e192b9c5659bbe3eec8c20acfef2bac35380833617c3f"
+    },
+    {
+      "id": "vulnerability-management",
+      "kind": "workflow",
+      "name": "Vulnerability management",
+      "description": "Security findings from report through triage, risk assessment, fix, security review, deployment and rescan verification. Risk acceptance is a separate approved path with a review loop.",
+      "tags": [
+        "security",
+        "vulnerability",
+        "risk",
+        "remediation",
+        "compliance",
+        "approvals"
+      ],
+      "version": "1.0.0",
+      "path": "templates/workflow/vulnerability-management.json",
+      "sha256": "92123539666ab48cf2564e2ef8375762316214c492f6b2b18551519d84e70865"
+    },
+    {
+      "id": "weekly-review-filters",
+      "kind": "filters",
+      "name": "Weekly review and reporting filters",
+      "description": "Filters for a weekly team review and simple reports: created and resolved this week and last week, bugs in and out, the biggest open items and overdue work. The filters arrive private (not shared, not starred) and belong to you.",
+      "tags": [
+        "filters",
+        "reporting",
+        "jql",
+        "agile"
+      ],
+      "version": "1.0.0",
+      "path": "templates/filters/weekly-review-filters.json",
+      "sha256": "bcb32c10fac14848d0972e3a4387fbfccfd4ebcc637d2e5c65fde3515b32b473"
+    },
+    {
+      "id": "welcome-and-onboarding",
+      "kind": "canned-responses",
+      "name": "Welcome and onboarding",
+      "description": "Eight friendly replies for new customers: welcome, first steps, a kickoff invitation, a check-in, tips, a training offer and a handover to regular support. Added to one service desk.",
+      "tags": [
+        "onboarding",
+        "support",
+        "customers",
+        "service-desk"
+      ],
+      "version": "1.0.0",
+      "path": "templates/canned-responses/welcome-and-onboarding.json",
+      "sha256": "9185453a9fcd390deb4a2ce729070fd962d8dd2588cf31b6774e3aa7707dccfb"
+    },
+    {
+      "id": "wip-hygiene",
+      "kind": "automation",
+      "name": "Work in progress hygiene",
+      "description": "Keeps flow honest: flags work in progress that is old, unowned or silent, finished work that was never closed, and work that bounced back; adds a gentle prompt and removes the flag again as soon as the issue moves. Arrives switched off: read it, then enable it.",
+      "tags": [
+        "hygiene",
+        "agile",
+        "stale",
+        "planning"
+      ],
+      "version": "1.0.0",
+      "path": "templates/automation/wip-hygiene.json",
+      "sha256": "89221bf8b8ce8a4a61ac5979301774dadcb4e3f0c030d9935be65efb17052a7b"
+    }
+  ]
+}

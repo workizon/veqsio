@@ -7,6 +7,7 @@ import * as schema from '@veqsio/db';
 import { db } from '../db';
 import { isCloud } from '../cloud/mode';
 import { blockedByPlatform, storageRefusal } from '../cloud/limits';
+import { normalizeEntries } from '../lib/ip-allowlist';
 
 export type SettingType = 'int' | 'bool' | 'text' | 'list' | 'enum';
 export interface SettingDef {
@@ -34,6 +35,8 @@ export const SETTINGS: readonly SettingDef[] = [
   { key: 'loginMaxFailures', group: 'Security', label: 'Failed sign-ins before a temporary lock', description: 'Per user name and address. The lock lasts for the window below. The environment variable LOGIN_MAX_FAILURES is the default when this is left at 10.', type: 'int', default: 10, min: 3, max: 100 },
   { key: 'loginLockMinutes', group: 'Security', label: 'Lock window (minutes)', description: 'Failed attempts are counted over this period and the lock lasts until the oldest one leaves it.', type: 'int', default: 15, min: 1, max: 1440 },
   { key: 'auditRetentionDays', group: 'Security', label: 'Keep the audit log for (days)', description: 'Audit entries older than this are deleted once a day (a single entry records each cleanup). 0 keeps everything. Needs an Enterprise licence; without one nothing is deleted.', type: 'int', default: 0, min: 0, max: 3650 },
+  { key: 'ipAllowlistEnabled', group: 'Security', label: 'Restrict access to listed IP addresses', description: 'While on, only the addresses and ranges below can use the application, the sign-in page and the API (API tokens included); everybody else gets 403. Health checks, metrics and the inbound webhooks of Git hosts, alert sources and the public intake form stay open. You cannot turn it on from an address that is not in the list. If you lock yourself out anyway, start the server once with IP_ALLOWLIST_DISABLE=1. Needs an Enterprise licence (Advanced permissions); without one the list is not enforced. Not used on Veqsio Cloud, where the workspace has its own access list in the customer area.', type: 'bool', default: false },
+  { key: 'ipAllowlist', group: 'Security', label: 'Allowed IP addresses and ranges', description: 'One address or range per entry, IPv4 or IPv6, e.g. 203.0.113.7, 10.0.0.0/8, 2001:db8::/32. Up to 100 entries. The address is the one your reverse proxy reports (see TRUSTED_PROXY_HOPS in the install guide).', type: 'list', default: [] },
   { key: 'publicProjectsEnabled', group: 'Public access', label: 'Allow public projects', description: 'Lets project administrators make a project readable by anyone without signing in (read-only, no internal comments, no service desk projects). Off by default.', type: 'bool', default: false },
   { key: 'publicIndexing', group: 'Public access', label: 'Search engines and AI crawlers', description: 'all: index everything and serve llms.txt. search: search engines only, AI training crawlers are blocked in robots.txt. none: noindex, nothing is advertised.', type: 'enum', default: 'search', options: ['all', 'search', 'none'] },
   { key: 'attachmentMaxMb', group: 'Attachments', label: 'Maximum attachment size (MB)', description: 'Per file, for issues and service desk requests.', type: 'int', default: 100, min: 1, max: 1024 },
@@ -85,6 +88,11 @@ export function validateSetting(def: SettingDef, raw: unknown): { ok: true; valu
     case 'enum':
       return typeof raw === 'string' && def.options!.includes(raw) ? { ok: true, value: raw } : { ok: false, error: `${def.label} must be one of: ${def.options!.join(', ')}` };
     case 'list': {
+      if (def.key === 'ipAllowlist') {
+        if (!Array.isArray(raw) || raw.length > 100 || raw.some((x) => typeof x !== 'string')) return { ok: false, error: `${def.label} must be a list of up to 100 entries` };
+        const r = normalizeEntries(raw as string[]);
+        return r.ok ? { ok: true, value: r.value } : { ok: false, error: `${def.label}: "${r.bad}" is not an IP address or range (examples: 203.0.113.7, 10.0.0.0/8, 2001:db8::/32)` };
+      }
       if (!Array.isArray(raw) || raw.length > 100 || raw.some((x) => typeof x !== 'string')) return { ok: false, error: `${def.label} must be a list of up to 100 entries` };
       const items = [...new Set((raw as string[]).map((x) => x.trim().toLowerCase().replace(/^\./, '')).filter(Boolean))];
       if (items.some((x) => !/^[a-z0-9_+-]{1,20}$/.test(x))) return { ok: false, error: `${def.label} entries may only contain letters, digits, _ + -` };

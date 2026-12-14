@@ -55,7 +55,7 @@ export default function FiltersPage() {
   return (
     <AppLayout>
       <div className="space-y-4">
-        <PageHeader title={tr('Filters')} description={tr('Saved searches you can reuse, share and subscribe to.')} />
+        <PageHeader title={tr('Filters')} description={tr('Saved searches you can reuse, share and subscribe to.')} actions={<Link href="/admin/filter-templates" className="veqsio-btn-secondary">{tr('Import template')}</Link>} />
 
         <form className="veqsio-card p-4 space-y-3" onSubmit={(e) => { e.preventDefault(); if (name.trim() && jql.trim()) create.mutate() }}>
           <h2 className="text-heading-3">{tr('New filter')}</h2>

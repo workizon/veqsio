@@ -27,7 +27,7 @@ function Field({ def, value, onChange }: { def: SettingDef; value: Draft[string]
           {def.type === 'int' && <input id={id} type="number" className={input} min={def.min} max={def.max} value={value as number} onChange={(e) => onChange(Number(e.target.value))} />}
           {def.type === 'text' && <textarea id={id} className={input} rows={2} maxLength={def.maxLength} value={value as string} onChange={(e) => onChange(e.target.value)} />}
           {def.type === 'enum' && <select id={id} className={input} value={value as string} onChange={(e) => onChange(e.target.value)}>{def.options!.map((o) => <option key={o} value={o}>{o}</option>)}</select>}
-          {def.type === 'list' && <input id={id} className={input} value={(value as string[]).join(', ')} onChange={(e) => onChange(e.target.value.split(',').map((s) => s.trim()).filter(Boolean))} placeholder={tr('exe, bat, js')} />}
+          {def.type === 'list' && <input id={id} className={input} value={(value as string[]).join(', ')} onChange={(e) => onChange(e.target.value.split(',').map((s) => s.trim()).filter(Boolean))} placeholder={def.key === 'ipAllowlist' ? '203.0.113.7, 10.0.0.0/8, 2001:db8::/32' : tr('exe, bat, js')} />}
         </label>
       )}
       <p className="text-body-sm leading-relaxed text-[var(--text-secondary)]">{tr(def.description)}</p>

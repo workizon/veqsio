@@ -1,6 +1,6 @@
 /**
  * Integrations: inbound webhook sources (public ingestion endpoint + per-project administration) and outgoing
- * Slack / Microsoft Teams notification channels (per project and instance default).
+ * Slack / Microsoft Teams / Discord / Mattermost / Telegram notification channels (per project and instance default).
  * Feature switch id: `integrations` (instance wide and per project).
  */
 import { Hono } from 'hono';
@@ -20,7 +20,7 @@ import { mappingSchema } from '../integrations/mapping';
 import { providedSecret, headerIdempotencyKey, safeEqual, verifyHmac } from '../integrations/verify';
 import { SENTRY_SIGNATURE_HEADER } from '../integrations/sentry';
 import { dryRun, receive, type Source } from '../integrations/inbound';
-import { CHAT_EVENTS, CHAT_EVENT_LABELS } from '../integrations/chat';
+import { CHAT_EVENTS, CHAT_EVENT_LABELS, TELEGRAM_CHAT_ID } from '../integrations/chat';
 import { integrationsEnabled, sendTestMessage } from '../integrations/notify';
 
 const app = new Hono<AppContext>();
@@ -274,9 +274,30 @@ app.post('/rest/api/2/project/:key/inbound-sources/:sourceId/test', requireAuth,
 /* ================================================================== */
 
 const eventEnum = z.enum(CHAT_EVENTS);
-const settingsSchema = z.object({ teamsFormat: z.enum(['adaptive', 'messagecard']).optional() }).strict();
+const settingsSchema = z.object({
+  teamsFormat: z.enum(['adaptive', 'messagecard']).optional(),
+  /** Telegram: the chat (numeric id, groups are negative) or public @channel the bot posts to. */
+  telegramChatId: z.string().trim().regex(TELEGRAM_CHAT_ID, 'Use a numeric chat id (groups start with -) or @channelname').optional(),
+}).strict();
+const CHANNEL_TYPES = ['slack', 'teams', 'discord', 'telegram', 'mattermost'] as const;
+const DISCORD_HOSTS = new Set(['discord.com', 'discordapp.com', 'ptb.discord.com', 'canary.discord.com']);
+/** Service specific checks that the generic URL rules cannot make; returns a message or null. */
+function typeProblem(type: string, url: string | undefined, settings: { telegramChatId?: string } | undefined): string | null {
+  if (type === 'telegram') {
+    if (!settings?.telegramChatId) return 'Telegram needs the chat id (settings.telegramChatId)';
+    if (url !== undefined) {
+      let u: URL | null = null; try { u = new URL(url); } catch { /* generic check reports it */ }
+      if (!u || u.protocol !== 'https:' || u.hostname !== 'api.telegram.org' || !/^\/bot[^/]+\/sendMessage\/?$/.test(u.pathname)) return 'The Telegram URL must look like https://api.telegram.org/bot<token>/sendMessage';
+    }
+  }
+  if (type === 'discord' && url !== undefined) {
+    let u: URL | null = null; try { u = new URL(url); } catch { /* generic check reports it */ }
+    if (!u || u.protocol !== 'https:' || !DISCORD_HOSTS.has(u.hostname) || !u.pathname.startsWith('/api/webhooks/')) return 'The Discord URL must look like https://discord.com/api/webhooks/<id>/<token>';
+  }
+  return null;
+}
 const channelCreate = z.object({
-  type: z.enum(['slack', 'teams']),
+  type: z.enum(CHANNEL_TYPES),
   name: z.string().trim().min(1).max(100),
   url: z.string().trim().url().max(2000),
   events: z.array(eventEnum).min(1).max(CHAT_EVENTS.length),
@@ -326,6 +347,8 @@ function channelRoutes(base: string, guards: any[], scope: (c: any) => Promise<{
     const parsed = channelCreate.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) return bad(c, parsed.error.issues.map((i) => i.message));
     const b = parsed.data;
+    const wrong = typeProblem(b.type, b.url, b.settings);
+    if (wrong) return bad(c, [wrong]);
     try { await assertPublicUrl(b.url); } catch (e: any) { return bad(c, [e.message || 'URL is not allowed']); }
     const [row] = await db.insert(schema.notificationChannels).values({
       projectId: s.projectId, type: b.type, name: b.name, urlEnc: encryptSecret(b.url), events: [...new Set(b.events)],
@@ -342,6 +365,8 @@ function channelRoutes(base: string, guards: any[], scope: (c: any) => Promise<{
     if (!parsed.success) return bad(c, parsed.error.issues.map((i) => i.message));
     const b = parsed.data;
     const set: Partial<typeof schema.notificationChannels.$inferInsert> = {};
+    const wrong = typeProblem(ch.type, b.url, b.settings ?? (ch.settings as { telegramChatId?: string }));
+    if (wrong) return bad(c, [wrong]);
     if (b.url !== undefined) {
       try { await assertPublicUrl(b.url); } catch (e: any) { return bad(c, [e.message || 'URL is not allowed']); }
       set.urlEnc = encryptSecret(b.url);

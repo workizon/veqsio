@@ -1,7 +1,7 @@
 import { db } from '../db';
 import { outboundFetch } from '../security/outbound';
 import * as schema from '@veqsio/db';
-import { eq, and, desc, isNull } from 'drizzle-orm';
+import { eq, and, desc, isNull, or } from 'drizzle-orm';
 import { dispatchPluginEvent } from '../plugins/events';
 import { dispatchChatNotification } from '../integrations/notify';
 import { webhookDeliveries as webhookDeliveryCounter } from '../ops/metrics';
@@ -133,11 +133,20 @@ export async function deliverWebhook(event: WebhookEvent, payload: Record<string
   dispatchPluginEvent(event, payload); // out-of-process plugins (non-blocking, never throws)
   dispatchChatNotification(event, payload); // Slack / Teams channels (non-blocking, never throws)
 
+  // Internal notes on service requests are staff-only. A webhook goes to a third-party system and carries the note text, so it never
+  // announces one (plugins and chat channels apply the same rule). A comment that cannot be found is treated as internal: fail closed.
+  if (event === 'comment.added') {
+    if (!payload.commentId) return;
+    const [cm] = await db.select({ internal: schema.comments.isInternal }).from(schema.comments).where(eq(schema.comments.id, payload.commentId)).limit(1);
+    if (!cm || cm.internal) return;
+  }
+
   const projectId = payload.projectId ?? payload.project?.id ?? null;
 
   const conditions = [eq(schema.webhooks.active, true)];
+  // A hook of one project hears that project; a hook without a project (registered with projectId null) hears every project.
   if (projectId !== null) {
-    conditions.push(eq(schema.webhooks.projectId, projectId));
+    conditions.push(or(eq(schema.webhooks.projectId, projectId), isNull(schema.webhooks.projectId))!);
   } else {
     conditions.push(isNull(schema.webhooks.projectId));
   }
@@ -228,15 +237,42 @@ export async function deliverWebhook(event: WebhookEvent, payload: Record<string
   }
 }
 
-export async function testWebhook(id: number): Promise<{ success: boolean; responseStatus?: number; responseBody?: string; error?: string }> {
+/**
+ * Sample payloads for the test delivery, one per event, with the field names the real deliveries use (see the senders in
+ * services/notifications.ts, servicedesk/breach.ts, approvals/service.ts and ee/modules/itsm). Automation platforms
+ * (Zapier, Make, n8n) learn the data structure from the first delivery, so the sample must look like the real thing.
+ */
+export const SAMPLE_PAYLOADS: Partial<Record<WebhookEvent, Record<string, unknown>>> = (() => {
+  const issue = { issueKey: 'DEMO-1', summary: 'Sample issue', projectName: 'Demo', issueUrl: 'https://veqsio.example.com/issues/DEMO-1', projectId: 1, issueId: 1 };
+  const sla = { ...issue, slaName: 'Time to resolution', targetText: '4 hours', slaId: 1 };
+  return {
+    'issue.created': { ...issue, reporterName: 'Alex Example', priority: 'High', assignee: 'Sam Example' },
+    'issue.updated': { ...issue, authorName: 'Alex Example', changes: [{ field: 'priority', oldValue: 'Medium', newValue: 'High' }] },
+    'issue.transitioned': { ...issue, authorName: 'Alex Example', changes: [{ field: 'status', oldValue: 'To Do', newValue: 'In Progress' }] },
+    'issue.deleted': { issueKey: 'DEMO-1', summary: 'Sample issue', projectName: 'Demo', authorName: 'Alex Example', projectId: 1, issueId: 1 },
+    'comment.added': { ...issue, authorName: 'Alex Example', commentBody: 'Sample comment', issueUrl: `${issue.issueUrl}?comment=1`, commentId: 1 },
+    'sprint.started': { sprintName: 'Sprint 1', goal: 'Sample goal', boardName: 'Demo board', startDate: '12/1/2026', endDate: '12/15/2026', sprintUrl: 'https://veqsio.example.com/boards/1', sprintId: 1, boardId: 1, projectId: 1 },
+    'sprint.closed': { sprintName: 'Sprint 1', goal: 'Sample goal', boardName: 'Demo board', completedIssues: 5, totalIssues: 5, sprintUrl: 'https://veqsio.example.com/boards/1', sprintId: 1, boardId: 1, projectId: 1 },
+    'sla.breached': sla,
+    'sla.warning': { ...sla, remainingText: '30 minutes' },
+    'approval.requested': { projectId: 1, issueId: 1, issueKey: 'DEMO-1', approvalId: 1, name: 'Sample approval', rule: 'all', approverIds: [2], requestedBy: 1 },
+    'approval.decided': { projectId: 1, issueId: 1, issueKey: 'DEMO-1', approvalId: 1, name: 'Sample approval', status: 'approved', completedBy: 'decisions' },
+    'incident.major': { projectId: 1, issueKey: 'DEMO-1', summary: 'Sample incident', priority: 'Highest', declaredBy: 'Alex Example', message: null, url: 'https://veqsio.example.com/issues/DEMO-1' },
+  };
+})();
+
+/** `event` omitted: a bare ping. An event name: a sample delivery of that event (marked `test: true`, so a receiver can tell). */
+export async function testWebhook(id: number, event?: string): Promise<{ success: boolean; responseStatus?: number; responseBody?: string; error?: string }> {
   const hook = await getWebhookById(id);
   if (!hook) return { success: false, error: 'Webhook not found' };
+  if (event !== undefined && !SAMPLE_PAYLOADS[event as WebhookEvent]) return { success: false, error: `No sample for event ${event}` };
 
-  const body = JSON.stringify({ event: 'ping', timestamp: new Date().toISOString(), payload: { test: true } });
+  const sent = event ?? 'ping';
+  const body = JSON.stringify({ event: sent, timestamp: new Date().toISOString(), payload: event ? { ...SAMPLE_PAYLOADS[event as WebhookEvent], test: true } : { test: true } });
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     'User-Agent': 'Veqsio-Webhook/1.0',
-    'X-Veqsio-Event': 'ping',
+    'X-Veqsio-Event': sent,
     'X-Veqsio-Delivery': crypto.randomUUID(),
   };
 

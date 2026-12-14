@@ -9,8 +9,28 @@ import { eq } from 'drizzle-orm';
 import { SETTINGS, getInstanceSettings, updateInstanceSettings } from '../settings/instance';
 import { featureRefusal, hasFeature } from '../license';
 import { isCloud } from '../cloud/mode';
+import { ipAllowed } from '../lib/ip-allowlist';
+import { getClientIP } from '../middleware/rate-limit';
 
 const app = new Hono<AppContext>();
+
+/** Checks a change of the IP allow-list before it is saved; null when it may go ahead. */
+export async function ipAllowlistRefusal(patch: Record<string, unknown>, callerIp: string): Promise<{ status: 400 | 402; body: Record<string, unknown> } | null> {
+  const { validateSetting } = await import('../settings/instance');
+  const current = await getInstanceSettings();
+  const enabled = 'ipAllowlistEnabled' in patch ? patch.ipAllowlistEnabled : current.ipAllowlistEnabled;
+  const rawList = 'ipAllowlist' in patch ? patch.ipAllowlist : current.ipAllowlist;
+  const defList = SETTINGS.find((d) => d.key === 'ipAllowlist')!;
+  const checked = validateSetting(defList, rawList);
+  if (!checked.ok) return { status: 400, body: { errorMessages: [checked.error] } };
+  if (enabled !== true) return null; // turning it off, or editing a list that is not enforced, is always allowed
+  if (isCloud()) return { status: 400, body: { errorMessages: ['IP restrictions on Veqsio Cloud are set per workspace in the customer area'] } };
+  if (!hasFeature('advanced_permissions')) return { status: 402, body: featureRefusal('advanced_permissions') };
+  const list = checked.value as string[];
+  if (list.length === 0) return { status: 400, body: { errorMessages: ['Add at least one address or range before turning the IP restriction on'] } };
+  if (!ipAllowed(callerIp, list)) return { status: 400, body: { errorMessages: [`Your own address (${callerIp}) is not in the list, so this would lock you out. Add it first.`], yourAddress: callerIp } };
+  return null;
+}
 
 /** Public on purpose: only what the sign-in page and every page header need (the announcement and the password rule). */
 app.get('/rest/api/2/settings/public', async (c) => {
@@ -42,7 +62,13 @@ app.put('/rest/api/2/admin/settings', requireAuth, requireGlobalPermission('SYST
   // keeping the audit log for a limited time is an Enterprise feature; turning it back to 0 (keep everything) is always allowed
   const days = (body as Record<string, unknown>).auditRetentionDays;
   if (typeof days === 'number' && days > 0 && !hasFeature('audit_retention')) return c.json(featureRefusal('audit_retention'), 402);
-  const res = await updateInstanceSettings(body as Record<string, unknown>);
+  // the IP allow-list: licensed, never on cloud, and never from an address that would be locked out by it
+  const patch = body as Record<string, unknown>;
+  if ('ipAllowlistEnabled' in patch || 'ipAllowlist' in patch) {
+    const refusal = await ipAllowlistRefusal(patch, getClientIP(c));
+    if (refusal) return c.json(refusal.body, refusal.status);
+  }
+  const res = await updateInstanceSettings(patch);
   if (!res.ok) return c.json({ errorMessages: res.errors }, 400);
   return c.json({ success: true });
 });

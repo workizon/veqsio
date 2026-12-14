@@ -15,10 +15,13 @@ import {
 import { confirmDialog } from '@/components/dialogs'
 
 const fail = (e: unknown, tr: (k: string) => string) => toast(e instanceof Error ? e.message : tr('Request failed'), 'error')
-const TYPE_LABEL: Record<ChannelType, string> = { slack: 'Slack', teams: 'Microsoft Teams' }
+const TYPE_LABEL: Record<ChannelType, string> = { slack: 'Slack', teams: 'Microsoft Teams', discord: 'Discord', mattermost: 'Mattermost', telegram: 'Telegram' }
 const URL_HINT: Record<ChannelType, string> = {
-  slack: 'Create an Incoming Webhook in your Slack app (https://hooks.slack.com/services/...). Mattermost and other Slack-compatible webhooks work too.',
+  slack: 'Create an Incoming Webhook in your Slack app (https://hooks.slack.com/services/...).',
   teams: 'Use the Workflows "Post to a channel when a webhook request is received" URL, or a legacy Office 365 connector URL.',
+  discord: 'In the channel settings choose Integrations, Webhooks, and copy the webhook URL (https://discord.com/api/webhooks/...). Nobody is pinged by these messages.',
+  mattermost: 'Create an Incoming Webhook under Integrations in Mattermost and paste its URL (https://your-mattermost/hooks/...). Mentions such as @channel are switched off in the messages.',
+  telegram: 'Create a bot with @BotFather and paste https://api.telegram.org/bot<token>/sendMessage here, then add the bot to the chat and enter the chat id below.',
 }
 
 function ChannelForm({ scope, channel, events, onDone }: { scope: ChannelScope; channel: NotificationChannel | null; events: ChannelEvent[]; onDone: () => void }) {
@@ -29,6 +32,7 @@ function ChannelForm({ scope, channel, events, onDone }: { scope: ChannelScope; 
   const [name, setName] = useState(channel?.name ?? '')
   const [url, setUrl] = useState('')
   const [selected, setSelected] = useState<string[]>(channel?.events ?? ['issue.created', 'issue.transitioned'])
+  const [telegramChatId, setTelegramChatId] = useState(channel?.settings.telegramChatId ?? '')
   const [teamsFormat, setTeamsFormat] = useState<'adaptive' | 'messagecard'>(channel?.settings.teamsFormat ?? 'adaptive')
 
   const toggle = (id: string) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]))
@@ -41,6 +45,7 @@ function ChannelForm({ scope, channel, events, onDone }: { scope: ChannelScope; 
         ...(channel ? {} : { type }),
         ...(url.trim() ? { url: url.trim() } : {}),
         ...((channel?.type ?? type) === 'teams' ? { settings: { teamsFormat } } : {}),
+        ...((channel?.type ?? type) === 'telegram' ? { settings: { telegramChatId: telegramChatId.trim() } } : {}),
       })
       toast(channel ? tr('Channel saved') : tr('Channel added'), 'success')
       onDone()
@@ -62,11 +67,18 @@ function ChannelForm({ scope, channel, events, onDone }: { scope: ChannelScope; 
         </label>
       </div>
       <label className="block text-body-sm">
-        <span className="font-medium">{tr('Incoming webhook URL')}</span>
+        <span className="font-medium">{tr((channel?.type ?? type) === 'telegram' ? 'Bot API URL' : 'Incoming webhook URL')}</span>
         <input className="veqsio-input mt-1 w-full font-mono text-xs" type="url" required={!channel} autoComplete="off" value={url} onChange={(e) => setUrl(e.target.value)}
           placeholder={channel ? tr('{url} (leave empty to keep the stored URL)', { url: channel.url }) : 'https://...'} />
         <span className="mt-0.5 block text-caption text-[var(--text-tertiary)]">{tr(URL_HINT[channel?.type ?? type])} {tr('The URL is stored encrypted and never shown again.')}</span>
       </label>
+      {(channel?.type ?? type) === 'telegram' && (
+        <label className="block text-body-sm">
+          <span className="font-medium">{tr('Chat id')}</span>
+          <input className="veqsio-input mt-1 w-full font-mono text-xs" required value={telegramChatId} onChange={(e) => setTelegramChatId(e.target.value)} placeholder="-1001234567890 / @channelname" />
+          <span className="mt-0.5 block text-caption text-[var(--text-tertiary)]">{tr('A numeric chat id (groups start with -) or the @name of a public channel.')}</span>
+        </label>
+      )}
       {(channel?.type ?? type) === 'teams' && (
         <label className="block text-body-sm">
           <span className="font-medium">{tr('Card format')}</span>
@@ -143,7 +155,7 @@ export function NotificationChannelsPanel({ scope }: { scope: ChannelScope }) {
     <div className="space-y-5">
       <p className="text-body-sm text-[var(--text-secondary)]">
         {scope.project
-          ? tr('Post issue and sprint events of this project to Slack or Microsoft Teams. Instance-wide default channels (set by an administrator) also receive this project’s events.')
+          ? tr('Post issue and sprint events of this project to Slack, Microsoft Teams, Discord, Mattermost or Telegram. Instance-wide default channels (set by an administrator) also receive this project’s events.')
           : tr('Default channels receive the chosen events of every project. Projects can add their own channels.')}
         {' '}{tr('Slash commands and interactive Slack apps are not supported; these are one-way incoming webhooks.')} </p>
       <div className="flex justify-end">

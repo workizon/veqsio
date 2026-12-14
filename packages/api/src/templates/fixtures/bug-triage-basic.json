@@ -1,0 +1,33 @@
+{
+  "format": "veqsio-template",
+  "formatVersion": 1,
+  "id": "bug-triage-basic",
+  "kind": "workflow",
+  "name": "Bug triage",
+  "description": "Triage, fix, review. Closing stamps the resolved date, reopening clears the resolution, and Won't fix needs a resolution.",
+  "version": "1.0.0",
+  "minVeqsio": "1.5.0",
+  "author": { "name": "Veqsio" },
+  "license": "CC0-1.0",
+  "tags": ["bugs", "qa"],
+  "content": {
+    "statuses": [
+      { "name": "Triage", "category": "to_do", "color": "#6b7280", "description": "Waiting for a first look" },
+      { "name": "In progress", "category": "in_progress", "color": "#2563eb" },
+      { "name": "In review", "category": "in_progress", "color": "#7c3aed" },
+      { "name": "Done", "category": "done", "color": "#16a34a" },
+      { "name": "Won't fix", "category": "cancelled", "color": "#9ca3af" }
+    ],
+    "transitions": [
+      { "name": "Start work", "from": "Triage", "to": "In progress" },
+      { "name": "Send to review", "from": "In progress", "to": "In review" },
+      { "name": "Back to work", "from": "In review", "to": "In progress" },
+      { "name": "Close as done", "from": "In review", "to": "Done",
+        "postFunctions": [ { "type": "update_date", "field": "resolved_at" } ] },
+      { "name": "Won't fix", "from": "Triage", "to": "Won't fix",
+        "validators": [ { "type": "field_required", "field": "resolution" } ] },
+      { "name": "Reopen", "from": null, "to": "Triage",
+        "postFunctions": [ { "type": "clear_field", "field": "resolution" } ] }
+    ]
+  }
+}

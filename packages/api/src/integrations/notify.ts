@@ -1,5 +1,5 @@
 /**
- * Outgoing chat notifications (Slack, Microsoft Teams incoming webhooks).
+ * Outgoing chat notifications (Slack, Microsoft Teams, Discord, Mattermost incoming webhooks; Telegram bot API).
  *
  * Called from the central webhook dispatch point (services/webhooks.ts deliverWebhook) and from the release endpoint.
  * Delivery uses the shared transport (plugins/transport.ts: no redirects, timeout, bounded retries with back-off),
@@ -15,7 +15,7 @@ import { assertPublicUrl } from '../plugins/ssrf';
 import { postSigned } from '../plugins/transport';
 import { isAllowed } from '../middleware/rate-limit';
 import { disabledFeatures } from '../features';
-import { buildChatMessage, chatEventFor, formatSlack, formatTeams, TEST_MESSAGE, type ChatMessage, type TeamsFormat } from './chat';
+import { buildChatMessage, chatEventFor, formatDiscord, formatMattermost, formatSlack, formatTeams, formatTelegram, TEST_MESSAGE, type ChatMessage, type TeamsFormat } from './chat';
 
 export const FEATURE_ID = 'integrations';
 
@@ -82,6 +82,9 @@ async function run(event: string, payload: Record<string, any>): Promise<void> {
 
 export function renderForChannel(ch: Pick<Channel, 'type' | 'settings'>, msg: ChatMessage): Record<string, unknown> {
   if (ch.type === 'slack') return formatSlack(msg);
+  if (ch.type === 'discord') return formatDiscord(msg);
+  if (ch.type === 'mattermost') return formatMattermost(msg);
+  if (ch.type === 'telegram') return formatTelegram(msg, String((ch.settings as { telegramChatId?: string } | null)?.telegramChatId ?? ''));
   const fmt = (ch.settings as { teamsFormat?: string } | null)?.teamsFormat;
   return formatTeams(msg, (fmt === 'messagecard' ? 'messagecard' : 'adaptive') as TeamsFormat);
 }

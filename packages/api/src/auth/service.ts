@@ -7,8 +7,9 @@ import { passwordLoginBlockedFor } from './oidc-service';
 import { samlPasswordLoginBlockedFor } from './saml-service';
 import { legacySsoPasswordLoginBlockedFor } from './password-reset';
 import { ldapLogin } from './ldap-service';
-import type { RegisterData, AuthResult } from './types';
+import type { RegisterData, AuthResult, MfaRequired } from './types';
 import { isAgentUsername } from '../agents/logic';
+import { isMfaEnabled, createChallenge } from './mfa';
 
 // A real bcrypt hash (cost 12) of a random string, used only to equalise timing for unknown users.
 const DUMMY_HASH = '$2b$12$vdM/wW9itqUYVdl5KBXUpOsLkqz7Qf9dFuR8aXUrfGTsCiYRSteXO';
@@ -36,13 +37,19 @@ export async function register(data: RegisterData): Promise<AuthResult> {
   };
 }
 
-async function finishLogin(user: { id: number; username: string; displayName: string | null; email: string }): Promise<AuthResult | null> {
-  if (await passwordLoginBlockedFor(user.id) || await samlPasswordLoginBlockedFor(user.id) || await legacySsoPasswordLoginBlockedFor(user.id)) return null; // SSO is enforced
+/** Session for a user whose first step (password or directory) has been accepted; the same user, second step done. */
+export async function startSession(user: { id: number; username: string; displayName: string | null; email: string }): Promise<AuthResult> {
   const sessionId = await createSession(user.id);
   return { sessionId, user: { id: user.id, username: user.username, displayName: user.displayName as string, email: user.email } };
 }
 
-export async function login(username: string, password: string): Promise<AuthResult | null> {
+async function finishLogin(user: { id: number; username: string; displayName: string | null; email: string }): Promise<AuthResult | MfaRequired | null> {
+  if (await passwordLoginBlockedFor(user.id) || await samlPasswordLoginBlockedFor(user.id) || await legacySsoPasswordLoginBlockedFor(user.id)) return null; // SSO is enforced
+  if (await isMfaEnabled(user.id)) return { mfaRequired: true, mfaToken: await createChallenge(user.id), username: user.username };
+  return startSession(user);
+}
+
+export async function login(username: string, password: string): Promise<AuthResult | MfaRequired | null> {
   const users = await db.select().from(schema.users).where(eq(schema.users.username, username)).limit(1);
   const user = users[0];
   if (user && user.active === false) return null;

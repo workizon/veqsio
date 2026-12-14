@@ -48,7 +48,7 @@ export default function AdminWorkflowsPage() {
     <AppLayout>
       <div className="space-y-4">
         <PageHeader title={tr('Workflows')} description={<>{tr('Design statuses and transitions visually. Assign workflows to projects through')} <Link href="/admin" className="text-[var(--brand-600)] hover:underline">{tr('workflow schemes')}</Link>.</>}
-          actions={<><button className="veqsio-btn-primary flex items-center gap-2" onClick={() => setCreateOpen(true)}><Plus className="w-4 h-4" /> {tr('Create workflow')}</button></>} />
+          actions={<><Link href="/admin/workflows/import" className="veqsio-btn-secondary">{tr('Import template')}</Link><button className="veqsio-btn-primary flex items-center gap-2" onClick={() => setCreateOpen(true)}><Plus className="w-4 h-4" /> {tr('Create workflow')}</button></>} />
 
         {isLoading && <div className="flex justify-center py-12"><Spinner /></div>}
         {error && <p role="alert" className="text-[var(--error)]">{errMsg(error)}</p>}

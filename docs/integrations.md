@@ -2,6 +2,8 @@
 
 Feature switch id: `integrations` (Administration → Features and modules for the whole instance, Project settings → Features per project). While it is off the endpoints below answer 404 and chat channels stay silent; the configuration is kept.
 
+Outgoing webhooks and the REST API for Zapier, Make and n8n: [automation-platforms.md](automation-platforms.md).
+
 ## Inbound webhooks (alerts, CI, scripts)
 
 Project settings → **Inbound webhooks** (project administrators). A *source* is one external system with its own URL, secret and mapping.
@@ -72,14 +74,18 @@ Create a source of type **Sentry** (no mapping needed). In Sentry create an inte
 * Level → priority: fatal Highest, error High, warning Medium, info Low, debug Lowest (priorities are looked up by name; an unknown name leaves the priority at the default; `priorityMap` of the source overrides).
 * Dedup key `sentry:<issue id>`: a repeat comments on the open issue, a Sentry "resolved" transitions it to done.
 
-## Slack and Microsoft Teams notifications
+## Chat notifications: Slack, Microsoft Teams, Discord, Mattermost, Telegram
 
-Project settings → **Slack & Teams** (project administrators) and Administration → **Integrations** (system administrators, *default* channels that receive the events of every project). Outgoing **incoming webhooks only**:
+Project settings → **Slack & Teams** (project administrators) and Administration → **Integrations** (system administrators, *default* channels that receive the events of every project). Outgoing messages only (incoming webhooks; for Telegram the bot API):
 
 * Events per channel: issue created, issue transitioned, comment added, issue assigned, sprint started, sprint completed, release published (when a version is marked released).
 * Slack gets Block Kit blocks (header, linked title, fact fields, quoted comment); Teams gets an Adaptive Card (Workflows webhooks) or the legacy MessageCard (choose per channel). All text is escaped for the target format so a title cannot add mentions (`<!channel>`), links or markup, and is truncated.
 * The webhook URL is checked against the SSRF guard (`plugins/ssrf.ts`: https only, no credentials in the URL, no private, loopback, link-local or metadata addresses unless `PLUGINS_ALLOW_PRIVATE_HOSTS=true`) when it is saved **and again before every send**; it is stored encrypted and only a masked form is ever returned.
 * Delivery uses the shared transport (`plugins/transport.ts`): no redirects, 10 s timeout, up to 3 attempts with exponential back-off on network errors, 5xx, 429 and 408. Every attempt series is logged per channel (last 100). Each channel is limited to 30 messages per minute (`NOTIFY_RATE_PER_MINUTE`); extra messages are dropped and logged as `rate_limited`. A channel is switched off after 20 consecutive failed deliveries (`NOTIFY_FAILURE_THRESHOLD`).
+* **Discord** gets an embed (linked title, fact fields, quoted comment); the message cannot ping anybody (`allowed_mentions` is empty). The URL must be a Discord webhook (`https://discord.com/api/webhooks/<id>/<token>`).
+* **Mattermost** gets Markdown (linked title, facts, quote). `@channel`, `@all`, `@here` and `@name` are broken so a title cannot notify a room. Use the Mattermost type, not Slack, for a Mattermost incoming webhook.
+* **Telegram** gets HTML through the bot API: create a bot with @BotFather, put `https://api.telegram.org/bot<token>/sendMessage` in the URL field (stored encrypted, shown masked), add the bot to the chat and enter the chat id (numeric, groups start with `-`, or `@channelname`). Only the tags Veqsio writes itself are HTML; everything from users is escaped.
+* Everything about these channels can be switched off with the **Integrations** switch (Administration > Features and modules, or per project).
 * **Send test message** posts a test card and shows the result.
 * Internal service desk comments are never forwarded. Messages contain issue key, summary, a few fields and a short comment excerpt, so only point channels at rooms whose members may see that.
 
@@ -97,3 +103,19 @@ On the issue list, the board and the backlog, the eye button on a row or card (o
 
 * The URL stays on the page and gets `?peek=KEY` (other parameters such as the JQL are kept), so a peeked issue can be shared and bookmarked; opening it from a link restores the panel. The browser back button closes it.
 * Keyboard: **Esc** closes (an open dropdown or an inline editor consumes the first Esc), Tab and Shift+Tab stay inside the panel, focus moves into the panel on open and returns to the opener on close. The panel is a `role="dialog"` with `aria-modal` and an `aria-labelledby` title; list shortcuts are paused while it is open.
+
+## Slack slash command (two-way)
+Besides posting to Slack, Veqsio can answer a `/veqsio` command. It is **off until an administrator turns it on** (Admin → Integrations → Slack commands) and is covered by the `integrations` switch.
+
+**Set-up**
+1. In your Slack app (api.slack.com/apps) add a slash command `/veqsio`; as the request URL use the address shown in Admin → Integrations (`<your address>/rest/api/2/integrations/slack/command`).
+2. Copy the app's **Signing Secret** (Basic Information) into Veqsio and tick *Allow the /veqsio command*. The secret is stored encrypted and never shown again.
+3. Each person opens **Profile → Slack**, creates a link code and runs `/veqsio link <code>` in Slack. The code is single-use and valid for 10 minutes.
+
+**Commands** (all answers are visible only to the person who typed them)
+- `/veqsio create PROJ Summary of the issue` creates an issue as that person.
+- `/veqsio PROJ-123` shows key, summary, status, priority and assignee.
+- `/veqsio unlink` removes the link; `/veqsio help` lists the commands.
+
+**Security.** Every request must carry Slack's signature (`X-Slack-Signature`, HMAC-SHA256 over `v0:<timestamp>:<body>`) and a timestamp within 5 minutes; anything else is answered 401 and nothing is revealed. Commands run with the linked person's own permissions: project permissions, issue security levels and "may create issues" all apply, and a project the person cannot browse looks the same as one that does not exist. A deactivated user stops working at once. Not built: interactive buttons, message actions, mentions of Veqsio links unfurling.
+

@@ -37,6 +37,7 @@ const PUBLIC_ROUTES: Record<string, string> = {
   'GET /rest/api/2/serverInfo': 'Jira-compatible server info (version and base URL only)',
   'GET /rest/api/2/admin/health': 'plain {ok:true} liveness probe, no data',
   'POST /rest/auth/1/session': 'login',
+  'POST /rest/auth/1/session/mfa': 'login, second step (needs a pending mfaToken from the password step)',
   'GET /rest/public/config': 'public projects: indexing and site name for the anonymous pages, nothing else',
   'GET /rest/public/projects': 'public projects: anonymous read-only list, only projects an administrator made public (404 when the instance switch is off)',
   'GET /rest/public/projects/:key': 'public projects: anonymous read-only project summary',
@@ -65,6 +66,7 @@ const PUBLIC_ROUTES: Record<string, string> = {
   'POST /rest/public/intake/:slug': 'intake: anonymous submission, protected by the unguessable slug, honeypot, per-IP and per-form rate limits and size limits; stores a pending item, never an issue',
   'POST /rest/api/2/intake/:slug/email': 'intake: inbound email webhook, protected by the X-Veqsio-Inbound-Secret shared secret',
   'POST /rest/servicedeskapi/inbound-email/:slug': 'inbound email, protected by X-Veqsio-Inbound-Secret',
+  'GET /rest/api/2/calendar/feed/:file': 'calendar subscription: iCalendar clients cannot sign in, so a random 256-bit token in the path is the credential (stored hashed, revocable, replaceable); any wrong token answers the same 404; content is computed as the token owner with project permissions and issue security',
   'POST /rest/api/2/webhooks/inbound/:slug': 'integrations: inbound webhook, authenticated by the per-source HMAC signature (or Sentry-Hook-Signature / shared secret header), unguessable slug, per-source rate limit, body size limit and idempotency; 401 without valid credentials, 404 for unknown or disabled sources',
   'GET /mock-storage/:path{.*}': 'mock attachment storage, only mounted/served when STORAGE_TYPE=mock',
 };

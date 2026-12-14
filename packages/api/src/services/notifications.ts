@@ -185,6 +185,46 @@ export async function notifyIssueUpdated(
   await deliverWebhook(event, { ...data, projectId: issue.projectId, issueId: issue.id });
 }
 
+/**
+ * Webhook (and chat / plugin) event for a status change made through the workflow transition endpoint. Only the
+ * outgoing event: no e-mail, inbox or push, those are unchanged. (Before, a transition made through
+ * POST /issue/{key}/transitions fired no `issue.transitioned` event at all; only a status edit through PUT did.)
+ */
+export async function notifyIssueTransitioned(
+  issue: NotifiableIssue,
+  changeLog: Array<{ field: string; oldValue: string | null; newValue: string | null }>,
+  authorId: number
+): Promise<void> {
+  issue = asIssueRow(issue);
+  const project = await db.select().from(schema.projects).where(eq(schema.projects.id, issue.projectId)).limit(1);
+  const author = await db.select().from(schema.users).where(eq(schema.users.id, authorId)).limit(1);
+  await deliverWebhook('issue.transitioned', {
+    issueKey: issue.issueKey,
+    summary: issue.summary,
+    projectName: project[0]?.name || 'Unknown',
+    authorName: author[0]?.displayName || 'Unknown',
+    changes: changeLog,
+    issueUrl: `${buildBaseUrl()}/issues/${issue.issueKey}`,
+    projectId: issue.projectId,
+    issueId: issue.id,
+  });
+}
+
+/** Tells webhooks that an issue is gone. Called after the delete with the issue as it was; there is no issueUrl worth following any more. */
+export async function notifyIssueDeleted(issue: NotifiableIssue, authorId: number): Promise<void> {
+  issue = asIssueRow(issue);
+  const project = await db.select().from(schema.projects).where(eq(schema.projects.id, issue.projectId)).limit(1);
+  const author = await db.select().from(schema.users).where(eq(schema.users.id, authorId)).limit(1);
+  await deliverWebhook('issue.deleted', {
+    issueKey: issue.issueKey,
+    summary: issue.summary,
+    projectName: project[0]?.name || 'Unknown',
+    authorName: author[0]?.displayName || 'Unknown',
+    projectId: issue.projectId,
+    issueId: issue.id,
+  });
+}
+
 export async function notifyCommentAdded(
   comment: typeof schema.comments.$inferSelect,
   issue: NotifiableIssue,

@@ -7,6 +7,7 @@ import { AppLayout } from '@/components/app-layout'
 import { Spinner } from '@/components/spinner'
 import { EmptyState } from '@/components/empty-state'
 import { Modal } from '@/components/modal'
+import Link from 'next/link'
 import { PageHeader } from '@/components/page-header'
 import { RuleDraftButton } from '@/components/ai/rule-draft'
 import {
@@ -55,6 +56,7 @@ export default function AutomationPage() {
           description={tr('Rules that act on issues when something happens, so nobody has to do it by hand.')}
           actions={<>
             <RuleDraftButton />
+            <Link href="/admin/automation-templates" className="veqsio-btn-secondary">{tr('Import template')}</Link>
             <button onClick={() => router.push('/automation/create')} className="veqsio-btn-primary flex items-center gap-2"><Plus className="w-4 h-4" />{tr('Create rule')}</button>
           </>}
         />

@@ -4,7 +4,7 @@
 import { useI18n } from '@/hooks/use-i18n'
 import { forwardRef, useImperativeHandle, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Check, Copy, Flag, Eye, EyeOff, GitBranch, Link2, MoreHorizontal, Paperclip, Share2, ThumbsUp, Trash2, Clapperboard, Move, Download, Sparkles } from 'lucide-react'
+import { Check, Copy, ExternalLink, Flag, Eye, EyeOff, GitBranch, Link2, MoreHorizontal, Paperclip, Share2, ThumbsUp, Trash2, Clapperboard, Move, Download, Sparkles } from 'lucide-react'
 import { Breadcrumb } from '@/components/breadcrumb'
 import { toast } from '@/components/toast'
 import { useTerm } from '@/hooks/use-term'
@@ -18,6 +18,8 @@ export interface IssueHeaderActions {
   attach: () => void
   addSubtask: () => void
   addLink: () => void
+  /** Left out while the "Web links" feature is switched off. */
+  addWebLink?: () => void
   clone: () => void
   move: () => void
   remove: () => void
@@ -168,6 +170,10 @@ export const IssueHeader = forwardRef<IssueHeaderHandle, { issue: ApiIssue; acti
           )}
           <button type="button" onClick={actions.addLink} className="veqsio-btn-secondary flex items-center gap-1.5 text-sm">
             <Link2 className="w-4 h-4" aria-hidden="true" /> {tr('Link issue')} </button>
+          {actions.addWebLink && (
+            <button type="button" onClick={actions.addWebLink} className="veqsio-btn-secondary flex items-center gap-1.5 text-sm">
+              <ExternalLink className="w-4 h-4" aria-hidden="true" /> {tr('Web link')} </button>
+          )}
           <button
             type="button" onClick={toggleFlag} aria-pressed={flagged} aria-keyshortcuts="f"
             title={flagged ? tr('Remove the impediment flag (F)') : tr('Flag as an impediment (F)')}

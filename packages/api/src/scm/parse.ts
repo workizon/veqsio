@@ -4,8 +4,8 @@
  */
 import { createHmac, timingSafeEqual } from 'crypto';
 
-export type Provider = 'github' | 'gitlab' | 'gitea' | 'bitbucket';
-export const PROVIDERS: readonly Provider[] = ['github', 'gitlab', 'gitea', 'bitbucket'];
+export type Provider = 'github' | 'gitlab' | 'gitea' | 'bitbucket' | 'bitbucket_server' | 'azure_devops';
+export const PROVIDERS: readonly Provider[] = ['github', 'gitlab', 'gitea', 'bitbucket', 'bitbucket_server', 'azure_devops'];
 
 export interface ScmEvent {
   kind: 'branch' | 'commit' | 'pull_request' | 'build';
@@ -22,6 +22,8 @@ export interface ScmEvent {
   texts: string[];
   /** full commit message (smart commits) */
   message?: string;
+  /** Bitbucket Server pushes carry no commits: the range to fetch them with the repository token. */
+  pushRange?: { from: string; to: string };
 }
 
 const KEY_RE = /\b[A-Z][A-Z0-9_]{1,49}-\d{1,9}\b/g;
@@ -72,7 +74,7 @@ export function verifyWebhook(provider: Provider, headers: (name: string) => str
       return sig.startsWith('sha256=') && safeEqual(sig.slice(7), hmacHex(secret, rawBody));
     }
     case 'gitea': {
-      const sig = headers('x-gitea-signature') ?? headers('x-hub-signature-256')?.replace(/^sha256=/, '') ?? '';
+      const sig = headers('x-gitea-signature') ?? headers('x-forgejo-signature') ?? headers('x-hub-signature-256')?.replace(/^sha256=/, '') ?? '';
       return sig !== '' && safeEqual(sig, hmacHex(secret, rawBody));
     }
     case 'gitlab':
@@ -80,7 +82,22 @@ export function verifyWebhook(provider: Provider, headers: (name: string) => str
     case 'bitbucket':
       // Bitbucket Cloud does not sign deliveries; the secret travels as ?token= in the configured URL.
       return safeEqual(queryToken ?? '', secret);
+    case 'azure_devops':
+      // Service hooks cannot sign: the secret is ?token= in the configured URL (or an X-Veqsio-Secret header / the Basic-auth password).
+      return safeEqual(queryToken ?? '', secret) || safeEqual(headers('x-veqsio-secret') ?? '', secret) || safeEqual(basicPassword(headers('authorization')), secret);
+    case 'bitbucket_server': {
+      // Bitbucket Server / Data Center signs with the webhook secret: X-Hub-Signature: sha256=<hmac of the body>.
+      const sig = headers('x-hub-signature') ?? '';
+      return sig.startsWith('sha256=') && safeEqual(sig.slice(7), hmacHex(secret, rawBody));
+    }
   }
+}
+
+function basicPassword(h: string | undefined): string {
+  const m = /^Basic\s+(\S+)/i.exec(h ?? '');
+  if (!m) return '';
+  const raw = Buffer.from(m[1], 'base64').toString();
+  return raw.slice(raw.indexOf(':') + 1);
 }
 
 const str = (v: unknown): string | undefined => (typeof v === 'string' && v ? v : undefined);
@@ -106,15 +123,22 @@ function pushEvents(branch: string | undefined, commits: any[], repoUrl?: string
 
 function prStatus(state: string | undefined, merged: boolean): string {
   if (merged || state === 'merged' || state === 'MERGED') return 'merged';
-  if (state === 'closed' || state === 'declined' || state === 'DECLINED') return 'closed';
+  if (state === 'completed') return 'merged';
+  if (state === 'closed' || state === 'declined' || state === 'DECLINED' || state === 'abandoned') return 'closed';
   return 'open';
 }
 
 function buildStatus(s: string | undefined): string {
   const v = (s ?? '').toLowerCase();
-  if (['success', 'passed', 'completed', 'successful'].includes(v)) return 'success';
+  if (['success', 'passed', 'completed', 'successful', 'succeeded', 'partiallysucceeded'].includes(v)) return 'success';
   if (['failure', 'failed', 'error', 'canceled', 'cancelled', 'timed_out'].includes(v)) return 'failed';
   return 'pending';
+}
+
+/** A commit message line that asks for a new issue: `#new-issue Summary` (also `#create-issue`, optional colon). */
+export function newIssueRequest(message: string): string | null {
+  const m = /^[ \t]*#(?:new-issue|create-issue)[ \t]*:?[ \t]+(\S.{2,250}?)[ \t]*$/im.exec(message);
+  return m ? m[1] : null;
 }
 
 /** Normalises one webhook delivery; unknown or irrelevant events give an empty list. */
@@ -169,6 +193,60 @@ export function parseWebhook(provider: Provider, event: string | undefined, payl
         const a = asObj(p.object_attributes);
         const b = str(a.ref);
         return b ? [{ kind: 'build', ref: b, branch: b, status: buildStatus(str(a.status)), url: str(asObj(p.project).web_url) ? `${asObj(p.project).web_url}/-/pipelines/${a.id}` : undefined, texts: [] }] : [];
+      }
+      return [];
+    }
+    if (provider === 'azure_devops') {
+      const res = asObj(p.resource);
+      const evt = str(p.eventType) ?? event ?? '';
+      if (evt === 'git.push') {
+        const out: ScmEvent[] = [];
+        const webUrl = str(asObj(res.repository).webUrl) ?? str(asObj(res.repository).remoteUrl);
+        const refs = (Array.isArray(res.refUpdates) ? res.refUpdates : []).filter((r: any) => str(r?.name)?.startsWith('refs/heads/') && !/^0+$/.test(String(r.newObjectId ?? '1')));
+        const commits = (Array.isArray(res.commits) ? res.commits : []).map((c: any) => ({ id: c.commitId, message: c.comment, url: c.remoteUrl ?? c.url, author: { name: asObj(c.author).name, email: asObj(c.author).email } }));
+        for (const r of refs) out.push(...pushEvents(branchOf(r.name), refs.length === 1 ? commits : [], webUrl).filter((e) => e.kind === 'branch' || refs.length === 1));
+        if (refs.length > 1) out.push(...pushEvents(undefined, commits, webUrl)); // several branches in one push: commits are not attributed to a branch
+        return out;
+      }
+      if (evt.startsWith('git.pullrequest.')) {
+        if (res.pullRequestId === undefined) return [];
+        const head = branchOf(res.sourceRefName);
+        const web = str(asObj(res.repository).webUrl);
+        return [{
+          kind: 'pull_request', ref: String(res.pullRequestId), branch: head, title: str(res.title), url: web ? `${web}/pullrequest/${res.pullRequestId}` : undefined,
+          status: prStatus(str(res.status), false), author: str(asObj(res.createdBy).displayName), texts: [str(res.title) ?? '', head ?? '', str(res.description) ?? ''],
+        }];
+      }
+      if (evt === 'build.complete') {
+        const b = branchOf(res.sourceBranch);
+        return b ? [{ kind: 'build', ref: b, branch: b, url: str(asObj(asObj(res._links).web).href), status: buildStatus(str(res.result) ?? str(res.status)), texts: [] }] : [];
+      }
+      return [];
+    }
+    if (provider === 'bitbucket_server') {
+      const base = str(asObj(asObj(p.repository).links).self?.[0]?.href);
+      if (event === 'repo:refs_changed') {
+        const out: ScmEvent[] = [];
+        for (const ch of Array.isArray(p.changes) ? p.changes : []) {
+          const ref = asObj(ch.ref);
+          if (ref.type !== 'BRANCH' || ch.type === 'DELETE') continue;
+          const name = str(ref.displayId) ?? branchOf(ch.refId);
+          if (!name) continue;
+          out.push({ kind: 'branch', ref: name, branch: name, url: base, texts: [name],
+            pushRange: str(ch.toHash) ? { from: /^0+$/.test(String(ch.fromHash ?? '0')) ? '' : String(ch.fromHash), to: String(ch.toHash) } : undefined });
+        }
+        return out;
+      }
+      if (event?.startsWith('pr:')) {
+        const pr = asObj(p.pullRequest);
+        if (pr.id === undefined) return [];
+        const head = str(asObj(pr.fromRef).displayId);
+        const state = str(pr.state);
+        return [{
+          kind: 'pull_request', ref: String(pr.id), branch: head, title: str(pr.title), url: str(asObj(Array.isArray(asObj(pr.links).self) ? asObj(pr.links).self[0] : null).href),
+          status: prStatus(state, state === 'MERGED'), author: str(asObj(asObj(pr.author).user).displayName) ?? str(asObj(asObj(pr.author).user).name),
+          texts: [str(pr.title) ?? '', head ?? '', str(pr.description) ?? ''],
+        }];
       }
       return [];
     }

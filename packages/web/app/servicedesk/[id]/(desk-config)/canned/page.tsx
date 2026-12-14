@@ -32,7 +32,7 @@ export default function CannedResponsesPage() {
   return (
     <>
       <div className="space-y-4">
-        <PageHeader title={tr('Canned responses')} actions={<><Link href={`/servicedesk/${id}`} className="veqsio-btn-secondary">{tr('Back to service desk')}</Link></>} />
+        <PageHeader title={tr('Canned responses')} actions={<><Link href="/admin/canned-templates" className="veqsio-btn-secondary">{tr('Import template')}</Link><Link href={`/servicedesk/${id}`} className="veqsio-btn-secondary">{tr('Back to service desk')}</Link></>} />
         <p className="text-sm text-[var(--text-secondary)]">
           {tr('Reusable replies for agents. Placeholders:')} <code>{'{{customer.name}}'}</code>, <code>{'{{issue.key}}'}</code>.
         </p>

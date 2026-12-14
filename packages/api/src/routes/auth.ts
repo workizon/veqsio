@@ -1,6 +1,12 @@
 import { Hono } from 'hono';
 import { sessionMiddleware, requireAuth } from '../auth/middleware';
-import { login } from '../auth/service';
+import { login, startSession } from '../auth/service';
+import { mfaStatus, beginSetup, confirmSetup, regenerateRecoveryCodes, disableOwn, adminReset, completeChallenge, challengeUserId } from '../auth/mfa';
+import { requireGlobalPermission } from '../rbac/middleware';
+import { recordAudit } from '../audit/log';
+import { db } from '../db';
+import * as schema from '@veqsio/db';
+import { eq } from 'drizzle-orm';
 import { requestPasswordReset, confirmPasswordReset } from '../auth/password-reset';
 import { getClientIP } from '../middleware/rate-limit';
 import { loginRetryAfter, recordLoginFailure, clearLoginFailures } from '../auth/login-throttle';
@@ -31,8 +37,16 @@ app.post('/rest/auth/1/session', async (c) => {
     await recordLoginFailure(ip, body.username);
     return c.json({ errorMessages: ['Login failed'] }, 401);
   }
+  if ('mfaRequired' in result) {
+    // password accepted; the session starts only after the second step. The failure counter stays until then.
+    return c.json({ mfaRequired: true, mfaToken: result.mfaToken });
+  }
   await clearLoginFailures(ip, body.username);
-  setCookie(c, 'session', result.sessionId, {
+  return sessionResponse(c, result.sessionId);
+});
+
+function sessionResponse(c: any, sessionId: string) {
+  setCookie(c, 'session', sessionId, {
     httpOnly: true,
     secure: secureCookies(),
     sameSite: 'Lax',
@@ -40,12 +54,85 @@ app.post('/rest/auth/1/session', async (c) => {
     maxAge: 30 * 24 * 60 * 60,
   });
   return c.json({
-    session: { name: 'session', value: result.sessionId },
+    session: { name: 'session', value: sessionId },
     loginInfo: {
       failedLoginCount: 0,
       loginCount: 1,
     },
   });
+}
+
+// Second step of sign-in: the code from the authenticator app (or a recovery code) for a pending sign-in.
+app.post('/rest/auth/1/session/mfa', async (c) => {
+  const body = await c.req.json().catch(() => null);
+  if (!body || typeof body.mfaToken !== 'string' || typeof body.code !== 'string' || !body.code || body.code.length > 32) {
+    return c.json({ errorMessages: ['mfaToken and code are required'] }, 400);
+  }
+  const ip = getClientIP(c);
+  const userId = await challengeUserId(body.mfaToken);
+  const [u] = userId ? await db.select().from(schema.users).where(eq(schema.users.id, userId)).limit(1) : [];
+  const retryAfter = u ? await loginRetryAfter(ip, u.username) : 0;
+  if (retryAfter > 0) {
+    c.header('Retry-After', String(retryAfter));
+    return c.json({ errorMessages: [`Too many failed login attempts. Try again in ${retryAfter} seconds.`] }, 429);
+  }
+  const done = await completeChallenge(body.mfaToken, body.code);
+  if (!done || !u || u.active === false) {
+    if (u) await recordLoginFailure(ip, u.username);
+    return c.json({ errorMessages: ['The code is not valid, or the sign-in has expired. Start again.'] }, 401);
+  }
+  await clearLoginFailures(ip, u.username);
+  if (done.method === 'recovery') void recordAudit({ actorId: u.id, actorName: u.username, action: 'mfa.recovery_code_used', targetType: 'user', target: u.username, ip });
+  const result = await startSession(u);
+  return sessionResponse(c, result.sessionId);
+});
+
+// Own two-step sign-in settings (profile page).
+app.get('/rest/auth/1/mfa', sessionMiddleware, requireAuth, async (c) => c.json(await mfaStatus(c.get('user')!.id)));
+
+app.post('/rest/auth/1/mfa/setup', sessionMiddleware, requireAuth, async (c) => {
+  const u = c.get('user')!;
+  const r = await beginSetup(u);
+  if (!r) return c.json({ errorMessages: ['Two-step sign-in is already on'] }, 409);
+  return c.json(r);
+});
+
+app.post('/rest/auth/1/mfa/enable', sessionMiddleware, requireAuth, async (c) => {
+  const u = c.get('user')!;
+  const body = await c.req.json().catch(() => ({}));
+  const codes = typeof body?.code === 'string' ? await confirmSetup(u.id, body.code) : null;
+  if (!codes) return c.json({ errorMessages: ['The code is not valid'] }, 400);
+  void recordAudit({ actorId: u.id, actorName: u.username, action: 'mfa.enabled', targetType: 'user', target: u.username, ip: getClientIP(c) });
+  return c.json({ recoveryCodes: codes });
+});
+
+app.post('/rest/auth/1/mfa/recovery-codes', sessionMiddleware, requireAuth, async (c) => {
+  const u = c.get('user')!;
+  const body = await c.req.json().catch(() => ({}));
+  const codes = typeof body?.code === 'string' ? await regenerateRecoveryCodes(u.id, body.code) : null;
+  if (!codes) return c.json({ errorMessages: ['The code is not valid'] }, 400);
+  void recordAudit({ actorId: u.id, actorName: u.username, action: 'mfa.recovery_codes_regenerated', targetType: 'user', target: u.username, ip: getClientIP(c) });
+  return c.json({ recoveryCodes: codes });
+});
+
+app.post('/rest/auth/1/mfa/disable', sessionMiddleware, requireAuth, async (c) => {
+  const u = c.get('user')!;
+  const body = await c.req.json().catch(() => ({}));
+  const ok = typeof body?.code === 'string' && typeof (body?.password ?? '') === 'string' && await disableOwn(u, body.password ?? '', body.code);
+  if (!ok) return c.json({ errorMessages: ['The password or the code is not valid'] }, 400);
+  void recordAudit({ actorId: u.id, actorName: u.username, action: 'mfa.disabled', targetType: 'user', target: u.username, ip: getClientIP(c) });
+  return c.json({});
+});
+
+// Administrator: someone lost the device and the recovery codes.
+app.delete('/rest/auth/1/mfa/users/:id', sessionMiddleware, requireAuth, requireGlobalPermission('ADMINISTER'), async (c) => {
+  const id = Number(c.req.param('id'));
+  if (!Number.isInteger(id)) return c.json({ errorMessages: ['Invalid user'] }, 400);
+  const [target] = await db.select({ username: schema.users.username }).from(schema.users).where(eq(schema.users.id, id)).limit(1);
+  if (!target || !(await adminReset(id))) return c.json({ errorMessages: ['No two-step sign-in set up for this user'] }, 404);
+  const a = c.get('user')!;
+  void recordAudit({ actorId: a.id, actorName: a.username, action: 'mfa.reset_by_admin', targetType: 'user', target: target.username, ip: getClientIP(c) });
+  return c.json({});
 });
 
 app.delete('/rest/auth/1/session', sessionMiddleware, requireAuth, async (c) => {

@@ -53,6 +53,30 @@ export async function assertEgressUrl(raw: string, env: NodeJS.ProcessEnv = proc
   return u;
 }
 
+/**
+ * Mail and directory servers (service desk SMTP/IMAP, LDAP) are reached over plain TCP, not fetch(), so they need the same
+ * egress rules. Link-local and metadata addresses are refused everywhere; loopback, private ranges and internal names only
+ * where the egress guard is on (Veqsio Cloud). On a self-hosted install a mail server on the LAN stays allowed.
+ */
+export function hostBlockedForEgress(rawHost: string, env: NodeJS.ProcessEnv = process.env): boolean {
+  const host = rawHost.trim().replace(/^\[|\]$/g, '').toLowerCase().replace(/\.$/, '');
+  if (!host) return true;
+  if (METADATA.has(host) || (isIP(host) && isLinkLocalOrMetadata(host))) return true;
+  if (egressGuardOn(env) && (isBlockedHostname(host) || (isIP(host) && isPrivateAddress(host)))) return true;
+  return false;
+}
+
+/** Same as hostBlockedForEgress, and also checks every address the name resolves to (a public name must not point inside). */
+export async function hostAllowedForEgress(rawHost: string, env: NodeJS.ProcessEnv = process.env, resolve: typeof lookup = lookup): Promise<boolean> {
+  if (hostBlockedForEgress(rawHost, env)) return false;
+  const host = rawHost.trim().replace(/^\[|\]$/g, '').replace(/\.$/, '');
+  if (isIP(host)) return true;
+  let addrs: { address: string }[];
+  try { addrs = (await resolve(host, { all: true })) as { address: string }[]; }
+  catch { return !egressGuardOn(env); }
+  return addrs.every((a) => !isLinkLocalOrMetadata(a.address) && !(egressGuardOn(env) && isPrivateAddress(a.address)));
+}
+
 /** fetch() with the guard applied to the first URL and to every redirect hop (up to 3). */
 export async function outboundFetch(url: string, init: RequestInit = {}, opts: { fetchImpl?: typeof fetch; env?: NodeJS.ProcessEnv; maxRedirects?: number } = {}): Promise<Response> {
   // A client span per outgoing call: method, host and status only, never the path, query, headers or body (they can hold tokens)

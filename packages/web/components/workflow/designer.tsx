@@ -8,6 +8,7 @@ import Link from 'next/link'
 import { ArrowLeft, LayoutGrid, Table2, Plus, Save, Wand2, AlertTriangle, Trash2, Network } from 'lucide-react'
 import { toast } from '../toast'
 import { Modal } from '../modal'
+import { ExportTemplateButton } from './export-template'
 import { Spinner } from '../spinner'
 import { DesignerCanvas, type Selection } from './designer-canvas'
 import { TransitionPanel } from './transition-panel'
@@ -182,6 +183,7 @@ export function WorkflowDesigner({ workflowId }: { workflowId: number }) {
           {view === 'canvas' && (
             <button type="button" className="veqsio-btn-secondary flex items-center gap-1.5" onClick={() => setLayout(autoLayout(placed, transitions))} title={tr('Arrange statuses automatically')}><Wand2 className="w-4 h-4" /> {tr('Auto-layout')}</button>
           )}
+          <ExportTemplateButton workflowId={detail.id} workflowName={detail.name} />
           <button type="button" className="veqsio-btn-primary flex items-center gap-1.5" onClick={saveLayout} disabled={!layoutDirty || m.saveLayout.isPending}><Save className="w-4 h-4" /> {tr('Save layout')}</button>
         </div>
       </div>

@@ -12,6 +12,7 @@ import {
   Edit,
   ChevronLeft,
   ChevronRight,
+  ShieldOff,
 } from 'lucide-react'
 import { toast } from './toast'
 import { Modal } from './modal'
@@ -25,6 +26,7 @@ import {
   useUsers,
   useCreateUser,
   useUpdateUser,
+  useResetUserMfa,
 } from '@/hooks/use-admin'
 
 export function UserManager() {
@@ -53,6 +55,8 @@ export function UserManager() {
   const { data, isLoading } = useUsers(startAt, pageSize, searchQuery, orderBy)
   const createUser = useCreateUser()
   const updateUser = useUpdateUser()
+  const resetMfa = useResetUserMfa()
+  const [mfaTarget, setMfaTarget] = useState<{ id: string | number; name: string } | null>(null)
 
   const users = data?.values || []
   const total = data?.total || 0
@@ -98,6 +102,18 @@ export function UserManager() {
       setEditUser(null)
     } catch (err: any) {
       toast(err.message || tr('Failed to update user'), 'error')
+    }
+  }
+
+  async function handleResetMfa() {
+    if (!mfaTarget) return
+    try {
+      await resetMfa.mutateAsync(mfaTarget.id)
+      toast(tr('Two-step sign-in was reset'), 'success')
+    } catch (err: any) {
+      toast(err.message || tr('Could not reset two-step sign-in'), 'error')
+    } finally {
+      setMfaTarget(null)
     }
   }
 
@@ -213,6 +229,16 @@ export function UserManager() {
                       >
                         <Edit className="w-4 h-4" />
                       </button>
+                      {u.mfaEnabled && u.id !== undefined && (
+                        <button
+                          onClick={() => setMfaTarget({ id: u.id as string | number, name: u.name })}
+                          className="veqsio-btn-ghost p-1.5"
+                          title={tr('Reset two-step sign-in')}
+                          aria-label={tr('Reset two-step sign-in')}
+                        >
+                          <ShieldOff className="w-4 h-4 text-[var(--text-secondary)]" />
+                        </button>
+                      )}
                       <button
                         onClick={() => toggleActive(u.key, u.active)}
                         className="veqsio-btn-ghost p-1.5"
@@ -234,6 +260,18 @@ export function UserManager() {
       </div>
 
       <Pager startAt={startAt} pageSize={pageSize} total={total} shown={users.length} onPage={(n) => setPage(Math.floor(n / pageSize) + 1)} />
+
+      {/* Reset two-step sign-in */}
+      <Modal isOpen={!!mfaTarget} onClose={() => setMfaTarget(null)} title={tr('Reset two-step sign-in')}>
+        <p className="text-sm text-[var(--text-secondary)]">
+          {tr('Two-step sign-in will be turned off for this user and their sessions will end. They can set it up again after signing in.')}
+        </p>
+        <p className="text-sm font-medium text-[var(--text-primary)] mt-2">{mfaTarget?.name}</p>
+        <div className="flex justify-end gap-2 mt-4">
+          <button type="button" onClick={() => setMfaTarget(null)} className="veqsio-btn-secondary">{tr('Cancel')}</button>
+          <button type="button" onClick={handleResetMfa} disabled={resetMfa.isPending} className="veqsio-btn-primary disabled:opacity-60">{tr('Reset')}</button>
+        </div>
+      </Modal>
 
       {/* Create Modal */}
       <Modal isOpen={createOpen} onClose={() => setCreateOpen(false)} title={tr('Create user')}>

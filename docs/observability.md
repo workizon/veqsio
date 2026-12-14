@@ -169,6 +169,7 @@ names and no issue content leave the server. A start-up log line names the endpo
 | `METRICS_TOKEN` | unset | enables `/metrics`; the bearer token Prometheus must send |
 | `VEQSIO_ROLE` | `all` | `web`, `worker` or `all`; see [multi-node.md](multi-node.md) |
 | `DB_POOL_MAX` | `10` | connections per API node |
+| `DB_JIT` | `off` | the API turns PostgreSQL's JIT compiler off on its request connections (it added 100 to 400 ms to big counts and lists); `on` keeps the server setting, needed behind a connection pooler that refuses startup parameters |
 | `SHUTDOWN_DRAIN_MS`, `SHUTDOWN_TIMEOUT_MS` | `5000` (production) / `0`, `25000` | graceful shutdown |
 | `BACKUP_STATUS_DIR` / `BACKUP_DIR` | `./backups` | where the backup scripts write `last-backup.json` / `last-verify.json` |
 | `BACKUP_VERIFY_MAX_AGE_HOURS` | `36` | after this the "Last verified backup" card says verification is overdue |

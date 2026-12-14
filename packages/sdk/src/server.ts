@@ -117,6 +117,29 @@ export interface TransitionCheckInput {
   tx: any
 }
 
+/** What a module contributes to a person's calendar feed: all-day entries (leave, deadlines, milestones). */
+export interface CalendarFeedInput {
+  /** The person whose feed is being built. Only return what this person may see. */
+  userId: number
+  /** Window of interest, `YYYY-MM-DD`, inclusive. Entries outside it may be left out. */
+  from: string
+  to: string
+  /** `own`: only entries about this person (the default of the feed). `all`: everyone this person may see. */
+  scope: 'own' | 'all'
+}
+export interface CalendarFeedEvent {
+  /** Stable and globally unique, e.g. `plans-absence-12@veqsio`. */
+  uid: string
+  summary: string
+  /** First day, `YYYY-MM-DD`. */
+  start: string
+  /** Last day, inclusive. Defaults to `start`. */
+  end?: string
+  description?: string
+  url?: string
+  categories?: string[]
+}
+
 export interface RequestCreatedInfo {
   issueId: number
   issueKey: string
@@ -180,6 +203,8 @@ export interface ModuleDefinition<DB = unknown> {
     beforeWorklogChange?: (change: WorklogChange, ctx: ModuleContext<DB>) => void | WorklogVeto | Promise<void | WorklogVeto>
     /** Runs after a customer portal request was stored (failures are logged, never fail the request). */
     afterRequestCreated?: (info: RequestCreatedInfo, ctx: ModuleContext<DB>) => void | Promise<void>
+    /** Entries for a person's iCalendar feed (Profile > Calendar subscription). A failure is logged and the feed is served without them. */
+    calendarEvents?: (input: CalendarFeedInput, ctx: ModuleContext<DB>) => CalendarFeedEvent[] | Promise<CalendarFeedEvent[]>
   }
   /**
    * Named checks for workflow validators of type `module_check` (`{ "type": "module_check", "check": "<name>" }`).
