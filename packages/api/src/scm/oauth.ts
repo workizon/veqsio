@@ -80,7 +80,7 @@ async function tokenRequest(provider: OAuthProvider, baseUrl: string, app: { cli
   return { token: String(j.access_token), refresh: j.refresh_token ? String(j.refresh_token) : null, expiresAt: typeof j.expires_in === 'number' ? new Date(Date.now() + j.expires_in * 1000) : null };
 }
 
-async function accountName(provider: OAuthProvider, baseUrl: string, token: string): Promise<string | null> {
+export async function accountName(provider: OAuthProvider, baseUrl: string, token: string): Promise<string | null> {
   try {
     const b = webBase({ provider, baseUrl: baseUrl || null } as RepoRef);
     const h = { Authorization: `Bearer ${token}`, Accept: 'application/json' };

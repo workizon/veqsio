@@ -13,7 +13,7 @@ describe('ical helpers', () => {
     expect(nextDay('2028-02-28')).toBe('2028-02-29')
   })
   test('escapeText', () => {
-    expect(escapeText('a, b; c\\ d\nline2')).toBe('a\\, b\; c\\\\ d\\nline2')
+    expect(escapeText('a, b; c\\ d\nline2')).toBe('a\\, b\\; c\\\\ d\\nline2')
     expect(escapeText('x\u0000y\u0007z')).toBe('xyz')
   })
   test('foldLine keeps every physical line within 75 octets and never splits a character', () => {
@@ -41,7 +41,7 @@ describe('buildCalendar', () => {
     expect(out).toContain('DTSTAMP:20261214T102030Z\r\n')
     expect(out).toContain('DTSTART;VALUE=DATE:20261231\r\n')
     expect(out).toContain('DTEND;VALUE=DATE:20270101\r\n')
-    expect(out).toContain('SUMMARY:TEST-1: Fix login\\, now\; please\r\n')
+    expect(out).toContain('SUMMARY:TEST-1: Fix login\\, now\\; please\r\n')
     expect(out).toContain('DESCRIPTION:Line 1\\nLine 2\r\n')
     expect(out).toContain('URL:https://x.test/issues/TEST-1\r\n')
     expect(out).toContain('CATEGORIES:Bug,High\r\n')

@@ -3887,6 +3887,7 @@ export const autoEs: Record<string, string> = {
   "Status name": "Nombre del estado",
   "Status of its issue changes": "Estado de los cambios de su incidencia",
   "Status of new requests": "Estado de las solicitudes nuevas",
+  "Status rules act as the person whose connected Git account opened or merged the pull request, and only make moves the workflow allows.": "Las reglas de estado actúan como la persona cuya cuenta de Git conectada abrió o fusionó la solicitud de cambios, y solo hacen los cambios que permite el flujo de trabajo.",
   "Status saved": "Estado guardado",
   "Status source": "Origen del estado",
   "Status stays": "El estado se mantiene",

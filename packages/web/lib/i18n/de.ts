@@ -75,4 +75,7 @@ export const de: Record<string, string> = {
   "Status rules": "Statusregeln",
   "Pull request opened": "Pull Request geöffnet",
   "Pull request merged": "Pull Request gemergt",
+  "No groups": "Keine Gruppen",
+  "Remove from group": "Aus Gruppe entfernen",
+  "Add to group": "Zur Gruppe hinzufügen",
 }

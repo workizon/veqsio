@@ -21,8 +21,8 @@ describe('Bitbucket Server and issues created from commits', () => {
     const raw = JSON.stringify(payload);
     return app.request(`/rest/webhooks/scm/${bb.id}`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-event-key': event, 'x-hub-signature': `sha256=${hmacHex(secret, raw)}` }, body: raw });
   };
-  const ghPush = (commits: unknown[]) => {
-    const raw = JSON.stringify({ ref: 'refs/heads/main', repository: { html_url: 'https://github.com/acme/web' }, commits });
+  const ghPush = (commits: unknown[], login = 'dev') => {
+    const raw = JSON.stringify({ sender: { login }, ref: 'refs/heads/main', repository: { html_url: 'https://github.com/acme/web' }, commits });
     return app.request(`/rest/webhooks/scm/${gh.id}`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-github-event': 'push', 'x-hub-signature-256': `sha256=${hmacHex(gh.webhookSecret, raw)}` }, body: raw });
   };
 
@@ -31,6 +31,7 @@ describe('Bitbucket Server and issues created from commits', () => {
     testSql = createTestSql();
     seeded = await seedTestData(testSql);
     db = createTestDb(testSql);
+    await db.insert(schema.userScmTokens).values({ userId: seeded.user.id, provider: 'github', baseUrl: '', kind: 'oauth', tokenEnc: 'x', accountName: 'Dev' });
     const bcrypt = await import('bcryptjs');
     await db.update(schema.users).set({ passwordHash: await bcrypt.hash('admin123', 12) }).where(eq(schema.users.id, seeded.user.id));
     cookie = (await app.request('/rest/auth/1/session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: 'admin', password: 'admin123' }) })).headers.get('set-cookie') || '';
@@ -106,7 +107,7 @@ describe('Bitbucket Server and issues created from commits', () => {
 
     await ghPush([commit('bbb222', admin.email)]); // webhook retry
     expect(await count()).toBe(1);
-    await ghPush([commit('ccc333', 'stranger@example.com')]); // nobody with that e-mail
+    await ghPush([commit('ccc333', admin.email)], 'attacker'); // the admin's e-mail typed by an account nobody connected
     expect(await count()).toBe(1);
     await ghPush([commit('ddd444', admin.email, 'new-issue without the hash sign')]);
     expect(await count()).toBe(1);

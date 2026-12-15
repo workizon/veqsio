@@ -15,7 +15,7 @@ describe('Git integrations', () => {
   const call = (method: string, path: string, body?: unknown) =>
     app.request(path, { method, headers: { 'Content-Type': 'application/json', Cookie: cookie }, body: body === undefined ? undefined : JSON.stringify(body) });
   const hook = (payload: unknown, event: string, secret = repo.webhookSecret) => {
-    const raw = JSON.stringify(payload);
+    const raw = JSON.stringify({ sender: { login: 'dev' }, ...(payload as object) });
     return app.request(`/rest/webhooks/scm/${repo.id}`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-github-event': event, 'x-hub-signature-256': `sha256=${hmacHex(secret, raw)}` }, body: raw });
   };
 
@@ -26,6 +26,7 @@ describe('Git integrations', () => {
     const db = createTestDb(testSql);
     const bcrypt = await import('bcryptjs');
     await db.update(schema.users).set({ passwordHash: await bcrypt.hash('admin123', 12) }).where(eq(schema.users.id, seeded.user.id));
+    await db.insert(schema.userScmTokens).values({ userId: seeded.user.id, provider: 'github', baseUrl: '', kind: 'oauth', tokenEnc: 'x', accountName: 'Dev' }); // the admin connected their GitHub account as 'Dev'
     const login = await app.request('/rest/auth/1/session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: 'admin', password: 'admin123' }) });
     cookie = login.headers.get('set-cookie') || '';
     issueKey = (await (await call('POST', '/rest/api/2/issue', { fields: { project: { id: seeded.project.id }, issuetype: { id: seeded.issueType.id }, summary: 'Fix the login page', priority: { id: seeded.priority.id } } })).json()).key;
@@ -71,10 +72,15 @@ describe('Git integrations', () => {
 
   test('smart commits comment as a matching user and ignore unknown authors', async () => {
     const email = seeded.user.email;
-    await hook({ ref: 'refs/heads/main', commits: [{ id: 'def456', message: `${issueKey} #comment from git`, author: { name: 'A', email } }, { id: 'ghi789', message: `${issueKey} #comment stranger`, author: { name: 'X', email: 'nobody@example.com' } }] }, 'push');
+    await hook({ ref: 'refs/heads/main', commits: [{ id: 'def456', message: `${issueKey} #comment from git`, author: { name: 'A', email } }] }, 'push');
+    await hook({ sender: { login: 'nobody' }, ref: 'refs/heads/main', commits: [{ id: 'ghi789', message: `${issueKey} #comment stranger`, author: { name: 'X', email } }] }, 'push');
     const comments = (await (await call('GET', `/rest/api/2/issue/${issueKey}/comment`)).json()).comments.map((x: any) => x.body);
     expect(comments).toContain('from git');
     expect(comments).not.toContain('stranger');
+    // the author e-mail alone proves nothing: a push by an account nobody connected acts for nobody, even with the admin's e-mail
+    await hook({ sender: { login: 'attacker' }, ref: 'refs/heads/main', commits: [{ id: 'spoof01', message: `${issueKey} #comment spoofed`, author: { name: 'A', email } }] }, 'push');
+    const after = (await (await call('GET', `/rest/api/2/issue/${issueKey}/comment`)).json()).comments.map((x: any) => x.body);
+    expect(after).not.toContain('spoofed');
   });
 
   test('creates a branch through the provider API', async () => {

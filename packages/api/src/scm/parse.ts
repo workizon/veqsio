@@ -18,6 +18,8 @@ export interface ScmEvent {
   status?: string;
   author?: string;
   authorEmail?: string;
+  /** The provider account that triggered the delivery (pusher / sender / PR actor): authenticated by the provider, unlike the commit's author e-mail. */
+  actor?: string;
   /** text scanned for issue keys */
   texts: string[];
   /** full commit message (smart commits) */
@@ -143,6 +145,25 @@ export function newIssueRequest(message: string): string | null {
 
 /** Normalises one webhook delivery; unknown or irrelevant events give an empty list. */
 export function parseWebhook(provider: Provider, event: string | undefined, payload: unknown): ScmEvent[] {
+  const actor = webhookActor(provider, payload);
+  const evs = parseWebhookEvents(provider, event, payload);
+  if (actor) for (const e of evs) e.actor = actor;
+  return evs;
+}
+
+/** The account that pushed or acted, as the provider reports it (login / username / nickname). */
+export function webhookActor(provider: Provider, payload: unknown): string | undefined {
+  const p = asObj(payload);
+  switch (provider) {
+    case 'github': case 'gitea': return str(asObj(p.sender).login) ?? str(asObj(p.sender).username);
+    case 'gitlab': return str(p.user_username) ?? str(asObj(p.user).username);
+    case 'bitbucket': return str(asObj(p.actor).nickname) ?? str(asObj(p.actor).username);
+    case 'bitbucket_server': return str(asObj(p.actor).name) ?? str(asObj(p.actor).slug);
+    case 'azure_devops': return str(asObj(asObj(p.resource).pushedBy).uniqueName) ?? str(asObj(asObj(p.resource).createdBy).uniqueName);
+  }
+}
+
+function parseWebhookEvents(provider: Provider, event: string | undefined, payload: unknown): ScmEvent[] {
   const p = asObj(payload);
   try {
     if (provider === 'github' || provider === 'gitea') {

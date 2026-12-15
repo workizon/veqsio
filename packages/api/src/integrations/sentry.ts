@@ -67,7 +67,7 @@ export function normalizeSentry(payload: unknown, priorityMap: Record<string, st
   return {
     summary: title.split(/\r?\n/)[0].slice(0, 255),
     description,
-    priority: level ? (priorityMap[level] ?? null) : null,
+    priority: level ? (Object.hasOwn(priorityMap, level) ? (priorityMap[level] ?? null) : null) : null,
     labels: labels.filter(Boolean),
     dedupKey: `sentry:${id}`,
     resolved,

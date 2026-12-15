@@ -35,7 +35,7 @@ export function kindForStatus(status: number): ErrorKind {
 }
 
 export interface ClientOptions {
-  /** Base URL of the instance API, for example `https://jira.example.com` (no trailing path). */
+  /** Base URL of the instance API, for example `https://veqsio.example.com` (no trailing path). */
   baseUrl: string
   /** Personal access token (`veqsio_...`). Optional: only the public API works without one. */
   token?: string

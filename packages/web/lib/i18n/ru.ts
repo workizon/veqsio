@@ -72,4 +72,7 @@ export const ru: Record<string, string> = {
   "Status rules": "Правила статусов",
   "Pull request opened": "Pull request открыт",
   "Pull request merged": "Pull request смёржен",
+  "No groups": "Нет групп",
+  "Remove from group": "Удалить из группы",
+  "Add to group": "Добавить в группу",
 }

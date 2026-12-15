@@ -73,7 +73,7 @@ describe('Calendar feed (iCalendar subscription)', () => {
     expect(r.headers.get('cache-control')).toContain('no-store');
     const ics = unfold(await r.text());
     expect(ics.startsWith('BEGIN:VCALENDAR\r\n')).toBe(true);
-    expect(ics).toContain('SUMMARY:TEST-1: Fix login\\, now\; please');
+    expect(ics).toContain('SUMMARY:TEST-1: Fix login\\, now\\; please');
     expect(ics).toContain('DTSTART;VALUE=DATE:20261231');
     expect(ics).toContain('DTEND;VALUE=DATE:20270101');
     expect(ics).toContain('/issues/TEST-1');

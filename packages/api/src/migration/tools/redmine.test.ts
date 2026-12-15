@@ -117,7 +117,7 @@ describe('Redmine adapter (fake server shaped like the official API pages)', () 
 
 describe('address safety and mapping', () => {
   test('loopback and link-local addresses are refused, private ones are fine', async () => {
-    for (const a of ['127.0.0.1', '::1', '169.254.169.254', '0.0.0.0', '::ffff:127.0.0.1', 'fe80::1']) expect(isForbiddenAddress(a)).toBe(true)
+    for (const a of ['127.0.0.1', '::1', '169.254.169.254', '0.0.0.0', '::ffff:127.0.0.1', 'fe80::1', '::ffff:7f00:1', '::ffff:a9fe:a9fe', '[::ffff:7f00:1]']) expect(isForbiddenAddress(a)).toBe(true)
     for (const a of ['10.1.2.3', '192.168.1.5', '172.16.0.9', '203.0.113.5']) expect(isForbiddenAddress(a)).toBe(false)
     await expect(assertSafeBaseUrl('http://127.0.0.1:3000')).rejects.toThrow()
     await expect(assertSafeBaseUrl('http://169.254.169.254/latest')).rejects.toThrow()

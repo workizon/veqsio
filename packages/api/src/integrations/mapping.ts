@@ -73,7 +73,7 @@ export function applyMapping(raw: unknown, payload: unknown): Normalized {
   const summary = (r(m.summary ?? DEFAULT_MAPPING.summary, 1000).split(/\r?\n/)[0] || 'Webhook event').slice(0, 255);
   const description = r(m.description, 20_000);
   const severity = r(m.priority, 200).toLowerCase();
-  const priority = severity ? (m.priorityMap?.[severity] ?? (m.priorityMap ? null : severity)) : null;
+  const priority = severity ? (m.priorityMap && Object.hasOwn(m.priorityMap, severity) ? m.priorityMap[severity] : (m.priorityMap ? null : severity)) : null;
   const labels: string[] = [];
   for (const l of m.labels ?? []) {
     const c = cleanLabel(r(l, 200));

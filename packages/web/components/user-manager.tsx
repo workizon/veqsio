@@ -27,6 +27,9 @@ import {
   useCreateUser,
   useUpdateUser,
   useResetUserMfa,
+  useGroups,
+  useAddGroupMember,
+  useRemoveGroupMember,
 } from '@/hooks/use-admin'
 
 export function UserManager() {
@@ -158,6 +161,7 @@ export function UserManager() {
             <tr className="veqsio-table-header">
               <SortableTh {...ms.th('name')} className="text-left">{tr('User')}</SortableTh>
               <SortableTh {...ms.th('email')} className="text-left hidden sm:table-cell">{tr('Email')}</SortableTh>
+              <th className="text-left hidden md:table-cell">{tr('Groups')}</th>
               <SortableTh {...ms.th('status')} className="text-left">{tr('Status')}</SortableTh>
               <th className="text-right">{tr('Actions')}</th>
             </tr>
@@ -165,13 +169,13 @@ export function UserManager() {
           <tbody>
             {isLoading ? (
               <tr>
-                <td colSpan={4} className="p-8 text-center">
+                <td colSpan={5} className="p-8 text-center">
                   <Spinner className="mx-auto" />
                 </td>
               </tr>
             ) : filteredUsers.length === 0 ? (
               <tr>
-                <td colSpan={4} className="p-0">
+                <td colSpan={5} className="p-0">
                   <EmptyState
                     icon="search"
                     title={search ? tr('No users match your search') : tr('No users found')}
@@ -205,6 +209,9 @@ export function UserManager() {
                     </div>
                   </td>
                   <td className="px-4 py-3 text-[var(--text-secondary)] hidden sm:table-cell">{u.emailAddress}</td>
+                  <td className="px-4 py-3 hidden md:table-cell">
+                    <GroupChips names={u.groups ?? []} />
+                  </td>
                   <td className="px-4 py-3">
                     {u.active ? (
                       <span className="veqsio-badge veqsio-badge-status-done">{tr('Active')}</span>
@@ -347,6 +354,7 @@ export function UserManager() {
               />
               <label htmlFor="edit-active" className="text-sm text-[var(--text-secondary)]">{tr('Active')}</label>
             </div>
+            <UserGroupsEditor username={editUser.username} current={users.find((x) => x.key === editUser.username)?.groups ?? []} />
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setEditUser(null)} className="veqsio-btn-secondary">
                 {tr('Cancel')} </button>
@@ -357,6 +365,66 @@ export function UserManager() {
           </form>
         )}
       </Modal>
+    </div>
+  )
+}
+
+function GroupChips({ names }: { names: string[] }) {
+  const { tr } = useI18n()
+  if (names.length === 0) return <span className="text-xs text-[var(--text-tertiary)]">{tr('No groups')}</span>
+  const shown = names.slice(0, 3)
+  return (
+    <div className="flex flex-wrap gap-1" title={names.join(', ')}>
+      {shown.map((n) => (
+        <span key={n} className="veqsio-badge veqsio-badge-status-todo">{n}</span>
+      ))}
+      {names.length > shown.length && <span className="text-xs text-[var(--text-tertiary)] self-center">+{names.length - shown.length}</span>}
+    </div>
+  )
+}
+
+function UserGroupsEditor({ username, current }: { username: string; current: string[] }) {
+  const { tr } = useI18n()
+  const { data } = useGroups({ maxResults: 200 })
+  const add = useAddGroupMember()
+  const remove = useRemoveGroupMember()
+  const [pick, setPick] = useState('')
+  const options = (data?.values ?? []).map((g) => g.name).filter((n) => !current.includes(n))
+  const busy = add.isPending || remove.isPending
+  return (
+    <div>
+      <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1">{tr('Groups')}</label>
+      <div className="flex flex-wrap gap-1 mb-2">
+        {current.length === 0 && <span className="text-xs text-[var(--text-tertiary)]">{tr('No groups')}</span>}
+        {current.map((n) => (
+          <span key={n} className="veqsio-badge veqsio-badge-status-todo inline-flex items-center gap-1">
+            {n}
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => remove.mutate({ groupname: n, username }, { onError: (e) => toast((e as Error).message, 'error') })}
+              aria-label={tr('Remove from group') + ' ' + n}
+              className="leading-none"
+            >
+              ×
+            </button>
+          </span>
+        ))}
+      </div>
+      <div className="flex gap-2">
+        <select value={pick} onChange={(e) => setPick(e.target.value)} className="veqsio-input flex-1" aria-label={tr('Add to group')}>
+          <option value="">{tr('Add to group')}…</option>
+          {options.map((n) => <option key={n} value={n}>{n}</option>)}
+        </select>
+        <button
+          type="button"
+          disabled={!pick || busy}
+          onClick={() => add.mutate({ groupname: pick, username }, { onSuccess: () => setPick(''), onError: (e) => toast((e as Error).message, 'error') })}
+          className="veqsio-btn-secondary"
+        >
+          {tr('Add')}
+        </button>
+      </div>
     </div>
   )
 }

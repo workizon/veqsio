@@ -130,6 +130,12 @@ async function sleep(ms: number): Promise<void> {
 }
 
 export async function deliverWebhook(event: WebhookEvent, payload: Record<string, any>): Promise<void> {
+  // An issue under a security level is visible to a few people only. Webhooks, chat channels and plugins cannot tell who is in
+  // the room, so nothing about such an issue leaves (e-mail, push and the inbox are filtered per person elsewhere).
+  if (typeof payload.issueId === 'number' && event !== 'issue.deleted') {
+    const [lv] = await db.select({ l: schema.issues.securityLevelId }).from(schema.issues).where(eq(schema.issues.id, payload.issueId)).limit(1);
+    if (lv && lv.l !== null) return;
+  }
   dispatchPluginEvent(event, payload); // out-of-process plugins (non-blocking, never throws)
   dispatchChatNotification(event, payload); // Slack / Teams channels (non-blocking, never throws)
 

@@ -14,6 +14,7 @@ import { PROVIDERS, extractIssueKeys, newIssueRequest, parseSmartCommits, parseW
 import { branchUrl, createBranch, listCommits, ScmError, suggestBranchName, validBranchName } from '../scm/providers';
 import { userTokenFor } from '../scm/oauth';
 import { activeUserByEmail, createIssueAsUser } from '../issues/create-as-user';
+import { canSeeIssue } from '../security/issue-security';
 import { publishIssueById } from '../realtime/publish';
 
 const app = new Hono<AppContext>();
@@ -50,7 +51,7 @@ const repoBody = z.object({
   // Forgejo is a Gitea fork with the same API and webhooks: it is stored as gitea
   provider: z.preprocess((v) => (v === 'forgejo' ? 'gitea' : v), z.enum(PROVIDERS as unknown as [Provider, ...Provider[]])),
   // spaces are only allowed for Azure DevOps (project names), checked below
-  name: z.string().trim().min(3).max(255).regex(/^[A-Za-z0-9._ -]+(\/[A-Za-z0-9._ -]+)+$/, 'name must look like owner/repo'),
+  name: z.string().trim().min(3).max(255).regex(/^[A-Za-z0-9._ -]+(\/[A-Za-z0-9._ -]+)+$/, 'name must look like owner/repo').refine((v) => !v.split('/').some((seg) => seg === '.' || seg === '..'), 'name must not contain . or .. segments'),
   baseUrl: z.string().trim().url().max(500).nullable().optional(),
   defaultBranch: z.string().trim().min(1).max(255).optional(),
   accessToken: z.string().min(1).max(500).nullable().optional(),
@@ -144,16 +145,34 @@ app.delete('/rest/api/2/project/:key/repositories/:id', requireAuth, requirePerm
 
 /* ----------------------------- webhook ingestion ----------------------------- */
 
+/**
+ * Who a delivery acts for. The commit author's e-mail is whatever the committer typed, so it proves nothing: the person is the provider
+ * account that pushed (verified by the provider), mapped through the Git account they connected in their profile. A delivery from an
+ * account nobody connected acts for nobody (the commit is still linked). SCM_TRUST_COMMIT_EMAIL=1 restores the old e-mail match for
+ * providers without a connectable account (Azure DevOps, Bitbucket Server); only for repositories where every committer is trusted.
+ */
+async function resolveActor(repo: Repo, ev: ScmEvent): Promise<typeof schema.users.$inferSelect | null> {
+  if (ev.actor) {
+    const rows = await db.select({ u: schema.users }).from(schema.userScmTokens)
+      .innerJoin(schema.users, eq(schema.users.id, schema.userScmTokens.userId))
+      .where(and(eq(schema.userScmTokens.provider, repo.provider), eq(schema.userScmTokens.baseUrl, repo.baseUrl ?? ''), sql`lower(${schema.userScmTokens.accountName}) = ${ev.actor.toLowerCase()}`, eq(schema.users.active, true)));
+    if (rows.length === 1) return rows[0].u; // two people claiming one login: nobody
+  }
+  if (process.env.SCM_TRUST_COMMIT_EMAIL === '1' && ev.authorEmail) return activeUserByEmail(ev.authorEmail);
+  return null;
+}
+
 async function applySmartCommits(repo: Repo, ev: ScmEvent, issueByKey: Map<string, { id: number; key: string }>) {
-  if (!ev.message || !ev.authorEmail) return;
+  if (!ev.message) return;
   const cmds = parseSmartCommits(ev.message).filter((cm) => issueByKey.has(cm.key));
   if (!cmds.length) return;
   // Only act for a known user with the right permission on the project; otherwise the commit is just linked.
-  const [user] = await db.select().from(schema.users).where(and(sql`lower(${schema.users.email}) = ${ev.authorEmail.toLowerCase()}`, eq(schema.users.active, true))).limit(1);
+  const user = await resolveActor(repo, ev);
   if (!user) return;
   for (const cm of cmds) {
     const issue = issueByKey.get(cm.key)!;
     try {
+      if (!(await canSeeIssue(user.id, issue.id))) continue; // a person outside the issue's security level cannot act on it from a commit either
       if (cm.comment && (await checkProjectPermission(user, repo.projectId, 'ADD_COMMENTS'))) {
         await db.insert(schema.comments).values({ issueId: issue.id, body: cm.comment, authorId: user.id });
         publishIssueById('comment.added', issue.id, user.id);
@@ -176,12 +195,13 @@ async function applySmartCommits(repo: Repo, ev: ScmEvent, issueByKey: Map<strin
  * of the pull request's state (retried deliveries do nothing), as the person who linked the repository, so that person's permissions
  * apply; an issue that cannot make that move stays where it is.
  */
-async function applyPrTransition(repo: Repo, issue: { id: number }, status: string | undefined, before: string | null) {
+async function applyPrTransition(repo: Repo, issue: { id: number }, status: string | undefined, before: string | null, ev: ScmEvent) {
   const wanted = status === 'merged' ? repo.prMergedTransition : status === 'open' ? repo.prOpenedTransition : null;
-  if (!wanted || status === before || !repo.createdBy) return;
+  if (!wanted || status === before) return;
   try {
-    const [actor] = await db.select().from(schema.users).where(and(eq(schema.users.id, repo.createdBy), eq(schema.users.active, true))).limit(1);
-    if (!actor || !(await checkProjectPermission(actor, repo.projectId, 'TRANSITION_ISSUES'))) return;
+    // The move is made by the account that acted on the pull request, never by whoever linked the repository: anyone can open a pull request.
+    const actor = await resolveActor(repo, ev);
+    if (!actor || !(await checkProjectPermission(actor, repo.projectId, 'TRANSITION_ISSUES')) || !(await canSeeIssue(actor.id, issue.id))) return;
     const available = await getAvailableTransitions(issue.id, actor.id);
     const w = wanted.toLowerCase();
     const t = available.find((a: any) => a.name.toLowerCase() === w || a.to?.name?.toLowerCase() === w)
@@ -208,8 +228,8 @@ async function createIssuesFromCommits(repo: Repo, events: ScmEvent[]): Promise<
     if (!summary) continue;
     const [seen] = await db.select({ id: schema.scmLinks.id }).from(schema.scmLinks).where(and(eq(schema.scmLinks.repositoryId, repo.id), eq(schema.scmLinks.kind, 'commit'), eq(schema.scmLinks.ref, ev.ref.slice(0, 255)))).limit(1);
     if (seen) continue;
-    const user = ev.authorEmail ? await activeUserByEmail(ev.authorEmail) : null;
-    if (!user) { console.warn(`[scm] commit ${ev.ref.slice(0, 8)}: no Veqsio user with the author's e-mail, no issue created`); continue; }
+    const user = await resolveActor(repo, ev);
+    if (!user) { console.warn(`[scm] commit ${ev.ref.slice(0, 8)}: the pusher has no connected Git account in Veqsio, no issue created`); continue; }
     const body = ev.message.split('\n').filter((l) => !/^\s*#(new-issue|create-issue)\b/i.test(l)).join('\n').trim();
     const result = await createIssueAsUser(user, { projectId: repo.projectId, summary, description: `Created from commit ${ev.ref.slice(0, 10)}${ev.author ? ` by ${ev.author}` : ''}${ev.url ? `\n${ev.url}` : ''}${body ? `\n\n${body.slice(0, 3000)}` : ''}` });
     if (!result.ok) { console.warn(`[scm] commit ${ev.ref.slice(0, 8)}: ${result.reason}`); continue; }
@@ -255,7 +275,7 @@ export async function ingestScmEvents(repo: Repo, events: ScmEvent[]): Promise<{
         await db.update(schema.scmLinks).set({ title: values.title, url: values.url, status: values.status, updatedAt: new Date() })
           .where(and(eq(schema.scmLinks.repositoryId, repo.id), eq(schema.scmLinks.issueId, issue.id), eq(schema.scmLinks.kind, ev.kind), eq(schema.scmLinks.ref, values.ref)));
       }
-      if (ev.kind === 'pull_request') await applyPrTransition(repo, issue, ev.status, prev?.status ?? null);
+      if (ev.kind === 'pull_request') await applyPrTransition(repo, issue, ev.status, prev?.status ?? null, ev);
       publishIssueById('issue.updated', issue.id, 0);
     }
   }

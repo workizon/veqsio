@@ -22,6 +22,19 @@ app.use('/rest/api/2/user*', sessionMiddleware);
 app.use('/rest/api/2/group*', sessionMiddleware);
 app.use('/rest/api/2/myself', sessionMiddleware);
 
+// Administrators see each user's group names in the user list (to manage membership); nobody else does.
+async function groupNamesByUser(userIds: number[]): Promise<Map<number, string[]>> {
+  const out = new Map<number, string[]>();
+  if (!userIds.length) return out;
+  const rows = await db.select({ userId: schema.userGroups.userId, name: schema.groups.name })
+    .from(schema.userGroups)
+    .innerJoin(schema.groups, eq(schema.groups.id, schema.userGroups.groupId))
+    .where(inArray(schema.userGroups.userId, userIds))
+    .orderBy(asc(schema.groups.name));
+  for (const r of rows) out.set(r.userId, [...(out.get(r.userId) ?? []), r.name]);
+  return out;
+}
+
 app.get('/rest/api/2/user', requireAuth, async (c) => {
   const username = c.req.query('username');
   const directory = await canReadUserDirectory(c.get('user')!);
@@ -33,7 +46,10 @@ app.get('/rest/api/2/user', requireAuth, async (c) => {
     const users = await db.select().from(schema.users).where(eq(schema.users.username, username)).limit(1);
     if (users.length === 0) return c.json({ errorMessages: ['User not found'] }, 404);
     const u = users[0];
+    const isAdmin = await hasGlobalPermission(c.get('user')!.id, 'ADMINISTER');
+    const groupsOf = isAdmin ? await groupNamesByUser([u.id]) : null;
     return c.json({
+      ...(groupsOf ? { groups: groupsOf.get(u.id) ?? [] } : {}),
       self: `/rest/api/2/user?username=${u.username}`,
       key: u.username,
       name: u.displayName,
@@ -61,7 +77,9 @@ app.get('/rest/api/2/user', requireAuth, async (c) => {
   const total = totalResult[0]?.count || 0;
   // Administrators see who has two-step sign-in on (to offer a reset); nobody else learns it.
   let mfaOn = new Set<number>();
+  let groupsOf: Map<number, string[]> | null = null;
   if (allUsers.length && await hasGlobalPermission(c.get('user')!.id, 'ADMINISTER')) {
+    groupsOf = await groupNamesByUser(allUsers.map((u) => u.id));
     const rows = await db.select({ id: schema.userMfa.userId }).from(schema.userMfa)
       .where(and(inArray(schema.userMfa.userId, allUsers.map((u) => u.id)), isNotNull(schema.userMfa.enabledAt)));
     mfaOn = new Set(rows.map((r) => r.id));
@@ -83,6 +101,7 @@ app.get('/rest/api/2/user', requireAuth, async (c) => {
       id: u.id,
       isAgent: u.username.startsWith('agent:'),
       ...(mfaOn.has(u.id) ? { mfaEnabled: true } : {}),
+      ...(groupsOf ? { groups: groupsOf.get(u.id) ?? [] } : {}),
     })),
   });
 });

@@ -8,7 +8,7 @@ import { requireGlobalPermission } from '../rbac/middleware';
 import { encryptSecret } from '../auth/secrets';
 import { assertPublicUrl } from '../plugins/ssrf';
 import { PROVIDERS } from '../scm/parse';
-import { authorizeUrl, completeOAuth, findApp, isOAuthProvider, normBase, OAUTH_PROVIDERS, saveToken, verifyState } from '../scm/oauth';
+import { authorizeUrl, completeOAuth, findApp, isOAuthProvider, normBase, OAUTH_PROVIDERS, saveToken, verifyState, accountName } from '../scm/oauth';
 
 /**
  * Per-person Git accounts. Admin: register OAuth apps. Person: connect (OAuth) or paste a token, list, disconnect.
@@ -77,7 +77,7 @@ app.post('/rest/api/2/user/scm-accounts/token', requireAuth, async (c) => {
   const bad = await checkBase(p.data.provider, p.data.baseUrl);
   if (bad) return c.json({ errorMessages: [bad] }, 400);
   // bitbucket_server tokens are kept under the same table; the provider column is a plain varchar
-  await saveToken(c.get('user')!.id, p.data.provider as any, p.data.baseUrl, { token: p.data.token, kind: 'pat' });
+  await saveToken(c.get('user')!.id, p.data.provider as any, p.data.baseUrl, { token: p.data.token, kind: 'pat', account: await accountName(p.data.provider as any, p.data.baseUrl, p.data.token) });
   return c.json({}, 201);
 });
 

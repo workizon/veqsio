@@ -22,13 +22,23 @@ const OPEN = [
 
 export function ipAllowlistExempt(path: string): boolean { return OPEN.some((re) => re.test(path)) }
 
+/** True when the allow-list is active and this caller is outside it. `c` is anything with `req.header(name)`. */
+export async function ipBlocked(c: any, path: string): Promise<boolean> {
+  if (process.env.IP_ALLOWLIST_DISABLE === '1' || isCloud() || ipAllowlistExempt(path)) return false
+  const s = await getInstanceSettings()
+  if (!s.ipAllowlistEnabled || !hasFeature('advanced_permissions')) return false
+  const list = Array.isArray(s.ipAllowlist) ? s.ipAllowlist : []
+  return !ipAllowed(getClientIP(c), list)
+}
+
+/** Same check for a raw Request (the WebSocket upgrade happens before the Hono app sees it). */
+export function ipBlockedRequest(req: Request): Promise<boolean> {
+  return ipBlocked({ req: { header: (n: string) => req.headers.get(n) ?? undefined } }, new URL(req.url).pathname)
+}
+
 export function ipAllowlist() {
   return createMiddleware(async (c, next) => {
-    if (process.env.IP_ALLOWLIST_DISABLE === '1' || isCloud() || ipAllowlistExempt(c.req.path)) return next()
-    const s = await getInstanceSettings()
-    if (!s.ipAllowlistEnabled || !hasFeature('advanced_permissions')) return next()
-    const list = Array.isArray(s.ipAllowlist) ? s.ipAllowlist : []
-    if (ipAllowed(getClientIP(c), list)) return next()
+    if (!(await ipBlocked(c, c.req.path))) return next()
     return c.json({ errorMessages: ['Access from this address is not allowed'], ipRestricted: true }, 403)
   })
 }

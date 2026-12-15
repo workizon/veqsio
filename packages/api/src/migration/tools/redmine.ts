@@ -1,4 +1,5 @@
 import { lookup } from 'dns/promises'
+import { egressGuardOn, assertEgressUrl } from '../../security/outbound'
 import { isIP } from 'net'
 import { ToolHttp, type ToolHttpOptions, ToolAuthError, ToolHttpError } from './http'
 import {
@@ -45,13 +46,17 @@ export async function assertSafeBaseUrl(raw: string): Promise<URL> {
   try { u = new URL(raw.trim()) } catch { throw new ToolHttpError(0, 'Enter the address of your Redmine, for example https://redmine.example.com') }
   if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new ToolHttpError(0, 'The Redmine address must start with https:// (or http://)')
   if (u.username || u.password) throw new ToolHttpError(0, 'Do not put a user name or password in the address; use the API key')
+  if (egressGuardOn()) await assertEgressUrl(u.toString()).catch((e) => { throw new ToolHttpError(0, e instanceof Error ? e.message : 'This address cannot be used on this deployment') }) // managed deployments: no internal hosts at all
   const host = u.hostname.replace(/^\[|\]$/g, '')
   const addrs = isIP(host) ? [host] : (await lookup(host, { all: true }).catch(() => { throw new ToolHttpError(0, "The host of this address could not be found") })).map((a) => a.address)
   for (const a of addrs) if (isForbiddenAddress(a)) throw new ToolHttpError(0, 'This address points to the server itself or to a link-local address and cannot be used')
   return u
 }
 export function isForbiddenAddress(a: string): boolean {
-  const v = a.toLowerCase().replace(/^::ffff:/, '')
+  let v = a.toLowerCase().replace(/^\[|\]$/g, '').replace(/^::ffff:/, '')
+  // the URL parser writes ::ffff:127.0.0.1 as ::ffff:7f00:1: turn the hex pair back into a dotted address
+  const hex = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(a.toLowerCase().replace(/^\[|\]$/g, ''))
+  if (hex) { const hi = parseInt(hex[1], 16), lo = parseInt(hex[2], 16); v = `${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}` }
   if (/^127\./.test(v) || v === '::1' || v === '0.0.0.0' || v === '::') return true
   if (/^169\.254\./.test(v) || /^fe[89ab]/.test(v)) return true
   return false

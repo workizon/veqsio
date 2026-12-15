@@ -86,6 +86,7 @@ await import('./issue-security.api');
 await import('./transition-screens.api');
 await import('./link-relations.api');
 await import('./status-groups.api');
+await import('./users-groups.api');
 await import('./status-updates.api');
 await import('./agents.api');
 await import('./inbox.api');

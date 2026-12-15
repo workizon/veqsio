@@ -25,6 +25,8 @@ export interface User {
   timeZone: string
   /** only sent to administrators */
   mfaEnabled?: boolean
+  /** group names, only sent to administrators */
+  groups?: string[]
 }
 
 export interface UserListResponse {

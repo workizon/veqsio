@@ -6,6 +6,31 @@ release `vx.y.z` (see `scripts/release.sh`). The enterprise edition (`veqsio-ee`
 
 ## [Unreleased]
 
+## [1.6.1] - 2026-12-15
+
+[security]
+
+### Fixed
+
+- **Purchased licence keys were rejected on self-hosted installs.** The licence public key (`2026a`) was missing from `packages/api/src/license/public-keys.ts`, so an instance without `VEQSIO_LICENSE_PUBLIC_KEYS` treated every key as invalid and ran as the community edition. The public key is now built in (a public key is not a secret); extra keys can still be added with `VEQSIO_LICENSE_PUBLIC_KEYS`.
+
+### Security
+
+Findings of an internal security review. None needed prior access beyond the privileges named.
+
+- **IP allow-list now covers the live-updates WebSocket** (`/ws`); before, a caller outside the list could still open it with a valid session.
+- **Two-step sign-in guesses are counted atomically**: parallel requests can no longer exceed the five tries per sign-in, and a per-user limit (15 wrong codes per 15 minutes) also covers recovery-code regeneration, disabling and enrolment.
+- **Resetting a system administrator's two-step sign-in now needs a system administrator**, and nobody can reset their own through the administrator route.
+- **Issues under a security level no longer reach outgoing webhooks, chat channels or plugins.**
+- **Redmine importer**: the address check could be bypassed with an IPv4-mapped IPv6 address (`[::ffff:7f00:1]`); it is now refused, and on managed deployments the importer follows the same outbound rules as webhooks.
+- **Git integrations no longer trust the commit author's e-mail.** Smart commits (`#comment`, `#done`), `#new-issue` and "status changes from pull requests" now act for the Git account that pushed or opened the pull request (as reported by the provider), mapped to the person who connected that account under Profile > Git accounts; a push from an account nobody connected is linked but acts for nobody. Before, anyone able to push a commit could type an administrator's e-mail and act as them, and a stranger's pull request moved issues as whoever linked the repository. These actions also respect issue security levels now. **Upgrade note:** people who use smart commits must connect their GitHub, GitLab, Gitea/Forgejo or Bitbucket account once (a pasted token records the account name too). For Azure DevOps and Bitbucket Server, which have no account connection, set `SCM_TRUST_COMMIT_EMAIL=1` to keep the old e-mail match, only if every committer is trusted.
+- Inbound mapping sources ignore inherited object keys (`constructor`, `__proto__`) in priority maps; Git repository names with `.` or `..` segments are rejected.
+- Calendar feeds escaped `;` incorrectly in text fields (iCalendar requires a backslash before it).
+
+### Added
+
+- **Groups in the user administration**: the user list shows each user's groups, and the edit dialog adds or removes groups, like in Jira. Group names are sent to administrators only, in the user list and on a single user (`groups`).
+
 ## [1.6.0] - 2026-12-14
 
 ### Added

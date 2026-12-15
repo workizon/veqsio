@@ -2,7 +2,7 @@
 /**
  * Veqsio MCP server over stdio.
  *
- *   VEQSIO_URL=https://jira.example.com VEQSIO_TOKEN=veqsio_... bun packages/mcp/src/bin.ts
+ *   VEQSIO_URL=https://veqsio.example.com VEQSIO_TOKEN=veqsio_... bun packages/mcp/src/bin.ts
  *
  * stdout carries the protocol only; diagnostics go to stderr.
  */

@@ -15,7 +15,7 @@ The server talks to Veqsio **only through the public REST API** with a personal 
 2. Run the server with two environment variables (Bun is required; the repository must be checked out and `bun install` run once):
 
 ```bash
-VEQSIO_URL=https://jira.example.com VEQSIO_TOKEN=veqsio_... bun /path/to/veqsio/packages/mcp/src/bin.ts
+VEQSIO_URL=https://veqsio.example.com VEQSIO_TOKEN=veqsio_... bun /path/to/veqsio/packages/mcp/src/bin.ts
 ```
 
 | Variable | Meaning |
@@ -40,7 +40,7 @@ stdout carries the protocol only; a one-line status goes to stderr.
       "command": "bun",
       "args": ["/path/to/veqsio/packages/mcp/src/bin.ts"],
       "env": {
-        "VEQSIO_URL": "https://jira.example.com",
+        "VEQSIO_URL": "https://veqsio.example.com",
         "VEQSIO_TOKEN": "veqsio_...",
         "VEQSIO_MCP_READONLY": "true"
       }
@@ -53,7 +53,7 @@ stdout carries the protocol only; a one-line status goes to stderr.
 
 ```bash
 claude mcp add veqsio \
-  --env VEQSIO_URL=https://jira.example.com \
+  --env VEQSIO_URL=https://veqsio.example.com \
   --env VEQSIO_TOKEN=veqsio_... \
   --env VEQSIO_MCP_READONLY=true \
   -- bun /path/to/veqsio/packages/mcp/src/bin.ts
@@ -67,7 +67,7 @@ Or a project `.mcp.json` (do not commit the token; use an environment variable r
     "veqsio": {
       "command": "bun",
       "args": ["packages/mcp/src/bin.ts"],
-      "env": { "VEQSIO_URL": "https://jira.example.com", "VEQSIO_TOKEN": "${VEQSIO_TOKEN}" }
+      "env": { "VEQSIO_URL": "https://veqsio.example.com", "VEQSIO_TOKEN": "${VEQSIO_TOKEN}" }
     }
   }
 }
@@ -130,7 +130,7 @@ Never use `*` or `admin` for an assistant. Scopes are enforced by the API even i
 ```ts
 import { VeqsioClient } from '@veqsio/client'
 
-const veqsio = new VeqsioClient({ baseUrl: 'https://jira.example.com', token: process.env.VEQSIO_TOKEN })
+const veqsio = new VeqsioClient({ baseUrl: 'https://veqsio.example.com', token: process.env.VEQSIO_TOKEN })
 const { issues } = await veqsio.searchIssues('assignee = currentUser() AND resolution = Unresolved', 0, 10)
 ```
 

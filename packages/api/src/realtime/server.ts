@@ -13,6 +13,7 @@
  * (checkProjectPermission). Unknown, malformed and forbidden channels all yield the same generic error.
  */
 import type { Server, ServerWebSocket, WebSocketHandler } from 'bun';
+import { ipBlockedRequest } from '../middleware/ip-allowlist';
 import { parse as parseCookie } from 'hono/utils/cookie';
 import { randomUUID } from 'crypto';
 import { eq } from 'drizzle-orm';
@@ -145,6 +146,7 @@ export function createRealtime(opts: RealtimeOptions = {}) {
       return new Response('Expected WebSocket upgrade', { status: 426 });
     }
     if (!isOriginAllowed(req.headers.get('origin'))) return new Response('Forbidden', { status: 403 });
+    if (await ipBlockedRequest(req)) return new Response('Forbidden', { status: 403 });
 
     let user: User | null = null;
     let sessionId: string | null = null;

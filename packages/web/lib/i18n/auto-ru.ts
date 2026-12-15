@@ -3886,6 +3886,7 @@ export const autoRu: Record<string, string> = {
   "Status name": "Название статуса",
   "Status of its issue changes": "Статус его задачи изменился",
   "Status of new requests": "Статус новых заявок",
+  "Status rules act as the person whose connected Git account opened or merged the pull request, and only make moves the workflow allows.": "Правила статусов действуют от имени человека, чей подключённый Git-аккаунт открыл или слил pull request, и выполняют только переходы, которые разрешает рабочий процесс.",
   "Status saved": "Статус сохранён",
   "Status source": "Источник статуса",
   "Status stays": "Статус остаётся",

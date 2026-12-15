@@ -3,6 +3,7 @@ import { sessionMiddleware, requireAuth } from '../auth/middleware';
 import { login, startSession } from '../auth/service';
 import { mfaStatus, beginSetup, confirmSetup, regenerateRecoveryCodes, disableOwn, adminReset, completeChallenge, challengeUserId } from '../auth/mfa';
 import { requireGlobalPermission } from '../rbac/middleware';
+import { hasGlobalPermission } from '../rbac/service';
 import { recordAudit } from '../audit/log';
 import { db } from '../db';
 import * as schema from '@veqsio/db';
@@ -129,6 +130,10 @@ app.delete('/rest/auth/1/mfa/users/:id', sessionMiddleware, requireAuth, require
   const id = Number(c.req.param('id'));
   if (!Number.isInteger(id)) return c.json({ errorMessages: ['Invalid user'] }, 400);
   const [target] = await db.select({ username: schema.users.username }).from(schema.users).where(eq(schema.users.id, id)).limit(1);
+  const caller = c.get('user')!;
+  // Resetting a system administrator's second factor is a system administrator's job, and nobody resets their own here (use Profile).
+  if (target && id === caller.id) return c.json({ errorMessages: ['Turn off two-step sign-in from your profile instead'] }, 400);
+  if (target && (await hasGlobalPermission(id, 'SYSTEM_ADMIN')) && !(await hasGlobalPermission(caller.id, 'SYSTEM_ADMIN'))) return c.json({ errorMessages: ['Only a system administrator can reset this account'] }, 403);
   if (!target || !(await adminReset(id))) return c.json({ errorMessages: ['No two-step sign-in set up for this user'] }, 404);
   const a = c.get('user')!;
   void recordAudit({ actorId: a.id, actorName: a.username, action: 'mfa.reset_by_admin', targetType: 'user', target: target.username, ip: getClientIP(c) });

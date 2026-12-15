@@ -25,6 +25,7 @@ describe('Azure DevOps, Forgejo and status changes from pull requests', () => {
     testSql = createTestSql();
     seeded = await seedTestData(testSql);
     db = createTestDb(testSql);
+    await db.insert(schema.userScmTokens).values({ userId: seeded.user.id, provider: 'github', baseUrl: '', kind: 'oauth', tokenEnc: 'x', accountName: 'Dev' });
     const bcrypt = await import('bcryptjs');
     await db.update(schema.users).set({ passwordHash: await bcrypt.hash('admin123', 12) }).where(eq(schema.users.id, seeded.user.id));
     cookie = (await app.request('/rest/auth/1/session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: 'admin', password: 'admin123' }) })).headers.get('set-cookie') || '';
@@ -127,7 +128,7 @@ describe('Azure DevOps, Forgejo and status changes from pull requests', () => {
   describe('status changes from pull requests (opt-in per repository)', () => {
     let repo: { id: number; webhookSecret: string };
     const pr = (status: 'open' | 'closed', merged: boolean, number = 21) => {
-      const raw = JSON.stringify({ action: 'x', pull_request: { number, title: `${issueKey} change`, state: status, merged, html_url: 'https://github.com/acme/pr/pull/21', head: { ref: `${issueKey}-pr` }, user: { login: 'dev' } } });
+      const raw = JSON.stringify({ sender: { login: 'dev' }, action: 'x', pull_request: { number, title: `${issueKey} change`, state: status, merged, html_url: 'https://github.com/acme/pr/pull/21', head: { ref: `${issueKey}-pr` }, user: { login: 'dev' } } });
       return app.request(`/rest/webhooks/scm/${repo.id}`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-github-event': 'pull_request', 'x-hub-signature-256': `sha256=${hmacHex(repo.webhookSecret, raw)}` }, body: raw });
     };
     test('off by default: a pull request does not move the issue', async () => {

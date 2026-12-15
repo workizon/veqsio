@@ -24,7 +24,7 @@ const FALSE = new Set(['0', 'false', 'no', 'off'])
 /** Reads VEQSIO_URL, VEQSIO_TOKEN, VEQSIO_MCP_READONLY (default true: write tools need an explicit `false`). */
 export function configFromEnv(env: Record<string, string | undefined>): McpConfig {
   const url = (env.VEQSIO_URL ?? '').trim()
-  if (!url) throw new Error('VEQSIO_URL is required, for example https://jira.example.com')
+  if (!url) throw new Error('VEQSIO_URL is required, for example https://veqsio.example.com')
   try {
     const u = new URL(url)
     if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new Error('protocol')

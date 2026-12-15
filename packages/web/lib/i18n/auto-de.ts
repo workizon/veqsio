@@ -3884,6 +3884,7 @@ export const autoDe: Record<string, string> = {
   "Status name": "Statusname",
   "Status of its issue changes": "Status seines Vorgangs ändert sich",
   "Status of new requests": "Status neuer Anfragen",
+  "Status rules act as the person whose connected Git account opened or merged the pull request, and only make moves the workflow allows.": "Statusregeln laufen im Namen der Person, deren verbundenes Git-Konto die Pull-Request geöffnet oder gemergt hat, und führen nur Übergänge aus, die der Workflow erlaubt.",
   "Status saved": "Status gespeichert",
   "Status source": "Statusquelle",
   "Status stays": "Status bleibt",

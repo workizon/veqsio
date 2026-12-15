@@ -17,6 +17,17 @@ const redis = getRedisClient();
 const PENDING_PREFIX = 'veqsio:mfa-pending:';
 const PENDING_TTL = 5 * 60;
 const MAX_TRIES = 5;
+const FAIL_PREFIX = 'veqsio:mfa-fail:';
+const TRIES_PREFIX = 'veqsio:mfa-tries:';
+const MAX_USER_FAILS = 15, FAIL_WINDOW = 900;
+
+/** Counts one second-factor attempt for the user BEFORE it is checked (atomic, so parallel guesses cannot slip past); cleared on success. */
+async function takeAttempt(userId: number): Promise<boolean> {
+  const k = `${FAIL_PREFIX}${userId}`;
+  const n = await redis.incr(k);
+  if (n === 1) await redis.expire(k, FAIL_WINDOW);
+  return n <= MAX_USER_FAILS;
+}
 
 export interface MfaStatus { enabled: boolean; recoveryCodesLeft: number; enabledAt: string | null }
 
@@ -46,8 +57,10 @@ export async function beginSetup(user: { id: number; email: string; username: st
 export async function confirmSetup(userId: number, code: string): Promise<string[] | null> {
   const [row] = await db.select().from(schema.userMfa).where(eq(schema.userMfa.userId, userId)).limit(1);
   if (!row || row.enabledAt) return null;
+  if (!(await takeAttempt(userId))) return null;
   const step = verifyTotp(decryptSecret(row.secretEnc), code);
   if (step === null) return null;
+  await redis.del(`${FAIL_PREFIX}${userId}`);
   const codes = generateRecoveryCodes();
   await db.update(schema.userMfa)
     .set({ enabledAt: new Date(), lastStep: step, recoveryHashes: codes.map(hashRecoveryCode) })
@@ -59,11 +72,13 @@ export async function confirmSetup(userId: number, code: string): Promise<string
 export async function verifySecondFactor(userId: number, input: string): Promise<'totp' | 'recovery' | null> {
   const [row] = await db.select().from(schema.userMfa).where(and(eq(schema.userMfa.userId, userId), isNotNull(schema.userMfa.enabledAt))).limit(1);
   if (!row) return null;
+  if (!(await takeAttempt(userId))) return null;
   const step = verifyTotp(decryptSecret(row.secretEnc), input);
   if (step !== null) {
     const upd = await db.update(schema.userMfa).set({ lastStep: step })
       .where(and(eq(schema.userMfa.userId, userId), or(isNull(schema.userMfa.lastStep), lt(schema.userMfa.lastStep, step))))
       .returning({ u: schema.userMfa.userId });
+    if (upd.length) await redis.del(`${FAIL_PREFIX}${userId}`);
     return upd.length ? 'totp' : null; // replayed code
   }
   if (/^[a-z0-9]{4}[\s-]?[a-z0-9]{4}$/i.test(input.trim())) {
@@ -72,6 +87,7 @@ export async function verifySecondFactor(userId: number, input: string): Promise
       .set({ recoveryHashes: sql`${schema.userMfa.recoveryHashes} - ${h}::text` })
       .where(and(eq(schema.userMfa.userId, userId), sql`${schema.userMfa.recoveryHashes} @> to_jsonb(${h}::text)`))
       .returning({ u: schema.userMfa.userId });
+    if (upd.length) await redis.del(`${FAIL_PREFIX}${userId}`);
     return upd.length ? 'recovery' : null;
   }
   return null;
@@ -114,13 +130,14 @@ export async function completeChallenge(token: string, code: string): Promise<{ 
   const raw = await redis.get(key);
   if (!raw) return null;
   const data = JSON.parse(raw) as { userId: number; tries: number; exp: number };
-  if (data.tries >= MAX_TRIES) { await redis.del(key); return null; }
+  // atomic counter: concurrent guesses against one token all get counted
+  const tk = `${TRIES_PREFIX}${token}`;
+  const n = await redis.incr(tk);
+  if (n === 1) await redis.expire(tk, PENDING_TTL);
+  if (n > MAX_TRIES) { await redis.del(key); return null; }
   const method = await verifySecondFactor(data.userId, code);
-  if (!method) {
-    const left = Math.ceil((data.exp - Date.now()) / 1000); // the original deadline is kept: tries do not extend the challenge
-    if (left > 0) await redis.setex(key, left, JSON.stringify({ ...data, tries: data.tries + 1 }));
-    return null;
-  }
+  if (!method) return null;
+  await redis.del(tk);
   await redis.del(key);
   return { userId: data.userId, method };
 }

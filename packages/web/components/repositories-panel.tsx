@@ -87,7 +87,7 @@ export function RepositoriesPanel({ projectKey }: { projectKey: string }) {
         <label className="flex items-center gap-2 text-body-sm sm:col-span-2"><input type="checkbox" checked={createIssues} onChange={(e) => setCreateIssues(e.target.checked)} />{tr('Create issues from commits (a commit message line "#new-issue Summary")')}</label>
         <label className="text-body-sm">{tr('When a pull request opens, move the issue to (optional)')} <input className="veqsio-input mt-1" value={openedTo} onChange={(e) => setOpenedTo(e.target.value)} placeholder="In Review" /></label>
         <label className="text-body-sm">{tr('When a pull request is merged, move the issue to (optional)')} <input className="veqsio-input mt-1" value={mergedTo} onChange={(e) => setMergedTo(e.target.value)} placeholder="Done" /></label>
-        <p className="text-caption text-[var(--text-tertiary)] sm:col-span-2">{tr('Status rules act as the person who linked the repository and only make moves the workflow allows.')}</p>
+        <p className="text-caption text-[var(--text-tertiary)] sm:col-span-2">{tr('Status rules act as the person whose connected Git account opened or merged the pull request, and only make moves the workflow allows.')}</p>
         <div className="sm:col-span-2"><button type="submit" className="veqsio-btn-primary text-sm" disabled={link.isPending}>{tr('Link repository')}</button></div>
       </form>
     </div>

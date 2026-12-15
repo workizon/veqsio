@@ -55,12 +55,12 @@ Headers: `X-Veqsio-Event: agent.run.requested`, `X-Veqsio-Delivery` (UUID, stabl
     "id": 12, "key": "ABC-7", "summary": "Login fails", "description": "(first 2000 chars)",
     "status": "To Do", "statusCategory": "todo", "type": "Bug", "priority": "High",
     "assignee": { "displayName": "Helper Bot", "username": "agent:helper" }, "reporter": { "displayName": "Alice", "username": "alice" },
-    "project": { "id": 1, "key": "ABC", "name": "Alpha" }, "url": "https://jira.example.com/issues/ABC-7"
+    "project": { "id": 1, "key": "ABC", "name": "Alpha" }, "url": "https://veqsio.example.com/issues/ABC-7"
   },
   "comment": { "id": 9, "author": { "displayName": "Alice", "username": "alice" }, "body": "(first 2000 chars)", "created": "..." },
   "untrustedFields": ["issue.summary", "issue.description", "comment.body"],
   "api": {
-    "baseUrl": "https://jira.example.com", "token": "vqr_...", "tokenExpiresAt": "2026-01-01T10:30:00.000Z",
+    "baseUrl": "https://veqsio.example.com", "token": "vqr_...", "tokenExpiresAt": "2026-01-01T10:30:00.000Z",
     "capabilities": ["read:issue", "comment:issue", "transition:issue", "report:run"], "runUrl": "/rest/api/2/agent-runs/42"
   }
 }
