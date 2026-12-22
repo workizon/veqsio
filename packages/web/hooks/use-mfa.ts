@@ -15,7 +15,7 @@ const post = (body?: unknown): RequestInit => ({
   body: body === undefined ? undefined : JSON.stringify(body),
 })
 
-export interface MfaStatus { enabled: boolean; recoveryCodesLeft: number; enabledAt: string | null }
+export interface MfaStatus { enabled: boolean; recoveryCodesLeft: number; enabledAt: string | null; hasPassword: boolean }
 export interface MfaSetup { secret: string; otpauthUri: string }
 
 export function useMfaStatus() {
@@ -29,7 +29,7 @@ export function useMfaSetup() {
 export function useMfaEnable() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (code: string) => fetchJson<{ recoveryCodes: string[] }>('/rest/auth/1/mfa/enable', post({ code })),
+    mutationFn: (v: { code: string; password: string }) => fetchJson<{ recoveryCodes: string[] }>('/rest/auth/1/mfa/enable', post(v)),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['mfa'] }),
   })
 }
@@ -37,7 +37,7 @@ export function useMfaEnable() {
 export function useMfaRecoveryCodes() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (code: string) => fetchJson<{ recoveryCodes: string[] }>('/rest/auth/1/mfa/recovery-codes', post({ code })),
+    mutationFn: (v: { code: string; password: string }) => fetchJson<{ recoveryCodes: string[] }>('/rest/auth/1/mfa/recovery-codes', post(v)),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['mfa'] }),
   })
 }

@@ -89,20 +89,35 @@ export async function outboundFetch(url: string, init: RequestInit = {}, opts: {
   });
 }
 
+const SENSITIVE_HEADERS = new Set(['authorization', 'cookie', 'set-cookie', 'x-api-key', 'x-auth-token', 'proxy-authorization']);
+
+function stripSensitiveHeaders(headers: HeadersInit | undefined): HeadersInit | undefined {
+  if (!headers) return headers;
+  const stripped: Record<string, string> = {};
+  const entries = headers instanceof Headers ? [...headers.entries()] : Object.entries(headers as Record<string, string>);
+  for (const [k, v] of entries) {
+    if (!SENSITIVE_HEADERS.has(k.toLowerCase())) stripped[k] = v;
+  }
+  return stripped;
+}
+
 async function outboundFetchUntraced(url: string, init: RequestInit, opts: { fetchImpl?: typeof fetch; env?: NodeJS.ProcessEnv; maxRedirects?: number }): Promise<Response> {
   const doFetch = opts.fetchImpl ?? fetch;
   const env = opts.env ?? process.env;
   let current = (await assertEgressUrl(url, env)).toString();
   let method = (init.method ?? 'GET').toUpperCase();
   let body = init.body;
+  let headers = init.headers;
   for (let hop = 0; hop <= (opts.maxRedirects ?? 3); hop++) {
-    const res = await doFetch(current, { ...init, method, body, redirect: 'manual' });
+    const res = await doFetch(current, { ...init, method, body, headers, redirect: 'manual' });
     if (res.status < 300 || res.status >= 400 || res.status === 304) return res;
     const loc = res.headers.get('location');
     await res.body?.cancel();
     if (!loc) return res;
     current = (await assertEgressUrl(new URL(loc, current).toString(), env)).toString();
     if (res.status === 301 || res.status === 302 || res.status === 303) { method = 'GET'; body = undefined; }
+    // Never forward auth credentials to redirect targets (could be a different host)
+    headers = stripSensitiveHeaders(headers);
   }
   throw new EgressError('Too many redirects');
 }

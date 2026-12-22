@@ -37,14 +37,14 @@ export function MfaSettings() {
   }
   const enable = async () => {
     try {
-      const r = await enableM.mutateAsync(code)
-      setCodes(r.recoveryCodes); setSetup(null); setCode('')
+      const r = await enableM.mutateAsync({ code, password })
+      setCodes(r.recoveryCodes); setSetup(null); setCode(''); setPassword('')
       toast(tr('Two-step sign-in is on'), 'success')
-    } catch (e: any) { toast(e?.message || tr('The code is not valid'), 'error') }
+    } catch (e: any) { toast(e?.message || tr('The password or the code is not valid'), 'error') }
   }
   const regenerate = async () => {
-    try { const r = await codesM.mutateAsync(code); setCodes(r.recoveryCodes); setMode(null); setCode('') }
-    catch (e: any) { toast(e?.message || tr('The code is not valid'), 'error') }
+    try { const r = await codesM.mutateAsync({ code, password }); setCodes(r.recoveryCodes); setMode(null); setCode(''); setPassword('') }
+    catch (e: any) { toast(e?.message || tr('The password or the code is not valid'), 'error') }
   }
   const disable = async () => {
     try { await disableM.mutateAsync({ password, code }); setMode(null); setCode(''); setPassword(''); toast(tr('Two-step sign-in is off'), 'success') }
@@ -103,10 +103,11 @@ export function MfaSettings() {
             {tr('On a phone you can also')} <a href={setup.otpauthUri} className="text-[var(--brand-500)] hover:underline">{tr('open it in the app directly')}</a>.
           </p>
           <p className="text-body-sm text-[var(--text-secondary)]">{tr('2. Enter the 6-digit code the app shows:')}</p>
-          <div className="flex gap-2 items-center">
+          <div className="flex flex-wrap gap-2 items-center">
+            {status.hasPassword && <input type="password" autoComplete="current-password" className="veqsio-input w-48" placeholder={tr('Password')} aria-label={tr('Password')} value={password} onChange={(e) => setPassword(e.target.value)} />}
             {codeInput}
-            <button type="button" onClick={enable} disabled={enableM.isPending || code.trim().length < 6} className="veqsio-btn-primary disabled:opacity-60">{tr('Turn on')}</button>
-            <button type="button" onClick={() => { setSetup(null); setCode('') }} className="veqsio-btn-secondary">{tr('Cancel')}</button>
+            <button type="button" onClick={enable} disabled={enableM.isPending || code.trim().length < 6 || (status.hasPassword && !password)} className="veqsio-btn-primary disabled:opacity-60">{tr('Turn on')}</button>
+            <button type="button" onClick={() => { setSetup(null); setCode(''); setPassword('') }} className="veqsio-btn-secondary">{tr('Cancel')}</button>
           </div>
         </div>
       )}
@@ -124,9 +125,10 @@ export function MfaSettings() {
           )}
           {mode === 'regenerate' && (
             <div className="flex flex-wrap gap-2 items-center">
+              {status.hasPassword && <input type="password" autoComplete="current-password" className="veqsio-input w-48" placeholder={tr('Password')} aria-label={tr('Password')} value={password} onChange={(e) => setPassword(e.target.value)} />}
               {codeInput}
-              <button type="button" onClick={regenerate} disabled={codesM.isPending || !code.trim()} className="veqsio-btn-primary disabled:opacity-60">{tr('Create new codes')}</button>
-              <button type="button" onClick={() => setMode(null)} className="veqsio-btn-secondary">{tr('Cancel')}</button>
+              <button type="button" onClick={regenerate} disabled={codesM.isPending || !code.trim() || (status.hasPassword && !password)} className="veqsio-btn-primary disabled:opacity-60">{tr('Create new codes')}</button>
+              <button type="button" onClick={() => { setMode(null); setPassword('') }} className="veqsio-btn-secondary">{tr('Cancel')}</button>
             </div>
           )}
           {mode === 'disable' && (

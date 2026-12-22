@@ -9,6 +9,7 @@ import { db } from '../db';
 import * as schema from '@veqsio/db';
 import { eq } from 'drizzle-orm';
 import { requestPasswordReset, confirmPasswordReset } from '../auth/password-reset';
+import { verifyPassword } from '../auth/password';
 import { getClientIP } from '../middleware/rate-limit';
 import { loginRetryAfter, recordLoginFailure, clearLoginFailures } from '../auth/login-throttle';
 import { setCookie, deleteCookie, getCookie } from 'hono/cookie';
@@ -89,7 +90,10 @@ app.post('/rest/auth/1/session/mfa', async (c) => {
 });
 
 // Own two-step sign-in settings (profile page).
-app.get('/rest/auth/1/mfa', sessionMiddleware, requireAuth, async (c) => c.json(await mfaStatus(c.get('user')!.id)));
+app.get('/rest/auth/1/mfa', sessionMiddleware, requireAuth, async (c) => {
+  const u = c.get('user')!;
+  return c.json({ ...await mfaStatus(u.id), hasPassword: !!u.passwordHash });
+});
 
 app.post('/rest/auth/1/mfa/setup', sessionMiddleware, requireAuth, async (c) => {
   const u = c.get('user')!;
@@ -101,8 +105,11 @@ app.post('/rest/auth/1/mfa/setup', sessionMiddleware, requireAuth, async (c) => 
 app.post('/rest/auth/1/mfa/enable', sessionMiddleware, requireAuth, async (c) => {
   const u = c.get('user')!;
   const body = await c.req.json().catch(() => ({}));
+  if (u.passwordHash && (typeof body?.password !== 'string' || !(await verifyPassword(body.password, u.passwordHash)))) {
+    return c.json({ errorMessages: ['The password or the code is not valid'] }, 400);
+  }
   const codes = typeof body?.code === 'string' ? await confirmSetup(u.id, body.code) : null;
-  if (!codes) return c.json({ errorMessages: ['The code is not valid'] }, 400);
+  if (!codes) return c.json({ errorMessages: ['The password or the code is not valid'] }, 400);
   void recordAudit({ actorId: u.id, actorName: u.username, action: 'mfa.enabled', targetType: 'user', target: u.username, ip: getClientIP(c) });
   return c.json({ recoveryCodes: codes });
 });
@@ -110,8 +117,11 @@ app.post('/rest/auth/1/mfa/enable', sessionMiddleware, requireAuth, async (c) =>
 app.post('/rest/auth/1/mfa/recovery-codes', sessionMiddleware, requireAuth, async (c) => {
   const u = c.get('user')!;
   const body = await c.req.json().catch(() => ({}));
+  if (u.passwordHash && (typeof body?.password !== 'string' || !(await verifyPassword(body.password, u.passwordHash)))) {
+    return c.json({ errorMessages: ['The password or the code is not valid'] }, 400);
+  }
   const codes = typeof body?.code === 'string' ? await regenerateRecoveryCodes(u.id, body.code) : null;
-  if (!codes) return c.json({ errorMessages: ['The code is not valid'] }, 400);
+  if (!codes) return c.json({ errorMessages: ['The password or the code is not valid'] }, 400);
   void recordAudit({ actorId: u.id, actorName: u.username, action: 'mfa.recovery_codes_regenerated', targetType: 'user', target: u.username, ip: getClientIP(c) });
   return c.json({ recoveryCodes: codes });
 });

@@ -797,7 +797,8 @@ export const webhooks = pgTable('webhooks', {
   id: serial('id').primaryKey(),
   projectId: integer('project_id').references(() => projects.id, { onDelete: 'cascade' }),
   url: text('url').notNull(),
-  secret: text('secret'),
+  secret: text('secret'), // legacy plaintext — superseded by secret_enc; kept for backward-compat reads during migration
+  secretEnc: text('secret_enc'), // AES-256-GCM envelope (auth/secrets.ts)
   events: jsonb('events').default('[]').notNull(),
   active: boolean('active').default(true),
   failureCount: integer('failure_count').default(0),

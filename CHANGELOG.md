@@ -6,6 +6,22 @@ release `vx.y.z` (see `scripts/release.sh`). The enterprise edition (`veqsio-ee`
 
 ## [Unreleased]
 
+### Security
+
+- **Outgoing webhook secrets are now encrypted at rest** (AES-256-GCM, same envelope as SCM and inbound-source secrets). Existing webhooks with a plaintext secret continue to work and are re-encrypted automatically on the next secret update. Migration: `0059_webhook_secret_enc`.
+- **Outgoing webhook deliveries include a `X-Veqsio-Timestamp` header** with the ISO-8601 timestamp of the delivery. Receivers can use it to reject replays without first parsing the JSON body.
+- **Outgoing webhook response bodies are limited to 10 KiB** when logged; previously an unbounded `res.text()` read was made, which could exhaust memory if a target server returned a very large body.
+- **`outboundFetch` no longer forwards `Authorization`, `Cookie` and similar credential headers to redirect destinations**, preventing token leakage when a webhook target redirects to a third-party host.
+
+### Added
+
+- **Sentry as a built-in inbound webhook source type.** Create an inbound source of type `sentry` and point a Sentry internal integration or alert rule action at the displayed URL. The signature (`Sentry-Hook-Signature`, HMAC-SHA256) is verified automatically. Issue webhooks (`created`, `resolved`, `unresolved`) and issue alert notifications are both understood: title, culprit, level, project, environment and platform are written into the issue description; Sentry severity is mapped to a Veqsio priority (`fatal` → Highest … `debug` → Lowest, overridable with `priorityMap`); a `resolved` alert closes the issue; re-opens deduplicate by Sentry issue id. The source shows the expected signature header in the UI.
+- **`resolvedWhen` condition for inbound webhook source mappings.** A generic source mapping can now declare when a payload means "resolved": `resolvedWhen: { path: "status", equals: ["resolved", "ok"] }`. When matched the source closes the linked issue (same deduplication as the `dedupKey` template); case-insensitive, accepts a single string or a list. Previously only the Sentry source could close issues automatically.
+- MFA enable and recovery-code regeneration now require the user's password when the account has one; SSO-only accounts (no local password) are unaffected.
+- Config-as-code import: `auditRetentionDays` above the community limit is now rejected on dry-run just as `PUT /admin/settings` rejects it; the `dryRun` parameter defaults to `true` on both the server and in the import UI.
+- Inbound webhook sources: `actorUserId` is now validated to be a member of the target project with the Create Issue permission, preventing privilege escalation via the mapping.
+- Template catalog signature now covers a `publishedAt` timestamp; the product rejects a catalog whose timestamp predates the currently cached one (rollback protection). Existing catalogs without a timestamp are still accepted (backward compatible).
+
 ## [1.6.1] - 2026-12-15
 
 [security]

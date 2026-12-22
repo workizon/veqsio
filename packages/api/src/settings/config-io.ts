@@ -9,6 +9,7 @@ import * as schema from '@veqsio/db';
 import { db } from '../db';
 import { FEATURES, disabledFeatures, invalidateFeatures, invalidateProjectFeatures, setFeatureEnabled } from '../features';
 import { SETTINGS, getInstanceSettings, updateInstanceSettings } from './instance';
+import { hasFeature } from '../license';
 import { exportSchema, planSchemaImport, type SchemaExport } from './config-io-schema';
 
 /** Version 2 adds the schema part (issue types, statuses, workflows, schemes, custom fields). Version 1 documents are still accepted. */
@@ -70,6 +71,12 @@ export async function importConfig(doc: unknown, dryRun: boolean): Promise<Impor
   for (const [k, v] of Object.entries(settings)) {
     if (NOT_IN_CONFIG.has(k)) { report.warnings.push(`setting ${k} is not part of a configuration document and was ignored (change it under Administration > Settings)`); continue; }
     if (JSON.stringify(current[k]) !== JSON.stringify(v)) { settingsPatch[k] = v; report.changes.push(`setting ${k}`); }
+  }
+  // License-gated settings: apply the same gates as PUT /admin/settings so a config document
+  // cannot bypass them. ipAllowlist* is already excluded via NOT_IN_CONFIG above.
+  const retentionDays = settingsPatch.auditRetentionDays;
+  if (typeof retentionDays === 'number' && retentionDays > 0 && !hasFeature('audit_retention')) {
+    report.errors.push('auditRetentionDays > 0 requires an Enterprise licence (audit_retention)');
   }
   // dry validation through the real validator (it throws nothing, it returns errors)
   const check = await validateSettings(settingsPatch);

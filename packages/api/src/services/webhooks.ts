@@ -5,6 +5,7 @@ import { eq, and, desc, isNull, or } from 'drizzle-orm';
 import { dispatchPluginEvent } from '../plugins/events';
 import { dispatchChatNotification } from '../integrations/notify';
 import { webhookDeliveries as webhookDeliveryCounter } from '../ops/metrics';
+import { encryptSecret, decryptSecret } from '../auth/secrets';
 
 export type WebhookEvent =
   | 'issue.created'
@@ -47,7 +48,7 @@ export async function registerWebhook(
     .values({
       projectId,
       url,
-      secret: secret || null,
+      secretEnc: secret ? encryptSecret(secret) : null,
       events: filtered,
       active: true,
       failureCount: 0,
@@ -72,7 +73,7 @@ export async function updateWebhook(
   if (data.events != null && Array.isArray(data.events)) {
     update.events = data.events.filter((e: string) => ALL_EVENTS.includes(e as WebhookEvent));
   }
-  if (data.secret !== undefined) update.secret = data.secret || null;
+  if (data.secret !== undefined) { update.secretEnc = data.secret ? encryptSecret(data.secret) : null; update.secret = null; }
   if (data.active !== undefined) {
     update.active = data.active;
     if (data.active) update.failureCount = 0;
@@ -109,6 +110,13 @@ export async function getWebhookDeliveries(
     .orderBy(desc(schema.webhookDeliveries.createdAt))
     .limit(limit);
 }
+
+function resolveWebhookSecret(hook: typeof schema.webhooks.$inferSelect): string | null {
+  if (hook.secretEnc) return decryptSecret(hook.secretEnc);
+  return hook.secret ?? null; // legacy plaintext — still readable during migration
+}
+
+const RESPONSE_BODY_LIMIT = 10_240; // 10 KiB — enough for any error message; prevents memory exhaustion
 
 async function generateHmacSignature(payload: string, secret: string): Promise<string> {
   const encoder = new TextEncoder();
@@ -168,16 +176,19 @@ export async function deliverWebhook(event: WebhookEvent, payload: Record<string
   });
 
   for (const hook of allHooks) {
-    const body = JSON.stringify({ event, timestamp: new Date().toISOString(), payload });
+    const timestamp = new Date().toISOString();
+    const body = JSON.stringify({ event, timestamp, payload });
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
       'User-Agent': 'Veqsio-Webhook/1.0',
       'X-Veqsio-Event': event,
       'X-Veqsio-Delivery': crypto.randomUUID(),
+      'X-Veqsio-Timestamp': timestamp,
     };
 
-    if (hook.secret) {
-      const signature = await generateHmacSignature(body, hook.secret);
+    const secret = resolveWebhookSecret(hook);
+    if (secret) {
+      const signature = await generateHmacSignature(body, secret);
       headers['X-Veqsio-Signature'] = `sha256=${signature}`;
     }
 
@@ -196,7 +207,8 @@ export async function deliverWebhook(event: WebhookEvent, payload: Record<string
           signal: AbortSignal.timeout(30000),
         });
         responseStatus = res.status;
-        responseBody = await res.text();
+        const raw = await res.text();
+        responseBody = raw.length > RESPONSE_BODY_LIMIT ? raw.slice(0, RESPONSE_BODY_LIMIT) + '…' : raw;
         if (res.ok) {
           success = true;
           break;
@@ -274,16 +286,19 @@ export async function testWebhook(id: number, event?: string): Promise<{ success
   if (event !== undefined && !SAMPLE_PAYLOADS[event as WebhookEvent]) return { success: false, error: `No sample for event ${event}` };
 
   const sent = event ?? 'ping';
-  const body = JSON.stringify({ event: sent, timestamp: new Date().toISOString(), payload: event ? { ...SAMPLE_PAYLOADS[event as WebhookEvent], test: true } : { test: true } });
+  const timestamp = new Date().toISOString();
+  const body = JSON.stringify({ event: sent, timestamp, payload: event ? { ...SAMPLE_PAYLOADS[event as WebhookEvent], test: true } : { test: true } });
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     'User-Agent': 'Veqsio-Webhook/1.0',
     'X-Veqsio-Event': sent,
     'X-Veqsio-Delivery': crypto.randomUUID(),
+    'X-Veqsio-Timestamp': timestamp,
   };
 
-  if (hook.secret) {
-    const signature = await generateHmacSignature(body, hook.secret);
+  const secret = resolveWebhookSecret(hook);
+  if (secret) {
+    const signature = await generateHmacSignature(body, secret);
     headers['X-Veqsio-Signature'] = `sha256=${signature}`;
   }
 
@@ -295,7 +310,8 @@ export async function testWebhook(id: number, event?: string): Promise<{ success
       // @ts-ignore
       signal: AbortSignal.timeout(30000),
     });
-    const responseBody = await res.text();
+    const raw = await res.text();
+    const responseBody = raw.length > RESPONSE_BODY_LIMIT ? raw.slice(0, RESPONSE_BODY_LIMIT) + '…' : raw;
     return { success: res.ok, responseStatus: res.status, responseBody };
   } catch (err) {
     return { success: false, error: err instanceof Error ? err.message : String(err) };

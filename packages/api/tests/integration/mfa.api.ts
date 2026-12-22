@@ -48,12 +48,13 @@ describe('Two-step sign-in (TOTP)', () => {
     const [row] = await db.select().from(schema.userMfa).where(eq(schema.userMfa.userId, userId));
     expect(row.secretEnc).toStartWith('v1.');
     expect(row.secretEnc).not.toContain(secret);
-    expect((await app.request('/rest/auth/1/mfa/enable', json({ code: '000000' }, cookie))).status).toBe(400);
+    expect((await app.request('/rest/auth/1/mfa/enable', json({ code: '000000', password: 'admin123' }, cookie))).status).toBe(400);
+    expect((await app.request('/rest/auth/1/mfa/enable', json({ code: codeAt(secret), password: 'wrongpw' }, cookie))).status).toBe(400);
     expect((await password()).status).toBe(200); // still no second step
   });
 
   test('a right code turns it on and returns ten recovery codes', async () => {
-    const res = await app.request('/rest/auth/1/mfa/enable', json({ code: codeAt(secret) }, cookie));
+    const res = await app.request('/rest/auth/1/mfa/enable', json({ code: codeAt(secret), password: 'admin123' }, cookie));
     expect(res.status).toBe(200);
     recovery = (await res.json()).recoveryCodes;
     expect(recovery).toHaveLength(10);

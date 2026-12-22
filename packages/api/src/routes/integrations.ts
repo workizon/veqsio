@@ -13,6 +13,7 @@ import { sessionMiddleware, requireAuth } from '../auth/middleware';
 import type { AppContext } from '../auth/middleware';
 import { requirePermission } from '../middleware/permissions';
 import { requireGlobalPermission } from '../rbac/middleware';
+import { hasProjectPermission } from '../rbac/service';
 import { decryptSecret, encryptSecret, secretsConfigured } from '../auth/secrets';
 import { assertPublicUrl } from '../plugins/ssrf';
 import { getClientIP, isAllowed } from '../middleware/rate-limit';
@@ -156,6 +157,7 @@ async function validateTargets(projectId: number, issueTypeId: number | null | u
   if (actorUserId) {
     const [u] = await db.select().from(schema.users).where(eq(schema.users.id, actorUserId)).limit(1);
     if (!u || u.active === false) return 'Unknown or inactive actor user';
+    if (!(await hasProjectPermission(actorUserId, projectId, 'CREATE_ISSUE'))) return 'Actor user must be a project member with Create Issue permission';
   }
   return null;
 }

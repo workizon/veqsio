@@ -45,7 +45,7 @@ function ConfigAsCode() {
   const run = async (body: unknown, dryRun: boolean) => {
     setBusy(true)
     try {
-      const res = await fetch(`/rest/api/2/admin/config/import${dryRun ? '?dryRun=true' : ''}`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      const res = await fetch(`/rest/api/2/admin/config/import${dryRun ? '' : '?dryRun=false'}`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       setReport(await res.json())
     } catch (e) { toast((e as Error).message, 'error') } finally { setBusy(false) }
   }

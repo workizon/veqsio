@@ -81,7 +81,7 @@ app.get('/rest/api/2/admin/config/export', requireAuth, requireGlobalPermission(
 
 app.post('/rest/api/2/admin/config/import', requireAuth, requireGlobalPermission('SYSTEM_ADMIN'), async (c) => {
   const doc = await c.req.json().catch(() => null);
-  const report = await importConfig(doc, c.req.query('dryRun') === 'true');
+  const report = await importConfig(doc, c.req.query('dryRun') !== 'false');
   return c.json(report, report.errors.length ? 400 : 200);
 });
 
