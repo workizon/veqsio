@@ -72,7 +72,7 @@ The complete list: [docs/features.md](docs/features.md).
 - **Backlog Doctor:** a weekly report of stale, unassigned, unprioritised and duplicate-looking issues. Works without a model.
 - **Customer Signal Intelligence:** which open issues affect the most customers, and which customers are at risk. Works without a model.
 
-Model-backed features are off until an administrator configures a provider: a self-hosted model (Ollama, vLLM, LM Studio) or an API provider. An external provider receives the data needed for the request. The AI features have so far been tested with a stub provider, not yet against real models. Details: [AI features](https://veqsio.com/docs/ai) and [setup](docs/features.md#ai-assist-setup).
+Model-backed features are off until an administrator configures a provider: a self-hosted model (Ollama, vLLM, LM Studio) or an API provider. An external provider receives the data needed for the request. Natural-language search, issue summaries, triage, sprint suggestions, automation rule drafts and release notes have been tried with `gpt-oss-120b` on Groq; other models and providers have not been tried yet. Details: [AI features](https://veqsio.com/docs/ai) and [setup](docs/features.md#ai-assist-setup).
 
 ## Editions
 
