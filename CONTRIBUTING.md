@@ -2,7 +2,7 @@
 
 Thanks for your interest in Veqsio!
 
-> **Pull requests from outside Workizon are not accepted yet.** The [Contributor License Agreement](CLA.md) is still being finalised, so please do not open a pull request for now. Questions, bug reports and feature ideas are welcome by e-mail (see [veqsio.com/sla](https://veqsio.com/sla)). This page will be updated when contributions open.
+> **Pull requests from outside Workizon are not accepted yet.** The [Contributor License Agreement](CLA.md) is still being finalised, so please do not open a pull request for now. Bug reports and feature ideas are welcome in [GitHub Issues](https://github.com/workizon/veqsio/issues); support and private questions go by e-mail (see [veqsio.com/sla](https://veqsio.com/sla)). This page will be updated when contributions open.
 
 The checks and code guidelines below describe how the project is built, also for anyone maintaining a fork.
 

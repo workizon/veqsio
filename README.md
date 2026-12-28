@@ -255,7 +255,7 @@ Open-source projects get every paid feature, including the Enterprise modules, f
 
 ## Contributing
 
-**External pull requests are not accepted yet** while the Contributor License Agreement is being finalised. Questions, bug reports and support go by e-mail (see [veqsio.com/sla](https://veqsio.com/sla)), not through GitHub issues. See [`CONTRIBUTING.md`](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). Security: see [`SECURITY.md`](SECURITY.md) (report vulnerabilities privately) and [`docs/security.md`](docs/security.md) for the security model.
+**External pull requests are not accepted yet** while the Contributor License Agreement is being finalised. Bug reports and feature ideas are welcome in [GitHub Issues](https://github.com/workizon/veqsio/issues); support and private questions go by e-mail (see [veqsio.com/sla](https://veqsio.com/sla)). See [`CONTRIBUTING.md`](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). Security: see [`SECURITY.md`](SECURITY.md) (report vulnerabilities privately) and [`docs/security.md`](docs/security.md) for the security model.
 
 ## Enterprise SSO & provisioning
 
