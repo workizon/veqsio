@@ -12,7 +12,7 @@ import { normalizeEntries } from '../lib/ip-allowlist';
 export type SettingType = 'int' | 'bool' | 'text' | 'list' | 'enum';
 export interface SettingDef {
   key: string;
-  group: 'Security' | 'Public access' | 'Attachments' | 'Maintenance' | 'Announcement' | 'Terminology' | 'Workflow' | 'Updates' | 'Pages';
+  group: 'Security' | 'Public access' | 'Attachments' | 'Maintenance' | 'Announcement' | 'Terminology' | 'Workflow' | 'Updates' | 'Pages' | 'Backlog Doctor';
   label: string;
   description: string;
   type: SettingType;
@@ -55,6 +55,10 @@ export const SETTINGS: readonly SettingDef[] = [
   { key: 'announcementEnabled', group: 'Announcement', label: 'Show announcement banner', description: 'A banner at the top of every page, also on the sign-in page.', type: 'bool', default: false },
   { key: 'announcementLevel', group: 'Announcement', label: 'Banner style', description: 'Information, warning or critical.', type: 'enum', default: 'info', options: ['info', 'warning', 'critical'] },
   { key: 'announcementMessage', group: 'Announcement', label: 'Banner text', description: 'Plain text, up to 500 characters.', type: 'text', default: '', maxLength: 500 },
+  { key: 'backlogDoctorEnabled', group: 'Backlog Doctor', label: 'Enable Backlog Doctor', description: 'Run the scheduled backlog health scan and deliver the report to administrators in their inbox.', type: 'bool', default: true },
+  { key: 'backlogDoctorStaleDays', group: 'Backlog Doctor', label: 'Stale after (days)', description: 'An open issue with no activity for this many days is flagged as stale.', type: 'int', default: 90, min: 7, max: 365 },
+  { key: 'backlogDoctorWeekday', group: 'Backlog Doctor', label: 'Report day (UTC)', description: 'Day of the week to run and send the backlog health report.', type: 'enum', default: 'mon', options: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] },
+  { key: 'backlogDoctorHour', group: 'Backlog Doctor', label: 'Report hour (UTC, 0–23)', description: 'Hour of the day to run and send the backlog health report.', type: 'int', default: 8, min: 0, max: 23 },
 ];
 
 type Values = Record<string, number | boolean | string | string[]>;

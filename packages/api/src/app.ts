@@ -118,6 +118,8 @@ import { cloudMode } from './cloud/mode';
 import cloudRoutes from './routes/cloud';
 import telemetryRoutes from './routes/telemetry';
 import adminIssueSecurityRoutes from './routes/admin-issue-security';
+import adminBacklogRoutes from './routes/admin-backlog';
+import adminCustomerSignalsRoutes from './routes/admin-customer-signals';
 
 const app = new Hono<AppContext>();
 
@@ -175,6 +177,8 @@ app.route('/', customerRoutes);
 app.route('/', adminWorkflowRoutes);
 app.route('/', adminTemplateRoutes);
 app.route('/', adminIssueSecurityRoutes);
+app.route('/', adminBacklogRoutes);
+app.route('/', adminCustomerSignalsRoutes);
 app.route('/', authRoutes);
 app.route('/', issueRoutes);
 app.route('/', issueHistoryRoutes);

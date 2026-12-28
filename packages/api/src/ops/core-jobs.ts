@@ -10,6 +10,7 @@ import { runDueRecurring } from '../recurring/service';
 import { runOncallEscalation } from '../oncall/escalation';
 import { runAuditRetention } from '../audit/retention';
 import { runUsageReport } from '../telemetry/report';
+import { runBacklogDoctorJob } from '../backlog/doctor';
 import { defineJob, type JobDef } from './jobs';
 
 /**
@@ -42,5 +43,7 @@ export function coreJobs(): JobDef<any>[] {
       describe: (r) => r === 'sent' && '[usage-stats] anonymous usage report sent' }),
     defineJob({ name: 'oncall-escalation', feature: 'oncall', everyMs: 60_000, run: () => runOncallEscalation(),
       describe: (n) => n > 0 && `[oncall] ${n} unacknowledged alert(s) escalated` }),
+    defineJob({ name: 'backlog-doctor', feature: 'backlog-doctor', everyMs: 30 * 60_000, run: () => runBacklogDoctorJob(),
+      describe: (r) => r.ran && `[backlog-doctor] Report sent: ${r.stale} stale, ${r.noAssignee} unassigned, ${r.noPriority} without priority, ${r.duplicates} duplicate group(s)` }),
   ];
 }

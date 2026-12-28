@@ -10,10 +10,10 @@ import { decryptSecret, encryptSecret, secretsConfigured } from '../auth/secrets
 import { createProvider, PROVIDER_KINDS, validateBaseUrl, type AiProvider, type ProviderKind } from './provider';
 import { DEFAULT_MAX_INPUT_CHARS, MAX_MAX_INPUT_CHARS, MIN_MAX_INPUT_CHARS } from './prompts';
 
-export const FEATURE_KEYS = ['classify', 'summarize', 'similar', 'release_notes', 'review', 'rule_draft'] as const;
+export const FEATURE_KEYS = ['classify', 'summarize', 'similar', 'release_notes', 'review', 'rule_draft', 'backlog_insights', 'ask_veqsio'] as const;
 export type FeatureKey = (typeof FEATURE_KEYS)[number];
 export type Features = Record<FeatureKey, boolean>;
-export const DEFAULT_FEATURES: Features = { classify: true, summarize: true, similar: true, release_notes: true, review: true, rule_draft: true };
+export const DEFAULT_FEATURES: Features = { classify: true, summarize: true, similar: true, release_notes: true, review: true, rule_draft: true, backlog_insights: true, ask_veqsio: true };
 
 export interface AiSettings {
   enabled: boolean;
@@ -74,6 +74,8 @@ export function publicFeatures(s: AiSettings): { enabled: boolean; features: Fea
       review: on && s.features.review,
       rule_draft: on && s.features.rule_draft,
       similar: s.features.similar,
+      backlog_insights: on && s.features.backlog_insights,
+      ask_veqsio: on && s.features.ask_veqsio,
     },
   };
 }
@@ -90,6 +92,8 @@ export const settingsInput = z.object({
   features: z.object({
     classify: z.boolean().optional(), summarize: z.boolean().optional(),
     similar: z.boolean().optional(), release_notes: z.boolean().optional(), review: z.boolean().optional(), rule_draft: z.boolean().optional(),
+    backlog_insights: z.boolean().optional(),
+    ask_veqsio: z.boolean().optional(),
   }).strict().optional(),
 }).strict();
 export type SettingsInput = z.infer<typeof settingsInput>;

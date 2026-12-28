@@ -70,6 +70,8 @@ export const ADMIN_LINKS: NavLink[] = [
   { label: 'Notification helper', href: '/admin/notification-helper', hint: 'Would a user get an e-mail, and why' },
   { label: 'Audit log', href: '/admin/audit' },
   { label: 'Configuration health', href: '/admin/health', hint: 'Misconfiguration, background jobs, last verified backup' },
+  { label: 'Backlog Health', href: '/admin/backlog', hint: 'Weekly scan for stale issues, gaps and duplicates', feature: 'backlog-doctor' },
+  { label: 'Customer Signal Intelligence', href: '/admin/customer-signals', hint: 'Issues and customers with the most impact', feature: 'customer-signals' },
   { label: 'Logs and slow queries', href: '/admin/logs', hint: 'Application log, log level, slowest queries' },
   { label: 'Storage', href: '/admin/storage', hint: 'Attachment storage per project and limits' },
   { label: 'REST API reference', href: '/api-docs', hint: 'OpenAPI 3.1 description of every endpoint' },

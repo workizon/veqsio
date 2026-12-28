@@ -21,12 +21,14 @@ import {
   Loader2,
   Inbox,
   Info,
+  Sparkles,
 } from 'lucide-react'
 import { ThemeToggle } from './theme-toggle'
 import { useUIStore } from './ui-store'
 import { useInbox, useMarkInboxRead } from '@/hooks/use-inbox'
 import { toast } from './toast'
 import { CreateIssueDialog } from './create-issue-dialog'
+import { AskVeqsioModal } from './ask-veqsio-modal'
 import { TopNav, AdminMenu } from './top-nav'
 import { BrandLockup } from './brand-logo'
 import { signOut } from '@/lib/session'
@@ -53,7 +55,7 @@ function SearchChip() {
       aria-label={tr('Search or jump to…')}
       className="relative flex items-center w-9 sm:w-full max-w-sm h-9 bg-[var(--surface-1)] border border-[var(--surface-3)] rounded-lg sm:pl-10 sm:pr-16 text-sm text-left text-[var(--text-tertiary)] transition-all hover:border-[var(--brand-300)] hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-200)]"
     >
-      <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4" aria-hidden="true" />
+      <Search className="absolute left-1/2 -translate-x-1/2 sm:left-3 sm:translate-x-0 top-1/2 -translate-y-1/2 w-4 h-4" aria-hidden="true" />
       <span className="hidden sm:inline truncate">{tr('Search or jump to…')}</span>
       <span className="absolute right-2 top-1/2 -translate-y-1/2 hidden sm:inline-flex" aria-hidden="true"><kbd className="veqsio-kbd">{mac ? '⌘' : 'Ctrl'} K</kbd></span>
     </button>
@@ -174,13 +176,13 @@ export function Header({ onMenuToggle }: { onMenuToggle?: () => void }) {
   const router = useRouter()
   const [userMenuOpen, setUserMenuOpen] = useState(false)
   const { data: me } = useMyself()
-  const { createOpen, setCreateOpen } = useUIStore()
+  const { createOpen, setCreateOpen, askOpen, setAskOpen } = useUIStore()
   const { t } = useTerm()
   const liveStatus = useRealtimeStatus()
 
   return (
     <header className="veqsio-header h-header fixed top-0 right-0 left-0 z-30 flex items-center gap-2 px-3 lg:px-4">
-      <div className="flex items-center gap-1">
+      <div className="flex-1 flex items-center gap-1">
         {onMenuToggle && (
           <button
             onClick={onMenuToggle}
@@ -202,7 +204,7 @@ export function Header({ onMenuToggle }: { onMenuToggle?: () => void }) {
       </div>
 
       {/* Right actions */}
-      <div className="flex items-center gap-1 sm:gap-2 ml-2 flex-shrink-0">
+      <div className="flex-1 flex items-center gap-1 sm:gap-2 justify-end">
         {(liveStatus === 'reconnecting' || liveStatus === 'disconnected') && (
           <span role="status" className="hidden md:inline text-xs rounded bg-[var(--surface-2)] text-[var(--warning)] px-2 py-1" title={tr('Live updates are paused; the page refreshes normally.')}>
             {liveStatus === 'reconnecting' ? tr('Reconnecting…') : tr('Offline')}
@@ -215,6 +217,15 @@ export function Header({ onMenuToggle }: { onMenuToggle?: () => void }) {
         >
           <Plus className="w-4 h-4" />
           <span className="hidden sm:inline">{tr('Create')}</span>
+        </button>
+
+        <button
+          className="veqsio-btn-ghost p-2 hidden sm:flex"
+          title={tr('Ask Veqsio (AI search)')}
+          aria-label={tr('Ask Veqsio')}
+          onClick={() => setAskOpen(true)}
+        >
+          <Sparkles className="w-5 h-5" />
         </button>
 
         <button className="veqsio-btn-ghost p-2 hidden sm:flex" title={tr('Keyboard shortcuts (Ctrl+/)')} aria-label={tr('Keyboard shortcuts')} onClick={() => useUIStore.getState().setShortcutsOpen(true)}>
@@ -293,6 +304,7 @@ export function Header({ onMenuToggle }: { onMenuToggle?: () => void }) {
       </div>
 
       <CreateIssueDialog isOpen={createOpen} onClose={() => setCreateOpen(false)} />
+      {askOpen && <AskVeqsioModal onClose={() => setAskOpen(false)} />}
     </header>
   )
 }

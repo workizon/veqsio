@@ -4,6 +4,18 @@ All notable changes to Veqsio (community edition). The format follows [Keep a Ch
 version numbers follow [Semantic Versioning](https://semver.org/). Every `## [x.y.z]` section is published as the notes of the GitHub
 release `vx.y.z` (see `scripts/release.sh`). The enterprise edition (`veqsio-ee`) uses the same version numbers.
 
+## [1.7.0] - 2026-12-28
+
+### Added
+
+- **Backlog Doctor** – weekly automated backlog health scan. Administrators receive an inbox notification and can open the full report at Administration → Backlog Health. The report lists stale issues (no activity beyond a configurable threshold), unassigned issues, issues without priority and clusters of potential duplicates (Dice-coefficient similarity ≥ 0.6, up to 300 candidates). Four new settings control the feature: enabled, stale threshold (days), day of week and hour (UTC). The job runs every 30 minutes and uses a database advisory claim so it fires only once per configured window, even in a multi-node setup.
+- **AI backlog insights** (`backlog_insights` AI feature) – when AI is configured, the Backlog Doctor report includes a 3–5 sentence executive summary plus four numbered action items generated from the scan data. The model never receives issue content; it receives only aggregate counts and the top-N issue keys and titles already present in the report.
+- **Sprint planning suggestions** (`backlog_insights` AI feature) – on the Backlog Health page, an administrator enters a project key and receives a ranked list of up to 10 backlog issues suggested for the next sprint. The model weighs priority, customer impact (from the Customers module) and time in backlog; only issues the caller can browse are considered.
+- **Ask Veqsio** (`ask_veqsio` AI feature) – natural-language issue search, accessible from the ✦ button in the top navigation bar. The model receives the user's query together with an anonymised context (project keys and names, priority names, issue type names and status names) and returns a structured filter that is executed server-side. Results include only issues the caller has permission to browse. Can be enabled or disabled independently in AI settings.
+- **Customer Signal Intelligence** (Administration → Customer Signal Intelligence) – a dashboard for teams using the Customers module. Shows the open issues with the highest customer count, customers at risk (linked to two or more open high-priority issues), and the top customers by open-issue count. The page also surfaces a customer count badge on individual issues via a new `GET /rest/api/2/issue/:key/customer-count` endpoint.
+- Translations for all new UI strings in German, Spanish, Russian, French, Italian, Polish, Portuguese, Turkish, Japanese, Korean, Chinese and Hindi.
+- Mobile search bar: the search icon is now vertically centred correctly on small screens.
+
 ## [1.6.2] - 2026-12-22
 
 ### Security

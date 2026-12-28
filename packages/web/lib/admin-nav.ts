@@ -85,6 +85,8 @@ const BASE: AdminSection[] = [
       L('Licence', '/admin/license'),
       L('Appearance', '/admin/appearance'),
       L('Configuration health', '/admin/health'),
+      L('Backlog Health', '/admin/backlog', 'Weekly scan for stale issues, gaps and duplicates', 'backlog-doctor'),
+      L('Customer Signal Intelligence', '/admin/customer-signals', 'Issues and customers with the most impact', 'customer-signals'),
       L('Logs and slow queries', '/admin/logs', 'Application log, log level, slowest queries'),
       L('Storage', '/admin/storage', 'Attachment storage per project and limits'),
       L('System info', '/admin?tab=info', 'Version, uptime and database'),

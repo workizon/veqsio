@@ -201,7 +201,7 @@ describe('similar terms and feature flags', () => {
   test('defaults: disabled, similar still on', () => {
     const f = publicFeatures(DEFAULT_SETTINGS);
     expect(f.enabled).toBe(false);
-    expect(f.features).toEqual({ classify: false, summarize: false, release_notes: false, review: false, rule_draft: false, similar: true });
+    expect(f.features).toEqual({ classify: false, summarize: false, release_notes: false, review: false, rule_draft: false, similar: true, backlog_insights: false });
     expect(normalizeFeatures({ similar: false, junk: 1 }).similar).toBe(false);
   });
 

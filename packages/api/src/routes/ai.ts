@@ -6,7 +6,7 @@ import { requireGlobalPermission } from '../rbac/middleware'
 import { loadSettings, publicFeatures, saveSettings, settingsInput, toAdminView } from '../ai/config'
 import { usageSummary } from '../ai/limits'
 import {
-  AiHttpError, draftAutomationRule, draftPostIncidentReview, draftReleaseNotes, similarForDraft, similarForIssue, suggestTriage, summarizeIssue, testConnection,
+  AiHttpError, askVeqsio, draftAutomationRule, draftPostIncidentReview, draftReleaseNotes, similarForDraft, similarForIssue, suggestTriage, summarizeIssue, testConnection,
 } from '../ai/service'
 
 const app = new Hono<AppContext>()
@@ -81,5 +81,9 @@ app.post('/rest/api/2/automation/ai/draft', requireAuth,
 app.post('/rest/api/2/project/:key/ai/release-notes', requireAuth,
   zValidator('json', z.object({ versionId: z.number().int().positive() }).strict()),
   (c) => guarded(c, () => draftReleaseNotes(c.get('user')!, c.req.param('key'), c.req.valid('json').versionId)))
+
+app.post('/rest/api/2/ai/ask', requireAuth,
+  zValidator('json', z.object({ query: z.string().trim().min(1).max(500) }).strict()),
+  (c) => guarded(c, () => askVeqsio(c.get('user')!, c.req.valid('json').query)))
 
 export default app

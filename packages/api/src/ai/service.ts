@@ -3,7 +3,7 @@
  * the caller may see. The model never gets tools; its output is validated before it is returned.
  * Nothing here applies a change to any issue.
  */
-import { and, asc, desc, eq, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, gte, ilike, inArray, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import * as schema from '@veqsio/db';
 import { db } from '../db';
 import { checkProjectPermission } from '../middleware/permissions';
@@ -13,8 +13,10 @@ import { acquireSlot, AiLimitError, recordTokens, refundUsage, reserveDailyUsage
 import { isConfigured, loadSettings, resolveProvider, type AiSettings, type FeatureKey } from './config';
 import { AiProviderError } from './provider';
 import {
-  buildReleaseNotesPrompt, buildRerankPrompt, buildReviewPrompt, buildSuggestPrompt, buildSummarizePrompt,
-  parseRerank, sanitizeOutput, validateSuggestion, type BuiltPrompt, type NamedId, type Suggestion,
+  buildBacklogInsightsPrompt, buildReleaseNotesPrompt, buildRerankPrompt, buildReviewPrompt, buildSuggestPrompt,
+  buildSprintSuggestionsPrompt, buildSummarizePrompt, parseRerank, parseSprintSuggestions, sanitizeOutput,
+  buildAskVeqsioPrompt, parseAskVeqsioResult,
+  validateSuggestion, type BacklogStats, type BuiltPrompt, type NamedId, type Suggestion, type SprintSuggestion, type AskVeqsioResult,
 } from './prompts';
 import { issueVisibleSql } from '../security/issue-security';
 import { buildRulePrompt, parseRuleDraft, type RuleDraft } from './rules';
@@ -245,6 +247,229 @@ export async function draftReleaseNotes(user: User, projectKey: string, versionI
   const prompt = buildReleaseNotesPrompt({ name: version.name, description: version.description }, rows, s.maxInputChars);
   const text = await runLlm(user, 'release_notes', s, prompt);
   return { notes: sanitizeOutput(text, 8000), issueCount: rows.length, truncated: prompt.truncated, generatedAt: new Date().toISOString() };
+}
+
+/* ------------------------------ Backlog insights ------------------------------ */
+
+/** System-level LLM call with no per-user quota: for background jobs. Still uses the concurrency slot. */
+async function runSystemLlm(s: AiSettings, prompt: BuiltPrompt): Promise<string> {
+  const release = await acquireSlot();
+  try {
+    const provider = resolveProvider(s);
+    const res = await provider.complete({ system: prompt.system, messages: prompt.messages, maxTokens: prompt.maxTokens, signal: AbortSignal.timeout(90_000) });
+    return res.text;
+  } finally {
+    await release();
+  }
+}
+
+/** Generate a natural-language executive summary + action items from a BacklogReport. Returns null if AI not available. */
+export async function generateBacklogInsights(stats: BacklogStats): Promise<string | null> {
+  const s = await loadSettings();
+  if (!isConfigured(s) || !s.features.backlog_insights) return null;
+  try {
+    const text = await runSystemLlm(s, buildBacklogInsightsPrompt(stats, s.maxInputChars));
+    return sanitizeOutput(text, 2000);
+  } catch {
+    return null;
+  }
+}
+
+/** Sprint planning AI: suggest the best backlog issues to pull into the next sprint for a given project. */
+export async function suggestSprintIssues(user: User, projectKey: string): Promise<{ suggestions: SprintSuggestion[]; candidateCount: number; generatedAt: string }> {
+  const s = await llmSettings('backlog_insights');
+  const [project] = await db.select({ id: schema.projects.id, name: schema.projects.name }).from(schema.projects).where(eq(schema.projects.projectKey, projectKey.toUpperCase())).limit(1);
+  if (!project || !(await checkProjectPermission(user, project.id, 'BROWSE_PROJECTS'))) throw notFound();
+
+  const openIssues = await db
+    .select({
+      issueKey: schema.issues.issueKey,
+      summary: schema.issues.summary,
+      priorityName: schema.priorities.name,
+      typeName: schema.issueTypes.name,
+      storyPoints: schema.issues.storyPoints,
+      updatedAt: schema.issues.updatedAt,
+      createdAt: schema.issues.createdAt,
+    })
+    .from(schema.issues)
+    .leftJoin(schema.priorities, eq(schema.priorities.id, schema.issues.priorityId))
+    .innerJoin(schema.issueTypes, eq(schema.issueTypes.id, schema.issues.issueTypeId))
+    .innerJoin(schema.statuses, eq(schema.statuses.id, schema.issues.statusId))
+    .where(and(
+      eq(schema.issues.projectId, project.id),
+      isNull(schema.issues.resolutionId),
+      ne(schema.statuses.category, 'done'),
+    ))
+    .orderBy(asc(schema.priorities.sortOrder), desc(schema.issues.updatedAt))
+    .limit(80);
+
+  if (openIssues.length === 0) return { suggestions: [], candidateCount: 0, generatedAt: new Date().toISOString() };
+
+  const issueIds = openIssues.map((i) => i.issueKey);
+  const issueRows = await db.select({ issueKey: schema.issues.issueKey, issueId: schema.issues.id }).from(schema.issues).where(inArray(schema.issues.issueKey, issueIds));
+  const idMap = new Map(issueRows.map((r) => [r.issueKey, r.issueId]));
+
+  const customerCounts = openIssues.length > 0
+    ? await db.select({ issueId: schema.customerIssueLinks.issueId, cnt: sql<number>`count(*)::int` })
+        .from(schema.customerIssueLinks)
+        .where(inArray(schema.customerIssueLinks.issueId, [...idMap.values()]))
+        .groupBy(schema.customerIssueLinks.issueId)
+    : [];
+  const customerByIssueId = new Map(customerCounts.map((r) => [r.issueId, r.cnt]));
+
+  const now = Date.now();
+  const candidates = openIssues.map((i) => ({
+    issueKey: i.issueKey,
+    summary: i.summary,
+    priority: i.priorityName ?? null,
+    issueType: i.typeName,
+    daysInBacklog: Math.floor((now - new Date(i.createdAt ?? now).getTime()) / 86_400_000),
+    customerCount: customerByIssueId.get(idMap.get(i.issueKey) ?? -1) ?? 0,
+    storyPoints: i.storyPoints ? Number(i.storyPoints) : null,
+  }));
+
+  const text = await runLlm(user, 'backlog_insights', s, buildSprintSuggestionsPrompt(project.name, candidates, s.maxInputChars));
+  const suggestions = parseSprintSuggestions(text, candidates.map((c) => c.issueKey));
+  return { suggestions, candidateCount: candidates.length, generatedAt: new Date().toISOString() };
+}
+
+/* --------------------------------- Ask Veqsio --------------------------------- */
+
+export interface AskIssue {
+  issueKey: string;
+  summary: string;
+  projectKey: string;
+  status: string;
+  statusCategory: string;
+  priority: string | null;
+  assignee: string | null;
+  updatedAt: string;
+}
+
+export async function askVeqsio(user: User, query: string): Promise<{ explanation: string; issues: AskIssue[]; total: number }> {
+  const s = await llmSettings('ask_veqsio');
+  const browsable = await getBrowsableProjectIds(user);
+  if (browsable.length === 0) return { explanation: '', issues: [], total: 0 };
+
+  // Build context for the prompt
+  const [projectRows, priorityRows, typeRows, statusRows] = await Promise.all([
+    db.select({ id: schema.projects.id, projectKey: schema.projects.projectKey, name: schema.projects.name })
+      .from(schema.projects)
+      .where(inArray(schema.projects.id, browsable.slice(0, 100)))
+      .orderBy(asc(schema.projects.name)),
+    db.select({ name: schema.priorities.name }).from(schema.priorities).orderBy(asc(schema.priorities.sortOrder)),
+    db.select({ name: schema.issueTypes.name }).from(schema.issueTypes).orderBy(asc(schema.issueTypes.name)),
+    db.select({ name: schema.statuses.name, category: schema.statuses.category }).from(schema.statuses).orderBy(asc(schema.statuses.name)),
+  ]);
+
+  const ctx = {
+    projects: projectRows.map((p) => ({ key: p.projectKey, name: p.name })),
+    priorities: priorityRows.map((p) => p.name),
+    issueTypes: typeRows.map((t) => t.name),
+    statuses: statusRows,
+  };
+
+  const raw = await runLlm(user, 'ask_veqsio', s, buildAskVeqsioPrompt(query, ctx, s.maxInputChars));
+  const { explanation, filters } = parseAskVeqsioResult(raw, ctx);
+
+  // Build DB query from filters
+  const conditions: ReturnType<typeof eq>[] = [
+    // Always restrict to browsable projects
+    inArray(schema.issues.projectId, browsable) as any,
+  ];
+
+  if (filters.projectKeys?.length) {
+    const pids = projectRows.filter((p) => filters.projectKeys!.includes(p.projectKey)).map((p) => p.id);
+    if (pids.length) conditions.push(inArray(schema.issues.projectId, pids) as any);
+  }
+
+  if (filters.priorityNames?.length) {
+    const pids = await db.select({ id: schema.priorities.id }).from(schema.priorities).where(inArray(schema.priorities.name, filters.priorityNames));
+    if (pids.length) conditions.push(inArray(schema.issues.priorityId, pids.map((p) => p.id)) as any);
+  } else if (filters.hasNoPriority) {
+    conditions.push(isNull(schema.issues.priorityId) as any);
+  }
+
+  if (filters.issueTypeNames?.length) {
+    const tids = await db.select({ id: schema.issueTypes.id }).from(schema.issueTypes).where(inArray(schema.issueTypes.name, filters.issueTypeNames));
+    if (tids.length) conditions.push(inArray(schema.issues.issueTypeId, tids.map((t) => t.id)) as any);
+  }
+
+  if (filters.statusNames?.length) {
+    const sids = await db.select({ id: schema.statuses.id }).from(schema.statuses).where(inArray(schema.statuses.name, filters.statusNames));
+    if (sids.length) conditions.push(inArray(schema.issues.statusId, sids.map((s) => s.id)) as any);
+  } else if (filters.statusCategories?.length) {
+    const sids = await db.select({ id: schema.statuses.id }).from(schema.statuses).where(inArray(schema.statuses.category, filters.statusCategories));
+    if (sids.length) conditions.push(inArray(schema.issues.statusId, sids.map((s) => s.id)) as any);
+  }
+
+  if (filters.hasNoAssignee) {
+    conditions.push(isNull(schema.issues.assigneeId) as any);
+  } else if (filters.assigneeSearch !== undefined) {
+    if (filters.assigneeSearch === null) {
+      conditions.push(isNull(schema.issues.assigneeId) as any);
+    } else {
+      const pattern = `%${filters.assigneeSearch}%`;
+      const matchingUsers = await db.select({ id: schema.users.id })
+        .from(schema.users)
+        .where(or(ilike(schema.users.username, pattern), ilike(schema.users.displayName, pattern)));
+      if (matchingUsers.length) conditions.push(inArray(schema.issues.assigneeId, matchingUsers.map((u) => u.id)) as any);
+      else conditions.push(sql`false` as any);
+    }
+  }
+
+  const now = new Date();
+  if (filters.updatedWithinDays) {
+    const cutoff = new Date(now.getTime() - filters.updatedWithinDays * 86_400_000);
+    conditions.push(gte(schema.issues.updatedAt, cutoff) as any);
+  }
+  if (filters.updatedMoreThanDaysAgo) {
+    const cutoff = new Date(now.getTime() - filters.updatedMoreThanDaysAgo * 86_400_000);
+    conditions.push(lte(schema.issues.updatedAt, cutoff) as any);
+  }
+  if (filters.createdWithinDays) {
+    const cutoff = new Date(now.getTime() - filters.createdWithinDays * 86_400_000);
+    conditions.push(gte(schema.issues.createdAt, cutoff) as any);
+  }
+  if (filters.textSearch) {
+    conditions.push(ilike(schema.issues.summary, `%${filters.textSearch}%`) as any);
+  }
+
+  const limit = Math.min(50, filters.limit ?? 20);
+
+  const rows = await db
+    .select({
+      issueKey: schema.issues.issueKey,
+      summary: schema.issues.summary,
+      projectKey: schema.projects.projectKey,
+      status: schema.statuses.name,
+      statusCategory: schema.statuses.category,
+      priority: schema.priorities.name,
+      assignee: schema.users.displayName,
+      updatedAt: schema.issues.updatedAt,
+    })
+    .from(schema.issues)
+    .innerJoin(schema.projects, eq(schema.projects.id, schema.issues.projectId))
+    .innerJoin(schema.statuses, eq(schema.statuses.id, schema.issues.statusId))
+    .leftJoin(schema.priorities, eq(schema.priorities.id, schema.issues.priorityId))
+    .leftJoin(schema.users, eq(schema.users.id, schema.issues.assigneeId))
+    .where(and(...conditions as any[]))
+    .orderBy(desc(schema.issues.updatedAt))
+    .limit(limit + 1);
+
+  const total = rows.length;
+  const issues: AskIssue[] = rows.slice(0, limit).map((r) => ({
+    issueKey: r.issueKey,
+    summary: r.summary,
+    projectKey: r.projectKey,
+    status: r.status,
+    statusCategory: r.statusCategory,
+    priority: r.priority ?? null,
+    assignee: r.assignee ?? null,
+    updatedAt: r.updatedAt ? r.updatedAt.toISOString() : new Date().toISOString(),
+  }));
+
+  return { explanation: sanitizeOutput(explanation, 300), issues, total: total > limit ? total : issues.length };
 }
 
 /** Admin "test connection": a tiny fixed prompt, no user content, counted against nobody's quota. */

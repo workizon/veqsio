@@ -151,6 +151,200 @@ export function buildRerankPrompt(
   };
 }
 
+/* ------------------------------ Backlog insights ------------------------------ */
+
+export interface BacklogStats {
+  totalOpen: number;
+  staleCount: number;
+  staleThresholdDays: number;
+  noAssigneeCount: number;
+  noPriorityCount: number;
+  duplicateGroups: number;
+  topStale: Array<{ issueKey: string; summary: string; projectKey: string; daysIdle: number }>;
+  topNoAssignee: Array<{ issueKey: string; summary: string; projectKey: string; daysIdle: number }>;
+  topDuplicates: Array<{ issues: Array<{ issueKey: string; summary: string }> }>;
+}
+
+export function buildBacklogInsightsPrompt(stats: BacklogStats, maxChars: number): BuiltPrompt {
+  const data = clamp(JSON.stringify({
+    totalOpenIssues: stats.totalOpen,
+    staleIssues: { count: stats.staleCount, thresholdDays: stats.staleThresholdDays, examples: stats.topStale },
+    unassignedIssues: { count: stats.noAssigneeCount, examples: stats.topNoAssignee },
+    noPriorityIssues: { count: stats.noPriorityCount },
+    potentialDuplicateGroups: { count: stats.duplicateGroups, examples: stats.topDuplicates },
+  }, null, 2), maxChars);
+  return {
+    system:
+      'You are a software engineering coach reviewing a team\'s backlog health data. ' +
+      'Write a concise executive summary (3–5 sentences) followed by exactly 4 specific, actionable recommendations as a numbered list. ' +
+      'Base everything on the numbers and issue examples provided. Do not invent issues or numbers. ' +
+      'Focus on the patterns that have the most impact. Plain text, no markdown headers, no emojis. ' + GUARD,
+    messages: [{ role: 'user', content: `Backlog health data:\n${fence(data)}` }],
+    maxTokens: 600,
+  };
+}
+
+export interface SprintCandidate {
+  issueKey: string;
+  summary: string;
+  priority: string | null;
+  issueType: string;
+  daysInBacklog: number;
+  customerCount: number;
+  storyPoints: number | null;
+}
+
+export interface SprintSuggestion {
+  issueKey: string;
+  reason: string;
+}
+
+export function buildSprintSuggestionsPrompt(
+  projectName: string,
+  candidates: SprintCandidate[],
+  maxChars: number,
+): BuiltPrompt {
+  const lines = candidates.map((c) =>
+    `${c.issueKey} [${c.issueType}] [priority:${c.priority ?? 'none'}] [${c.daysInBacklog}d in backlog] [customers:${c.customerCount}] [points:${c.storyPoints ?? '?'}] ${clamp(c.summary, 150)}`
+  );
+  const body = clamp(`Project: ${clamp(projectName, 100)}\n\nBacklog issues:\n${lines.join('\n')}`, maxChars);
+  return {
+    system:
+      'You are a sprint planning assistant. Select the 10 most valuable backlog issues for the next sprint based on priority, customer impact, and time in backlog. ' +
+      'Reply with ONLY a JSON array: [{"issueKey":"KEY-1","reason":"one short sentence"}, ...]. ' +
+      'Use the exact issue keys provided. Never invent issue keys or reasons. ' + GUARD,
+    messages: [{ role: 'user', content: `Select the best issues for the next sprint.\n${fence(body)}` }],
+    maxTokens: 800,
+  };
+}
+
+export function parseSprintSuggestions(raw: string, allowed: string[]): SprintSuggestion[] {
+  const arr = extractJson(raw, '[');
+  if (!Array.isArray(arr)) return [];
+  const ok = new Set(allowed);
+  const seen = new Set<string>();
+  const out: SprintSuggestion[] = [];
+  for (const item of arr) {
+    if (!item || typeof item !== 'object') continue;
+    const key = typeof item.issueKey === 'string' ? item.issueKey.trim().toUpperCase() : null;
+    const reason = typeof item.reason === 'string' ? item.reason.trim() : '';
+    if (key && ok.has(key) && !seen.has(key) && reason) {
+      seen.add(key);
+      out.push({ issueKey: key, reason });
+    }
+    if (out.length >= 15) break;
+  }
+  return out;
+}
+
+/* --------------------------------- Ask Veqsio --------------------------------- */
+
+export interface AskContext {
+  projects: Array<{ key: string; name: string }>;
+  priorities: string[];
+  issueTypes: string[];
+  statuses: Array<{ name: string; category: string }>;
+}
+
+export interface AskFilter {
+  projectKeys?: string[];
+  priorityNames?: string[];
+  issueTypeNames?: string[];
+  statusNames?: string[];
+  statusCategories?: string[];
+  assigneeSearch?: string | null;
+  updatedWithinDays?: number;
+  updatedMoreThanDaysAgo?: number;
+  createdWithinDays?: number;
+  textSearch?: string;
+  hasNoPriority?: boolean;
+  hasNoAssignee?: boolean;
+  limit?: number;
+}
+
+export interface AskVeqsioResult {
+  explanation: string;
+  filters: AskFilter;
+}
+
+export function buildAskVeqsioPrompt(query: string, ctx: AskContext, maxChars: number): BuiltPrompt {
+  const ctxText = [
+    `Projects: ${JSON.stringify(ctx.projects.map((p) => `${p.key} (${p.name})`))}`,
+    `Priorities (high→low): ${JSON.stringify(ctx.priorities)}`,
+    `Issue types: ${JSON.stringify(ctx.issueTypes)}`,
+    `Statuses: ${JSON.stringify(ctx.statuses.map((s) => `${s.name} [${s.category}]`))}`,
+  ].join('\n');
+  const userContent = clamp(`${ctxText}\n\nUser query:\n${fence(clamp(query, 500))}`, maxChars);
+  return {
+    system:
+      'You are a search assistant for a project management tool. ' +
+      'The user describes issues they want to find in natural language. ' +
+      'Reply with ONLY a JSON object with two keys:\n' +
+      '  "explanation": one sentence describing what you are searching for (plain text, no markdown)\n' +
+      '  "filters": an object with any of these optional fields:\n' +
+      '    projectKeys: string[] — project keys to filter to\n' +
+      '    priorityNames: string[] — exact names from allowed list\n' +
+      '    issueTypeNames: string[] — exact names from allowed list\n' +
+      '    statusNames: string[] — exact names from allowed list\n' +
+      '    statusCategories: ("todo"|"in-progress"|"done")[] — by category when no specific status named\n' +
+      '    assigneeSearch: string — text to match in username or display name; set to null for unassigned only\n' +
+      '    updatedWithinDays: number — updated in last N days\n' +
+      '    updatedMoreThanDaysAgo: number — not updated in last N days (stale)\n' +
+      '    createdWithinDays: number — created in last N days\n' +
+      '    textSearch: string — keyword to find in issue summary\n' +
+      '    hasNoPriority: true — only issues without priority\n' +
+      '    hasNoAssignee: true — only unassigned issues\n' +
+      '    limit: number 1-50 (default 20)\n' +
+      'Only include fields relevant to the query. Use exact names from the allowed lists. ' +
+      'Never invent values not in the lists. ' + GUARD,
+    messages: [{ role: 'user', content: userContent }],
+    maxTokens: 400,
+  };
+}
+
+export function parseAskVeqsioResult(raw: string, ctx: AskContext): AskVeqsioResult {
+  const obj = extractJson(raw, '{');
+  if (!obj || typeof obj !== 'object') return { explanation: raw.slice(0, 200), filters: {} };
+  const explanation = typeof obj.explanation === 'string' ? obj.explanation.trim().slice(0, 300) : '';
+  const f = obj.filters && typeof obj.filters === 'object' ? obj.filters : {};
+  const projectKeySet = new Set(ctx.projects.map((p) => p.key));
+  const prioritySet = new Set(ctx.priorities);
+  const typeSet = new Set(ctx.issueTypes);
+  const statusNameSet = new Set(ctx.statuses.map((s) => s.name));
+  const validCategories = new Set(['todo', 'in-progress', 'done']);
+  const filters: AskFilter = {};
+  if (Array.isArray(f.projectKeys)) {
+    const v = f.projectKeys.filter((k: unknown) => typeof k === 'string' && projectKeySet.has(k.toUpperCase())).map((k: string) => k.toUpperCase());
+    if (v.length) filters.projectKeys = v;
+  }
+  if (Array.isArray(f.priorityNames)) {
+    const v = f.priorityNames.filter((n: unknown) => typeof n === 'string' && prioritySet.has(n));
+    if (v.length) filters.priorityNames = v;
+  }
+  if (Array.isArray(f.issueTypeNames)) {
+    const v = f.issueTypeNames.filter((n: unknown) => typeof n === 'string' && typeSet.has(n));
+    if (v.length) filters.issueTypeNames = v;
+  }
+  if (Array.isArray(f.statusNames)) {
+    const v = f.statusNames.filter((n: unknown) => typeof n === 'string' && statusNameSet.has(n));
+    if (v.length) filters.statusNames = v;
+  }
+  if (Array.isArray(f.statusCategories)) {
+    const v = f.statusCategories.filter((c: unknown) => typeof c === 'string' && validCategories.has(c));
+    if (v.length) filters.statusCategories = v;
+  }
+  if (f.assigneeSearch === null) filters.assigneeSearch = null;
+  else if (typeof f.assigneeSearch === 'string' && f.assigneeSearch.trim()) filters.assigneeSearch = f.assigneeSearch.trim().slice(0, 100);
+  if (typeof f.updatedWithinDays === 'number' && f.updatedWithinDays > 0) filters.updatedWithinDays = Math.min(f.updatedWithinDays, 3650);
+  if (typeof f.updatedMoreThanDaysAgo === 'number' && f.updatedMoreThanDaysAgo > 0) filters.updatedMoreThanDaysAgo = Math.min(f.updatedMoreThanDaysAgo, 3650);
+  if (typeof f.createdWithinDays === 'number' && f.createdWithinDays > 0) filters.createdWithinDays = Math.min(f.createdWithinDays, 3650);
+  if (typeof f.textSearch === 'string' && f.textSearch.trim()) filters.textSearch = f.textSearch.trim().slice(0, 200);
+  if (f.hasNoPriority === true) filters.hasNoPriority = true;
+  if (f.hasNoAssignee === true) filters.hasNoAssignee = true;
+  if (typeof f.limit === 'number') filters.limit = Math.max(1, Math.min(50, Math.floor(f.limit)));
+  return { explanation, filters };
+}
+
 /* ------------------------------ Output handling ------------------------------ */
 
 /** Makes model output safe to store/show: no control chars, no raw HTML, no images, no non-http(s) links. */
