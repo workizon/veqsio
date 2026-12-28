@@ -130,7 +130,7 @@ describe('AI assist API (fake provider only)', () => {
     test('features endpoint: AI off, similar on', async () => {
       const r = await req('GET', '/rest/api/2/ai/features', viewer);
       expect(r.status).toBe(200);
-      expect(r.json).toEqual({ enabled: false, features: { classify: false, summarize: false, release_notes: false, review: false, rule_draft: false, similar: true } });
+      expect(r.json).toEqual({ enabled: false, features: { classify: false, summarize: false, release_notes: false, review: false, rule_draft: false, similar: true, backlog_insights: false, ask_veqsio: false } });
       expect((await app.request('/rest/api/2/ai/features')).status).toBe(401);
     });
 

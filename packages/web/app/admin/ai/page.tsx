@@ -19,7 +19,7 @@ interface AdminAi {
   hasKey: boolean
   maxInputChars: number
   dailyRequestLimitPerUser: number
-  features: { classify: boolean; summarize: boolean; similar: boolean; release_notes: boolean; review: boolean; rule_draft: boolean }
+  features: { classify: boolean; summarize: boolean; similar: boolean; release_notes: boolean; review: boolean; rule_draft: boolean; backlog_insights: boolean; ask_veqsio: boolean }
   usage?: { total: number; byFeature: Record<string, number> }
 }
 
@@ -30,6 +30,8 @@ const FEATURE_LABELS: Record<keyof AdminAi['features'], string> = {
   release_notes: 'Draft release notes',
   review: 'Draft post-incident reviews',
   rule_draft: 'Draft automation rules from a description',
+  backlog_insights: 'Backlog insights and sprint suggestions',
+  ask_veqsio: 'Ask Veqsio: natural-language issue search',
 }
 
 export default function AdminAiPage() {

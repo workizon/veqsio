@@ -5337,4 +5337,6 @@ export const autoPl: Record<string, string> = {
   "No matching issues found.": "Nie znaleziono pasujących zgłoszeń.",
   "Showing top {n} results": "Wyświetlanie {n} pierwszych wyników",
   "Powered by AI · only shows issues you can see": "Obsługiwane przez AI · pokazuje tylko widoczne zgłoszenia",
+  'Backlog insights and sprint suggestions': 'Analiza backlogu i sugestie sprintu',
+  'Ask Veqsio: natural-language issue search': 'Ask Veqsio: wyszukiwanie zgłoszeń zwykłym językiem',
 }

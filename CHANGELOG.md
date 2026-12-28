@@ -4,6 +4,22 @@ All notable changes to Veqsio (community edition). The format follows [Keep a Ch
 version numbers follow [Semantic Versioning](https://semver.org/). Every `## [x.y.z]` section is published as the notes of the GitHub
 release `vx.y.z` (see `scripts/release.sh`). The enterprise edition (`veqsio-ee`) uses the same version numbers.
 
+## [1.7.1] - 2026-12-28
+
+### Fixed
+
+- **Ask Veqsio** ignored the status category, so a question about open or in-progress issues also returned resolved and closed ones. A model reply without the expected JSON now shows an error instead of listing every issue.
+- **Anthropic provider:** requests no longer send `temperature`, which current Claude models reject, and leave room in `max_tokens` for the model's thinking.
+- **AI settings:** the switches for Ask Veqsio and AI backlog insights were missing under Administration → AI assist, and the Ask button was shown while the feature was off.
+- **Rate limiter:** rejecting a request could also discard other requests of the same millisecond, so a fast burst could pass the limit.
+- **Phones:** buttons that should be hidden on narrow screens appeared on touch devices and pushed the account menu off the screen. Ask Veqsio is now in the account menu on phones.
+- **Phones:** Backlog Health and Customer Signal Intelligence no longer widen the page or hide columns.
+- **Desktop:** top menu items no longer wrap onto two lines.
+
+### Changed
+
+- The README is shorter; the feature catalogue moved to `docs/features.md`.
+
 ## [1.7.0] - 2026-12-28
 
 ### Added

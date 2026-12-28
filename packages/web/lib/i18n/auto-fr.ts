@@ -5332,4 +5332,6 @@ export const autoFr: Record<string, string> = {
   "No matching issues found.": "Aucune issue correspondante.",
   "Showing top {n} results": "{n} premiers résultats affichés",
   "Powered by AI · only shows issues you can see": "Propulsé par l'IA · affiche uniquement les issues visibles",
+  'Backlog insights and sprint suggestions': 'Analyses du backlog et suggestions de sprint',
+  'Ask Veqsio: natural-language issue search': 'Ask Veqsio : recherche de tickets en langage naturel',
 }

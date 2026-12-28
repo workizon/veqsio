@@ -126,4 +126,6 @@ export const de: Record<string, string> = {
   'No matching issues found.': 'Keine passenden Vorgänge gefunden.',
   'Showing top {n} results': 'Zeigt die ersten {n} Ergebnisse',
   'Powered by AI · only shows issues you can see': 'KI-gestützt · zeigt nur für Sie sichtbare Vorgänge',
+  'Backlog insights and sprint suggestions': 'Backlog-Einblicke und Sprint-Vorschläge',
+  'Ask Veqsio: natural-language issue search': 'Ask Veqsio: Aufgabensuche in natürlicher Sprache',
 }

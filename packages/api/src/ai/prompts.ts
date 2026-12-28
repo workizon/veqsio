@@ -8,6 +8,7 @@
  * non-http links stripped (no exfiltration beacons), control characters removed, and structured answers
  * are validated against real ids and names.
  */
+import { normalizeCategory } from '../workflow/transition-meta';
 
 export const DEFAULT_MAX_INPUT_CHARS = 12_000;
 export const MIN_MAX_INPUT_CHARS = 500;
@@ -265,6 +266,8 @@ export interface AskFilter {
 export interface AskVeqsioResult {
   explanation: string;
   filters: AskFilter;
+  /** the reply held no JSON object */
+  unusable?: boolean;
 }
 
 export function buildAskVeqsioPrompt(query: string, ctx: AskContext, maxChars: number): BuiltPrompt {
@@ -272,7 +275,7 @@ export function buildAskVeqsioPrompt(query: string, ctx: AskContext, maxChars: n
     `Projects: ${JSON.stringify(ctx.projects.map((p) => `${p.key} (${p.name})`))}`,
     `Priorities (high→low): ${JSON.stringify(ctx.priorities)}`,
     `Issue types: ${JSON.stringify(ctx.issueTypes)}`,
-    `Statuses: ${JSON.stringify(ctx.statuses.map((s) => `${s.name} [${s.category}]`))}`,
+    `Statuses: ${JSON.stringify(ctx.statuses.map((s) => `${s.name} [${normalizeCategory(s.category)}]`))}`,
   ].join('\n');
   const userContent = clamp(`${ctxText}\n\nUser query:\n${fence(clamp(query, 500))}`, maxChars);
   return {
@@ -286,7 +289,7 @@ export function buildAskVeqsioPrompt(query: string, ctx: AskContext, maxChars: n
       '    priorityNames: string[] — exact names from allowed list\n' +
       '    issueTypeNames: string[] — exact names from allowed list\n' +
       '    statusNames: string[] — exact names from allowed list\n' +
-      '    statusCategories: ("todo"|"in-progress"|"done")[] — by category when no specific status named\n' +
+      '    statusCategories: ("todo"|"in_progress"|"done")[] — by category when no specific status named\n' +
       '    assigneeSearch: string — text to match in username or display name; set to null for unassigned only\n' +
       '    updatedWithinDays: number — updated in last N days\n' +
       '    updatedMoreThanDaysAgo: number — not updated in last N days (stale)\n' +
@@ -303,15 +306,16 @@ export function buildAskVeqsioPrompt(query: string, ctx: AskContext, maxChars: n
 }
 
 export function parseAskVeqsioResult(raw: string, ctx: AskContext): AskVeqsioResult {
-  const obj = extractJson(raw, '{');
-  if (!obj || typeof obj !== 'object') return { explanation: raw.slice(0, 200), filters: {} };
+  const obj = extractJson(raw, '{') as Record<string, any> | null;
+  // without the JSON there are no filters, and no filters means "every issue": the caller must not show that as an answer
+  if (!obj || typeof obj !== 'object') return { explanation: raw.slice(0, 200), filters: {}, unusable: true };
   const explanation = typeof obj.explanation === 'string' ? obj.explanation.trim().slice(0, 300) : '';
   const f = obj.filters && typeof obj.filters === 'object' ? obj.filters : {};
   const projectKeySet = new Set(ctx.projects.map((p) => p.key));
   const prioritySet = new Set(ctx.priorities);
   const typeSet = new Set(ctx.issueTypes);
   const statusNameSet = new Set(ctx.statuses.map((s) => s.name));
-  const validCategories = new Set(['todo', 'in-progress', 'done']);
+  const validCategories = new Set(['todo', 'to_do', 'in_progress', 'in-progress', 'done']);
   const filters: AskFilter = {};
   if (Array.isArray(f.projectKeys)) {
     const v = f.projectKeys.filter((k: unknown) => typeof k === 'string' && projectKeySet.has(k.toUpperCase())).map((k: string) => k.toUpperCase());
@@ -330,7 +334,7 @@ export function parseAskVeqsioResult(raw: string, ctx: AskContext): AskVeqsioRes
     if (v.length) filters.statusNames = v;
   }
   if (Array.isArray(f.statusCategories)) {
-    const v = f.statusCategories.filter((c: unknown) => typeof c === 'string' && validCategories.has(c));
+    const v = f.statusCategories.filter((c: unknown): c is string => typeof c === 'string').filter((c: string) => validCategories.has(c)).map((c: string) => normalizeCategory(c.replace('-', '_')));
     if (v.length) filters.statusCategories = v;
   }
   if (f.assigneeSearch === null) filters.assigneeSearch = null;

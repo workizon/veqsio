@@ -4,10 +4,10 @@ import { useQuery } from '@tanstack/react-query'
 
 export interface AiFeatures {
   enabled: boolean
-  features: { classify: boolean; summarize: boolean; similar: boolean; release_notes: boolean; review: boolean; rule_draft: boolean }
+  features: { classify: boolean; summarize: boolean; similar: boolean; release_notes: boolean; review: boolean; rule_draft: boolean; backlog_insights: boolean; ask_veqsio: boolean }
 }
 
-const NONE: AiFeatures = { enabled: false, features: { classify: false, summarize: false, similar: false, release_notes: false, review: false, rule_draft: false } }
+const NONE: AiFeatures = { enabled: false, features: { classify: false, summarize: false, similar: false, release_notes: false, review: false, rule_draft: false, backlog_insights: false, ask_veqsio: false } }
 
 /** Which AI features the server offers to this user. While loading or on error nothing is shown. */
 export function useAiFeatures(): AiFeatures {

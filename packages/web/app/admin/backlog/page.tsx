@@ -51,7 +51,7 @@ function IssueTable({ issues, label }: { issues: BacklogIssue[]; label: string }
           <tr className="text-left text-[var(--text-secondary)] border-b border-[var(--surface-3)]">
             <th scope="col" className="py-2 pr-3 font-medium">{tr('Key')}</th>
             <th scope="col" className="py-2 pr-3 font-medium">{tr('Summary')}</th>
-            <th scope="col" className="py-2 pr-3 font-medium">{tr('Project')}</th>
+            <th scope="col" className="hidden sm:table-cell py-2 pr-3 font-medium">{tr('Project')}</th>
             <th scope="col" className="py-2 font-medium">{tr('Idle days')}</th>
           </tr>
         </thead>
@@ -59,10 +59,10 @@ function IssueTable({ issues, label }: { issues: BacklogIssue[]; label: string }
           {issues.slice(0, 50).map((issue) => (
             <tr key={issue.id} className="border-b border-[var(--surface-3)] hover:bg-[var(--surface-1)]">
               <td className="py-1.5 pr-3">
-                <Link href={`/issues/${issue.issueKey}`} className="font-mono text-[var(--brand-500)] hover:underline">{issue.issueKey}</Link>
+                <Link href={`/issues/${issue.issueKey}`} className="font-mono whitespace-nowrap text-[var(--brand-500)] hover:underline">{issue.issueKey}</Link>
               </td>
-              <td className="py-1.5 pr-3 max-w-sm truncate" title={issue.summary}>{issue.summary}</td>
-              <td className="py-1.5 pr-3 text-[var(--text-secondary)]">{issue.projectKey}</td>
+              <td className="py-1.5 pr-3 sm:max-w-sm sm:truncate" title={issue.summary}>{issue.summary}</td>
+              <td className="hidden sm:table-cell py-1.5 pr-3 text-[var(--text-secondary)]">{issue.projectKey}</td>
               <td className="py-1.5">
                 <span className={`rounded px-1.5 py-0.5 text-xs ${issue.daysIdle > 180 ? 'bg-red-100 text-red-800' : issue.daysIdle > 90 ? 'bg-amber-100 text-amber-800' : 'bg-[var(--surface-2)] text-[var(--text-secondary)]'}`}>
                   {issue.daysIdle}d
@@ -211,12 +211,12 @@ export default function BacklogHealthPage() {
               <div className="flex items-center gap-1 text-[var(--text-secondary)]"><Copy className="w-4 h-4" aria-hidden /><strong>{data.potentialDuplicates.length}</strong> {tr('duplicate group(s)')}</div>
             </div>
 
-            <div className="flex gap-1 border-b border-[var(--surface-3)]">
+            <div className="flex gap-1 overflow-x-auto border-b border-[var(--surface-3)]">
               {TABS.map(({ id, label, icon: Icon, count }) => (
                 <button
                   key={id}
                   onClick={() => setTab(id)}
-                  className={`flex items-center gap-1.5 px-4 py-2 text-sm -mb-px border-b-2 transition-colors ${tab === id ? 'border-[var(--brand-500)] text-[var(--brand-600)] font-medium' : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}`}
+                  className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap px-4 py-2 text-sm -mb-px border-b-2 transition-colors ${tab === id ? 'border-[var(--brand-500)] text-[var(--brand-600)] font-medium' : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}`}
                 >
                   <Icon className="w-4 h-4" aria-hidden />
                   {label}

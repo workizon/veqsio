@@ -3,6 +3,7 @@
  * the caller may see. The model never gets tools; its output is validated before it is returned.
  * Nothing here applies a change to any issue.
  */
+import { normalizeCategory } from '../workflow/transition-meta';
 import { and, asc, desc, eq, gt, gte, ilike, inArray, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import * as schema from '@veqsio/db';
 import { db } from '../db';
@@ -370,7 +371,8 @@ export async function askVeqsio(user: User, query: string): Promise<{ explanatio
   };
 
   const raw = await runLlm(user, 'ask_veqsio', s, buildAskVeqsioPrompt(query, ctx, s.maxInputChars));
-  const { explanation, filters } = parseAskVeqsioResult(raw, ctx);
+  const { explanation, filters, unusable } = parseAskVeqsioResult(raw, ctx);
+  if (unusable) throw new AiHttpError(502, 'The model did not return a search. Try rephrasing the question.');
 
   // Build DB query from filters
   const conditions: ReturnType<typeof eq>[] = [
@@ -399,8 +401,10 @@ export async function askVeqsio(user: User, query: string): Promise<{ explanatio
     const sids = await db.select({ id: schema.statuses.id }).from(schema.statuses).where(inArray(schema.statuses.name, filters.statusNames));
     if (sids.length) conditions.push(inArray(schema.issues.statusId, sids.map((s) => s.id)) as any);
   } else if (filters.statusCategories?.length) {
-    const sids = await db.select({ id: schema.statuses.id }).from(schema.statuses).where(inArray(schema.statuses.category, filters.statusCategories));
-    if (sids.length) conditions.push(inArray(schema.issues.statusId, sids.map((s) => s.id)) as any);
+    // stored spellings differ (to_do, todo, in_progress), so compare the normalised category
+    const all = await db.select({ id: schema.statuses.id, category: schema.statuses.category }).from(schema.statuses);
+    const sids = all.filter((s) => filters.statusCategories!.includes(normalizeCategory(s.category)));
+    conditions.push((sids.length ? inArray(schema.issues.statusId, sids.map((s) => s.id)) : sql`false`) as any);
   }
 
   if (filters.hasNoAssignee) {

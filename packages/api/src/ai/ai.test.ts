@@ -2,7 +2,8 @@ import { describe, expect, test } from 'bun:test';
 import { decryptSecret, encryptSecret } from '../auth/secrets';
 import {
   buildRerankPrompt, buildReviewPrompt, REVIEW_SECTIONS, buildSuggestPrompt, buildSummarizePrompt, fence, parseRerank, sanitizeOutput, truncateThread, validateSuggestion,
-} from './prompts';
+} from './prompts'
+import { parseAskVeqsioResult } from './prompts';
 import { createAnthropicProvider, createOpenAiProvider, createProvider, validateBaseUrl, AiProviderError } from './provider';
 import { extractTerms } from './similar';
 import { normalizeFeatures, publicFeatures, DEFAULT_SETTINGS } from './config';
@@ -201,7 +202,7 @@ describe('similar terms and feature flags', () => {
   test('defaults: disabled, similar still on', () => {
     const f = publicFeatures(DEFAULT_SETTINGS);
     expect(f.enabled).toBe(false);
-    expect(f.features).toEqual({ classify: false, summarize: false, release_notes: false, review: false, rule_draft: false, similar: true, backlog_insights: false });
+    expect(f.features).toEqual({ classify: false, summarize: false, release_notes: false, review: false, rule_draft: false, similar: true, backlog_insights: false, ask_veqsio: false });
     expect(normalizeFeatures({ similar: false, junk: 1 }).similar).toBe(false);
   });
 
@@ -213,5 +214,21 @@ describe('similar terms and feature flags', () => {
     expect(p.messages[0].content).toContain('<untrusted_content>');
     expect(p.messages[0].content).toContain('Rolled back at 10:05');
     expect(p.maxTokens).toBeGreaterThan(500);
+  });
+});
+
+describe('Ask Veqsio: a reply without JSON', () => {
+  const ctx = { projects: [], priorities: [], issueTypes: [], statuses: [] };
+  test('is marked unusable instead of matching every issue', () => {
+    expect(parseAskVeqsioResult('Sure, here are some ideas.', ctx).unusable).toBe(true);
+    expect(parseAskVeqsioResult('{"explanation":"all issues","filters":{}}', ctx).unusable).toBeUndefined();
+  });
+});
+
+describe('Ask Veqsio: status categories', () => {
+  const ctx = { projects: [], priorities: [], issueTypes: [], statuses: [] };
+  test('every spelling ends up as the normalised category', () => {
+    const reply = '{"explanation":"open","filters":{"statusCategories":["to_do","in-progress","nonsense"]}}';
+    expect(parseAskVeqsioResult(reply, ctx).filters.statusCategories).toEqual(['todo', 'in_progress']);
   });
 });

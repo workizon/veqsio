@@ -5337,4 +5337,6 @@ export const autoHi: Record<string, string> = {
   "No matching issues found.": "कोई मिलान मुद्दा नहीं मिला।",
   "Showing top {n} results": "शीर्ष {n} परिणाम दिखाए जा रहे हैं",
   "Powered by AI · only shows issues you can see": "AI संचालित · केवल वे मुद्दे दिखाता है जो आप देख सकते हैं",
+  'Backlog insights and sprint suggestions': 'बैकलॉग विश्लेषण और स्प्रिंट सुझाव',
+  'Ask Veqsio: natural-language issue search': 'Ask Veqsio: सामान्य भाषा में issue खोज',
 }

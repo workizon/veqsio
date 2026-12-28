@@ -5333,4 +5333,6 @@ export const autoPt: Record<string, string> = {
   "No matching issues found.": "Nenhuma issue correspondente encontrada.",
   "Showing top {n} results": "Mostrando os {n} primeiros resultados",
   "Powered by AI · only shows issues you can see": "Desenvolvido por IA · mostra apenas issues que você pode ver",
+  'Backlog insights and sprint suggestions': 'Análises do backlog e sugestões de sprint',
+  'Ask Veqsio: natural-language issue search': 'Ask Veqsio: busca de itens em linguagem natural',
 }

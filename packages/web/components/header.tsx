@@ -32,6 +32,7 @@ import { AskVeqsioModal } from './ask-veqsio-modal'
 import { TopNav, AdminMenu } from './top-nav'
 import { BrandLockup } from './brand-logo'
 import { signOut } from '@/lib/session'
+import { useAiFeatures } from '@/components/ai/use-ai'
 import { useTerm } from '@/hooks/use-term'
 import { useMyself } from '@/hooks/use-issues'
 import { Avatar } from '@/components/avatar'
@@ -179,10 +180,11 @@ export function Header({ onMenuToggle }: { onMenuToggle?: () => void }) {
   const { createOpen, setCreateOpen, askOpen, setAskOpen } = useUIStore()
   const { t } = useTerm()
   const liveStatus = useRealtimeStatus()
+  const askEnabled = useAiFeatures().features.ask_veqsio
 
   return (
     <header className="veqsio-header h-header fixed top-0 right-0 left-0 z-30 flex items-center gap-2 px-3 lg:px-4">
-      <div className="flex-1 flex items-center gap-1">
+      <div className="flex-none flex items-center gap-1 whitespace-nowrap">
         {onMenuToggle && (
           <button
             onClick={onMenuToggle}
@@ -204,7 +206,7 @@ export function Header({ onMenuToggle }: { onMenuToggle?: () => void }) {
       </div>
 
       {/* Right actions */}
-      <div className="flex-1 flex items-center gap-1 sm:gap-2 justify-end">
+      <div className="flex-none flex items-center gap-1 sm:gap-2 justify-end">
         {(liveStatus === 'reconnecting' || liveStatus === 'disconnected') && (
           <span role="status" className="hidden md:inline text-xs rounded bg-[var(--surface-2)] text-[var(--warning)] px-2 py-1" title={tr('Live updates are paused; the page refreshes normally.')}>
             {liveStatus === 'reconnecting' ? tr('Reconnecting…') : tr('Offline')}
@@ -219,16 +221,18 @@ export function Header({ onMenuToggle }: { onMenuToggle?: () => void }) {
           <span className="hidden sm:inline">{tr('Create')}</span>
         </button>
 
-        <button
-          className="veqsio-btn-ghost p-2 hidden sm:flex"
-          title={tr('Ask Veqsio (AI search)')}
-          aria-label={tr('Ask Veqsio')}
-          onClick={() => setAskOpen(true)}
-        >
-          <Sparkles className="w-5 h-5" />
-        </button>
+        {askEnabled && (
+          <button
+            className="veqsio-btn-ghost p-2 hidden sm:flex"
+            title={tr('Ask Veqsio (AI search)')}
+            aria-label={tr('Ask Veqsio')}
+            onClick={() => setAskOpen(true)}
+          >
+            <Sparkles className="w-5 h-5" />
+          </button>
+        )}
 
-        <button className="veqsio-btn-ghost p-2 hidden sm:flex" title={tr('Keyboard shortcuts (Ctrl+/)')} aria-label={tr('Keyboard shortcuts')} onClick={() => useUIStore.getState().setShortcutsOpen(true)}>
+        <button className="veqsio-btn-ghost p-2 hidden sm:flex min-[1440px]:hidden min-[1680px]:flex" title={tr('Keyboard shortcuts (Ctrl+/)')} aria-label={tr('Keyboard shortcuts')} onClick={() => useUIStore.getState().setShortcutsOpen(true)}>
           <HelpCircle className="w-5 h-5" />
         </button>
 
@@ -291,6 +295,15 @@ export function Header({ onMenuToggle }: { onMenuToggle?: () => void }) {
                 >
                   <Settings className="w-4 h-4" />
                   {tr('Settings')} </Link>
+                {/* phones have no room for the header button */}
+                {askEnabled && (
+                  <button
+                    className="sm:hidden flex items-center gap-3 px-4 py-2 text-sm text-[var(--text-secondary)] hover:bg-[var(--surface-2)] w-full"
+                    onClick={() => { setUserMenuOpen(false); setAskOpen(true) }}
+                  >
+                    <Sparkles className="w-4 h-4" />
+                    {tr('Ask Veqsio')} </button>
+                )}
                 <div className="px-3 py-2"><LanguageSwitcher block /></div>
                 <div className="border-t border-[var(--surface-3)] mt-1 pt-1">
                   <button onClick={() => void signOut(router)} className="flex items-center gap-3 px-4 py-2 text-sm text-[var(--error)] hover:bg-[var(--surface-2)] w-full transition-colors">

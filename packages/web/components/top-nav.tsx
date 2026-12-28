@@ -38,7 +38,7 @@ function Group({ group, pathname }: { group: NavGroup; pathname: string }) {
   const { data: projects = [] } = useProjects()
   const active = group.match.some((m) => pathname === m || pathname.startsWith(m + '/'))
   const close = () => setOpen(false)
-  const base = `relative h-header px-3 flex items-center gap-1 text-sm font-medium transition-colors ${
+  const base = `relative h-header px-2 min-[1680px]:px-3 flex items-center gap-1 whitespace-nowrap text-sm font-medium transition-colors ${
     active ? 'text-[var(--brand-700)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-2)]'
   }`
   const underline = active ? <span className="absolute left-2 right-2 bottom-0 h-0.5 rounded-full bg-[var(--brand-600)]" /> : null

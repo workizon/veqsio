@@ -28,7 +28,7 @@ interface AskResult {
 function StatusDot({ category }: { category: string }) {
   const cls =
     category === 'done' ? 'bg-green-500' :
-    category === 'in-progress' ? 'bg-blue-500' :
+    category === 'in_progress' ? 'bg-blue-500' :
     'bg-[var(--surface-3)]'
   return <span className={`inline-block w-2 h-2 rounded-full shrink-0 ${cls}`} aria-hidden />
 }

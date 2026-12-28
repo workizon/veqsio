@@ -598,6 +598,9 @@
   .veqsio-btn-ghost {
     min-width: 40px;
     min-height: 40px;
+  }
+  /* only for elements that are meant to be visible: an unconditional display would undo `hidden` on phones */
+  :is(button:has(> svg:only-child), a:has(> svg:only-child), .veqsio-btn-ghost):not([class~='hidden']):not([class*=':hidden']) {
     display: inline-flex;
     align-items: center;
     justify-content: center;

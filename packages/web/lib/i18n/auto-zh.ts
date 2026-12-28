@@ -5334,4 +5334,6 @@ export const autoZh: Record<string, string> = {
   "No matching issues found.": "未找到匹配的问题。",
   "Showing top {n} results": "显示前{n}个结果",
   "Powered by AI · only shows issues you can see": "AI驱动 · 仅显示您可以看到的问题",
+  'Backlog insights and sprint suggestions': '待办分析和冲刺建议',
+  'Ask Veqsio: natural-language issue search': 'Ask Veqsio：自然语言问题搜索',
 }

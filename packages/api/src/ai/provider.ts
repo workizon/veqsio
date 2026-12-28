@@ -139,6 +139,9 @@ export function createOpenAiProvider(cfg: ProviderConfig, opts: ProviderOptions 
   };
 }
 
+/** Current Claude models think by default and thinking is billed against max_tokens; unused headroom costs nothing. */
+const THINKING_HEADROOM_TOKENS = 8_000;
+
 export function createAnthropicProvider(cfg: ProviderConfig, opts: ProviderOptions = {}): AiProvider {
   const base = cfg.baseUrl ?? 'https://api.anthropic.com';
   return {
@@ -146,7 +149,7 @@ export function createAnthropicProvider(cfg: ProviderConfig, opts: ProviderOptio
       const json = await postJson(`${base}/v1/messages`, {
         'x-api-key': cfg.apiKey ?? '',
         'anthropic-version': '2023-06-01',
-      }, { model: cfg.model, max_tokens: maxTokens, temperature: 0.2, system, messages }, opts, signal);
+      }, { model: cfg.model, max_tokens: maxTokens + THINKING_HEADROOM_TOKENS, system, messages }, opts, signal);
       const blocks: unknown = json?.content;
       const text = Array.isArray(blocks)
         ? blocks.filter((b: any) => b?.type === 'text' && typeof b.text === 'string').map((b: any) => b.text).join('')

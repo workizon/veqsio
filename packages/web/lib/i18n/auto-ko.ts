@@ -5337,4 +5337,6 @@ export const autoKo: Record<string, string> = {
   "No matching issues found.": "일치하는 이슈를 찾을 수 없습니다.",
   "Showing top {n} results": "상위 {n}개 결과 표시",
   "Powered by AI · only shows issues you can see": "AI 기반 · 볼 수 있는 이슈만 표시",
+  'Backlog insights and sprint suggestions': '백로그 분석 및 스프린트 제안',
+  'Ask Veqsio: natural-language issue search': 'Ask Veqsio: 자연어 이슈 검색',
 }

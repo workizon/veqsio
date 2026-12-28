@@ -76,7 +76,7 @@ export default function CustomerSignalsPage() {
         {data && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
             {/* Top issues by customer count */}
-            <section className="veqsio-card p-4 space-y-3 lg:col-span-2" aria-labelledby="top-issues-h">
+            <section className="veqsio-card min-w-0 p-4 space-y-3 lg:col-span-2" aria-labelledby="top-issues-h">
               <h2 id="top-issues-h" className="text-heading-3 flex items-center gap-2">
                 <TrendingUp className="w-4 h-4" aria-hidden />
                 {tr('Top issues by customer count')}
@@ -97,9 +97,9 @@ export default function CustomerSignalsPage() {
                       {data.topIssues.map((issue) => (
                         <tr key={issue.issueKey} className="border-b border-[var(--surface-3)] hover:bg-[var(--surface-1)]">
                           <td className="py-1.5 pr-3">
-                            <Link href={`/issues/${issue.issueKey}`} className="font-mono text-[var(--brand-500)] hover:underline">{issue.issueKey}</Link>
+                            <Link href={`/issues/${issue.issueKey}`} className="font-mono whitespace-nowrap text-[var(--brand-500)] hover:underline">{issue.issueKey}</Link>
                           </td>
-                          <td className="py-1.5 pr-3 max-w-xs truncate" title={issue.summary}>{issue.summary}</td>
+                          <td className="py-1.5 pr-3 sm:max-w-xs sm:truncate" title={issue.summary}>{issue.summary}</td>
                           <td className="py-1.5 text-right">
                             <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${issue.customerCount >= 5 ? 'bg-red-100 text-red-800' : issue.customerCount >= 3 ? 'bg-amber-100 text-amber-800' : 'bg-[var(--brand-50)] text-[var(--brand-700)]'}`}>
                               {issue.customerCount}

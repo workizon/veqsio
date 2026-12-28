@@ -25,6 +25,8 @@ const SAMPLE: Record<string, string[]> = {
   weblinks: ['/rest/api/2/issue/ABC-1/weblink', '/rest/api/2/issue/ABC-1/weblink/4'],
   calendar: ['/rest/api/2/calendar/feed', '/rest/api/2/calendar/feed/abcdef.ics'],
   ai: ['/rest/api/2/ai/features', '/rest/api/2/issue/ai/suggest', '/rest/api/2/issue/ABC-1/ai/summarize', '/rest/api/2/automation/ai/draft', '/rest/api/2/project/ABC/ai/release-notes'],
+  'backlog-doctor': ['/rest/api/2/admin/backlog/report', '/rest/api/2/admin/backlog/sprint-suggestions'],
+  'customer-signals': ['/rest/api/2/admin/customer-signals', '/rest/api/2/issue/ABC-1/customer-count'],
 };
 
 describe('feature switches', () => {

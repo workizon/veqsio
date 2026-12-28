@@ -123,4 +123,6 @@ export const es: Record<string, string> = {
   'No matching issues found.': 'No se encontraron issues que coincidan.',
   'Showing top {n} results': 'Mostrando los primeros {n} resultados',
   'Powered by AI · only shows issues you can see': 'Impulsado por IA · solo muestra issues que puedes ver',
+  'Backlog insights and sprint suggestions': 'Información del backlog y sugerencias de sprint',
+  'Ask Veqsio: natural-language issue search': 'Ask Veqsio: búsqueda de incidencias en lenguaje natural',
 }

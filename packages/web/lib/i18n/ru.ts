@@ -123,4 +123,6 @@ export const ru: Record<string, string> = {
   'No matching issues found.': 'Подходящих задач не найдено.',
   'Showing top {n} results': 'Показаны первые {n} результатов',
   'Powered by AI · only shows issues you can see': 'Работает на ИИ · показывает только доступные вам задачи',
+  'Backlog insights and sprint suggestions': 'Анализ беклога и предложения для спринта',
+  'Ask Veqsio: natural-language issue search': 'Ask Veqsio: поиск задач обычными словами',
 }

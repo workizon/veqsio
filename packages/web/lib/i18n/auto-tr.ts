@@ -5337,4 +5337,6 @@ export const autoTr: Record<string, string> = {
   "No matching issues found.": "Eşleşen görev bulunamadı.",
   "Showing top {n} results": "İlk {n} sonuç gösteriliyor",
   "Powered by AI · only shows issues you can see": "YZ destekli · yalnızca görebileceğiniz görevleri gösterir",
+  'Backlog insights and sprint suggestions': 'Birikim analizleri ve sprint önerileri',
+  'Ask Veqsio: natural-language issue search': 'Ask Veqsio: doğal dille sorun arama',
 }

@@ -49,9 +49,10 @@ export async function isAllowed(key: string, config: RateLimitConfig): Promise<{
   const windowStart = now - config.windowMs;
 
   // Remove expired entries, add current request, count remaining
+  const member = `${now}-${Math.random()}`;
   const pipeline = redis.pipeline();
   pipeline.zremrangebyscore(key, 0, windowStart);
-  pipeline.zadd(key, now, `${now}-${Math.random()}`);
+  pipeline.zadd(key, now, member);
   pipeline.zcard(key);
   pipeline.pexpire(key, config.windowMs);
 
@@ -64,7 +65,8 @@ export async function isAllowed(key: string, config: RateLimitConfig): Promise<{
 
   if (count > config.maxRequests) {
     // Remove the request we just added since it exceeded the limit
-    await redis.zremrangebyscore(key, now, now);
+    // by member, not by timestamp: that would also drop the other requests of the same millisecond
+    await redis.zrem(key, member);
     const oldest = await redis.zrange(key, 0, 0, 'WITHSCORES');
     const oldestTimestamp = oldest.length > 1 ? Number(oldest[1]) : now - config.windowMs;
     const retryAfter = Math.ceil((oldestTimestamp + config.windowMs - now) / 1000);

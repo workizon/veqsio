@@ -5337,4 +5337,6 @@ export const autoJa: Record<string, string> = {
   "No matching issues found.": "一致する課題が見つかりません。",
   "Showing top {n} results": "上位{n}件を表示",
   "Powered by AI · only shows issues you can see": "AI搭載・閲覧権限のある課題のみ表示",
+  'Backlog insights and sprint suggestions': 'バックログ分析とスプリント提案',
+  'Ask Veqsio: natural-language issue search': 'Ask Veqsio：自然な言葉での課題検索',
 }
