@@ -21,6 +21,7 @@
 
 <p align="center">
   <a href="https://demo.veqsio.com"><b>Live demo</b></a> &middot;
+  <a href="https://cloud.veqsio.com/register"><b>Veqsio Cloud</b></a> &middot;
   <a href="https://veqsio.com/docs/">Documentation</a> &middot;
   <a href="#install-on-a-server-one-command">Install</a> &middot;
   <a href="docs/jira-parity.md">Compared with Jira</a> &middot;
@@ -38,7 +39,7 @@
 
 ## Why Veqsio
 
-- **Your data, your server.** Install it on a clean Linux server with one command; PostgreSQL and Valkey stay private and your issues never leave your infrastructure.
+- **Your data, your server.** Install it on a clean Linux server with one command; PostgreSQL and Valkey stay private and your issues are stored on your server. Data goes out only through what you connect (for example an external AI provider, e-mail, webhooks or integrations) and the anonymous usage count, which you can switch off. With an AI feature enabled, the text it needs is sent to the provider you configured; a self-hosted model keeps it in your network.
 - **Familiar if you come from Jira.** JQL search, workflows, boards, sprints, a Jira-compatible REST API (v2 endpoints) and a live import from Jira Cloud, Server and Data Center that keeps your issue keys.
 - **Service desk included.** Customer portal, request types, queues and SLAs are part of the community edition.
 - **A free core.** AGPL-3.0 with no limit on users, projects or issues. Paid modules (Timesheets, Plans, ITSM, Assets/CMDB) and the Enterprise identity features (SAML, OpenID Connect, SCIM, LDAP) are licensed separately, and open-source projects get all of them free ([Veqsio for Open Source](#veqsio-for-open-source)).
@@ -87,6 +88,17 @@ Model-backed features are off until an administrator configures a provider: a se
 | Issue security levels, audit export and retention, IP allow-list | | Enterprise |
 
 Open-source projects get the paid features free ([Veqsio for Open Source](#veqsio-for-open-source)). Prices: [veqsio.com/pricing](https://veqsio.com/pricing).
+
+## Performance
+
+Measured on one server (AMD Ryzen 9 3900) with 100,000 issues and 1,001 users, one action per user every 5 seconds, no errors in any run:
+
+| Concurrent users | API processes | Requests/s | Median | 95th percentile |
+|---|---|---|---|---|
+| 500 | 1 | 150 | 22 ms | 121 ms |
+| 1,000 | 2 | 292 | 62 ms | 344 ms |
+
+Treat these as a best case: the load generator ran on the same machine, so there is no network latency. Issue security levels cost a lot of throughput (in the same test, 1,000 users with two processes dropped from 287 to 121 requests/s). Setup, limits and sizing: [Performance & sizing](https://veqsio.com/docs/performance).
 
 ## Try it
 
@@ -233,7 +245,7 @@ Veqsio is developed and maintained by **[Workizon Ltd](https://workizon.ltd)**, 
 - **Community edition:** [AGPL-3.0](LICENSE). Free to use, modify and self-host, including commercially. If you modify Veqsio and offer it to others over a network, you must publish your modifications under the same licence.
 - **Enterprise features and paid modules** (Timesheets, Plans, ITSM, Assets/CMDB and more) are **not part of this repository**. They are delivered separately to licence holders under the Veqsio Enterprise License and are unlocked by an offline licence key; the licence verification code in this repository is AGPL. Your data always stays readable when a licence ends.
 - **Commercial licence** for organisations that cannot use the AGPL: see [COMMERCIAL-LICENSE.md](COMMERCIAL-LICENSE.md).
-- The name and logo are trademarks: see [TRADEMARK.md](TRADEMARK.md). Contributors sign the [CLA](CLA.md) once.
+- The name and logo are trademarks: see [TRADEMARK.md](TRADEMARK.md). External contributions are not open yet (see [Contributing](#contributing)).
 
 Which features are free and which need a licence: [docs/editions-and-switches.md](docs/editions-and-switches.md).
 
