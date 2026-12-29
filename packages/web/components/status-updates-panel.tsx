@@ -5,6 +5,7 @@ import { getIntlLocale } from '@/lib/i18n'
 import { useI18n } from '@/hooks/use-i18n'
 import { useState } from 'react'
 import { Spinner } from '@/components/spinner'
+import { ListSkeleton } from '@/components/skeleton'
 import { toast } from '@/components/toast'
 import { StatusUpdateBadge } from '@/components/status-update-badge'
 import { usePostStatusUpdate, useStatusUpdates } from '@/hooks/use-status-updates'
@@ -18,6 +19,7 @@ export function StatusUpdatesPanel({ scope, epic = false, canPost = true, initia
   const post = usePostStatusUpdate(scope, epic, initiative)
   const [state, setState] = useState<UpdateState | null>(null)
   const [body, setBody] = useState('')
+  const [writing, setWriting] = useState(false)
   const problem = validateDraft(state, body)
 
   const submit = async (e: React.FormEvent) => {
@@ -27,6 +29,7 @@ export function StatusUpdatesPanel({ scope, epic = false, canPost = true, initia
       await post.mutateAsync({ state, body })
       setBody('')
       setState(null)
+      setWriting(false)
       toast(tr('Status update posted'), 'success')
     } catch (err: any) {
       toast(err?.message || tr('Could not post the update'), 'error')
@@ -35,9 +38,12 @@ export function StatusUpdatesPanel({ scope, epic = false, canPost = true, initia
 
   return (
     <section aria-labelledby={`su-${scope}`} className="space-y-4">
-      <h2 id={`su-${scope}`} className="text-heading-3 text-[var(--text-primary)]">{tr('Status updates')}</h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 id={`su-${scope}`} className="text-heading-3 text-[var(--text-primary)]">{tr('Status updates')}</h2>
+        {canPost && !writing && <button type="button" className="veqsio-btn-secondary text-sm" onClick={() => setWriting(true)}>{tr('Post update')}</button>}
+      </div>
 
-      {canPost && (
+      {canPost && writing && (
         <form onSubmit={submit} className="veqsio-card space-y-3">
           <fieldset>
             <legend className="text-caption text-[var(--text-secondary)] mb-1">{tr('How is it going?')}</legend>
@@ -54,14 +60,15 @@ export function StatusUpdatesPanel({ scope, epic = false, canPost = true, initia
             <label htmlFor={`su-body-${scope}`} className="text-caption text-[var(--text-secondary)] block mb-1">{tr('Update (optional)')}</label>
             <textarea id={`su-body-${scope}`} value={body} onChange={(e) => setBody(e.target.value)} rows={3} maxLength={10000} className="veqsio-input w-full text-sm" placeholder={tr('What changed, what is blocking, what is next?')} />
           </div>
-          <button type="submit" disabled={!!problem || post.isPending} className="veqsio-btn-primary text-sm flex items-center gap-2 disabled:opacity-50">
+          <button type="submit" disabled={!!problem || post.isPending} className="veqsio-btn-primary text-sm inline-flex items-center gap-2 disabled:opacity-50">
             {post.isPending && <Spinner size="sm" />} {tr('Post update')} </button>
+          <button type="button" className="veqsio-btn-ghost text-sm ml-2" onClick={() => setWriting(false)}>{tr('Cancel')}</button>
         </form>
       )}
 
-      {isLoading && <Spinner />}
+      {isLoading && <ListSkeleton rows={2} />}
       {error && <p role="alert" className="text-[var(--error)] text-sm">{(error as Error).message}</p>}
-      {data && data.updates.length === 0 && <p className="text-sm text-[var(--text-tertiary)]">{tr('No updates yet.')}{canPost ? ` ${tr('Post the first one above.')}` : ''}</p>}
+      {data && data.updates.length === 0 && <p className="text-sm text-[var(--text-tertiary)]">{tr('No updates yet.')}{canPost && writing ? ` ${tr('Post the first one above.')}` : ''}</p>}
       {data && data.updates.length > 0 && (
         <ol className="space-y-3">
           {data.updates.map((u) => (

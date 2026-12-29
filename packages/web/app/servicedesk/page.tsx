@@ -1,12 +1,12 @@
 'use client'
 
 
+import { CardGridSkeleton } from '@/components/skeleton'
 import { useI18n } from '@/hooks/use-i18n'
 import Link from 'next/link'
 import { LifeBuoy, Plus } from 'lucide-react'
 import { AppLayout } from '@/components/app-layout'
 import { PageHeader } from '@/components/page-header'
-import { Spinner } from '@/components/spinner'
 import { EmptyState } from '@/components/empty-state'
 import { useDesks } from '@/hooks/use-servicedesk'
 
@@ -21,7 +21,7 @@ export default function ServiceDesksPage() {
       <div className="space-y-4">
         <PageHeader title={tr('Service desks')} actions={<><Link href="/servicedesk/new" className="veqsio-btn-primary inline-flex items-center gap-2">
             <Plus className="w-4 h-4" aria-hidden /> {tr('Create service desk')} </Link></>} />
-        {isLoading && <div className="flex justify-center py-16"><Spinner size="lg" /></div>}
+        {isLoading && <CardGridSkeleton />}
         {error && <div role="alert" className="text-[var(--error)] text-body">{error.message}</div>}
         {data && data.values.length === 0 && (
           <EmptyState

@@ -13,7 +13,12 @@ const PANEL: Record<string, string> = { info: 'info', note: 'note', warning: 'wa
 const DROP = new Set([ 'recently-updated', 'contentbylabel', 'livesearch', 'anchor', 'tasks-report-macro', 'create-from-template', 'navmap', 'profile', 'space-details', 'loremipsum', 'excerpt-include', 'include'])
 const EMOJI: Record<string, string> = { smile: '🙂', sad: '🙁', cheeky: '😛', laugh: '😄', wink: '😉', thumbs_up: '👍', 'thumbs-up': '👍', thumbs_down: '👎', 'thumbs-down': '👎', information: 'ℹ️', tick: '✅', cross: '❌', warning: '⚠️', plus: '➕', minus: '➖', question: '❓', 'light-on': '💡', 'light-off': '💡', yellow_star: '⭐', red_star: '⭐', green_star: '⭐', blue_star: '⭐' }
 
-export function convertStorage(xml: string): ConvertResult {
+/** Only addresses that cannot run anything when clicked. */
+/** A file name inside `(attachment:…)`: brackets would end the Markdown link early. */
+const fileRef = (f: string) => encodeURI(f).replace(/\(/g, '%28').replace(/\)/g, '%29')
+const safeUrl = (u: string) => (/^(https?:|mailto:|\/|#)/i.test(u.trim()) ? u.trim().replace(/ /g, '%20').replace(/\)/g, '%29') : '')
+
+export function convertStorage(xml: string, opts: { spaceKey?: string } = {}): ConvertResult {
   const pictures: string[] = []
   const warnings: string[] = []
   const warn = (w: string) => { if (!warnings.includes(w)) warnings.push(w) }
@@ -25,8 +30,9 @@ export function convertStorage(xml: string): ConvertResult {
   function pictureOf(img: XElement): string {
     const alt = img.attrs['ac:alt'] || img.attrs['ac:title'] || ''
     const att = find(img, 'ri:attachment'); const url = find(img, 'ri:url')
-    if (att?.attrs['ri:filename']) { const f = att.attrs['ri:filename']; pictures.push(f); return `![${oneLine(alt || f)}](attachment:${encodeURI(f)})` }
-    if (url?.attrs['ri:value']) return `![${oneLine(alt)}](${url.attrs['ri:value']})`
+    if (att && find(att, 'ri:page')) { warn(`The picture "${att.attrs['ri:filename']}" belongs to another page and was not copied`); return alt ? `*[image: ${oneLine(alt)}]*` : '' }
+    if (att?.attrs['ri:filename']) { const f = att.attrs['ri:filename']; pictures.push(f); return `![${oneLine(alt || f)}](attachment:${fileRef(f)})` }
+    if (url?.attrs['ri:value']) { const u = safeUrl(url.attrs['ri:value']); return u ? `![${oneLine(alt)}](${u})` : '' }
     warn('A picture without a file was skipped')
     return ''
   }
@@ -34,11 +40,21 @@ export function convertStorage(xml: string): ConvertResult {
     const body = find(l, 'ac:link-body') ?? find(l, 'ac:plain-text-link-body')
     const label = body ? oneLine(inline(body.children)) : ''
     const page = find(l, 'ri:page'); const att = find(l, 'ri:attachment'); const user = find(l, 'ri:user'); const anchor = l.attrs['ac:anchor']
-    if (page?.attrs['ri:content-title']) { const t = page.attrs['ri:content-title']; return `[${label || esc(t)}](veqsio-page:${encodeURIComponent(t)})` }
-    if (att?.attrs['ri:filename']) return label || esc(att.attrs['ri:filename'])
+    if (page?.attrs['ri:content-title']) {
+      const t = page.attrs['ri:content-title']; const space = page.attrs['ri:space-key']
+      if (space && opts.spaceKey && space !== opts.spaceKey) { warn(`A link to the page "${t}" of the space ${space} became plain text`); return label || esc(t) }
+      return `[${label || esc(t)}](veqsio-page:${encodeURIComponent(t)})`
+    }
+    if (att?.attrs['ri:filename']) return fileLink(att, label)
     if (user) return label || '@user'
     if (anchor) return label
     return label
+  }
+  /** A link to a file attached to this page; the importer puts the download address in. */
+  function fileLink(att: XElement, label: string): string {
+    const f = att.attrs['ri:filename']
+    if (find(att, 'ri:page')) { warn(`A link to the file "${f}" of another page became plain text`); return label || esc(f) }
+    return `[${label || esc(f)}](attachment:${fileRef(f)})`
   }
   function inline(nodes: XNode[]): string {
     let s = ''
@@ -52,8 +68,8 @@ export function convertStorage(xml: string): ConvertResult {
         case 'code': s += '`' + text(n).replace(/`/g, "'") + '`'; break
         case 'br': s += '  \n'; break
         case 'p': s += inner() + ' '; break
-        case 'a': { const href = n.attrs.href ?? ''; const t = inner() || href; s += href ? `[${t}](${href})` : t; break }
-        case 'img': { const src = n.attrs.src ?? ''; if (src) s += `![${oneLine(n.attrs.alt ?? '')}](${src})`; break }
+        case 'a': { const href = safeUrl(n.attrs.href ?? ''); const t = inner() || esc(n.attrs.href ?? ''); s += href ? `[${t}](${href})` : t; break }
+        case 'img': { const src = safeUrl(n.attrs.src ?? ''); if (src) s += `![${oneLine(n.attrs.alt ?? '')}](${src})`; break }
         case 'time': s += n.attrs.datetime ?? text(n); break
         case 'ac:image': s += pictureOf(n); break
         case 'ac:link': s += linkOf(n); break
@@ -61,10 +77,24 @@ export function convertStorage(xml: string): ConvertResult {
         case 'ac:inline-comment-marker': case 'span': case 'u': case 'sub': case 'sup': case 'big': case 'small': case 'font': case 'ac:placeholder': s += n.tag === 'ac:placeholder' ? '' : inner(); break
         case 'ac:structured-macro': case 'ac:macro': s += inlineMacro(n); break
         case 'ri:user': s += '@user'; break
+        case 'ac:adf-extension': s += blockAdf(n); break
         default: s += inner()
       }
     }
     return s
+  }
+  /** New-editor content (ADF) keeps a plain fallback next to it; panels are converted from the node itself. */
+  function blockAdf(n: XElement): string {
+    const node = find(n, 'ac:adf-node')
+    if (node?.attrs.type === 'panel') {
+      const type = text(els(node, 'ac:adf-attribute').find((a) => a.attrs.key === 'panel-type') ?? '').trim()
+      const content = find(node, 'ac:adf-content')
+      if (content) return panel(PANEL[type] ?? 'info', '', content.children)
+    }
+    const fallback = find(n, 'ac:adf-fallback')
+    if (fallback) return blocks(fallback.children)
+    warn('A block of the new Confluence editor was skipped')
+    return ''
   }
   function inlineMacro(m: XElement): string {
     const name = m.attrs['ac:name'] ?? ''
@@ -110,7 +140,9 @@ export function convertStorage(xml: string): ConvertResult {
   }
   /** Block content squeezed into one line (table cells, list items). */
   function blocksFlat(nodes: XNode[]): string {
-    return blocks(nodes).replace(/^:::.*$/gm, '').replace(/\n+/g, ' ')
+    return blocks(nodes)
+      .replace(/^(`{3,})[^\n]*\n([\s\S]*?)\n\1$/gm, (_, __, code: string) => `\`${code.replace(/`/g, "'").replace(/\n+/g, ' ')}\``)
+      .replace(/^:::.*$/gm, '').replace(/\n+/g, ' ')
   }
 
   function panel(kind: string, title: string, body: XNode[]): string {
@@ -134,6 +166,10 @@ export function convertStorage(xml: string): ConvertResult {
     if (name === 'quote' && rich) return blocks(rich.children).trim().split('\n').map((l) => `> ${l}`).join('\n')
     if (name === 'status' || name === 'jira') return inlineMacro(m)
     if (name === 'details' || name === 'excerpt' || name === 'section' || name === 'column' || name === 'multiexcerpt' || name === 'div' || name === 'align') return rich ? blocks(rich.children) : ''
+    if (name === 'viewfile' || name === 'view-file') {
+      const att = param(m, 'name') && find(param(m, 'name')!, 'ri:attachment')
+      if (att?.attrs['ri:filename']) return fileLink(att, '')
+    }
     if (name === 'drawio' || name === 'gliffy' || name === 'viewfile' || name === 'view-file' || name === 'widget') {
       warn(`The "${name}" macro (a diagram or an embedded file) was skipped`); return ''
     }
@@ -164,6 +200,7 @@ export function convertStorage(xml: string): ConvertResult {
         case 'ac:task-list': flush(); out.push(els(n, 'ac:task').map((tk) => `- [${text(find(tk, 'ac:task-status') ?? '') === 'complete' ? 'x' : ' '}] ${oneLine(inline(find(tk, 'ac:task-body')?.children ?? []))}`).join('\n')); break
         case 'ac:layout': case 'ac:layout-section': case 'ac:layout-cell': case 'div': case 'ac:rich-text-body': case 'section': flush(); out.push(blocks(n.children)); break
         case 'ac:image': case 'img': flush(); out.push(inline([n])); break
+        case 'ac:adf-extension': flush(); out.push(blockAdf(n)); break
         default: run.push(n)
       }
     }

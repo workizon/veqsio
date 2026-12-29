@@ -5,6 +5,7 @@
  * target), the source is linked "duplicates" -> target, closed with resolution Duplicate and its customer side is told
  * through the normal customer mail path. Everything that changes data runs in one transaction.
  */
+import { checklistBlocker } from '../checklists/gate'
 import { issueVisibleSql } from '../security/issue-security'
 import { and, eq, inArray, sql } from 'drizzle-orm'
 import { db } from '../db'
@@ -103,6 +104,8 @@ export async function mergeRequests(desk: Desk, agent: Agent, sourceKey: string,
     if (!hasLink) await tx.insert(schema.issueLinks).values({ issueId: target.issue.id, linkedIssueId: source.issue.id, linkTypeId })
 
     // Close the source as Duplicate
+    const unchecked = await checklistBlocker(tx, source.issue.id, source.issue.statusId, closedId, source.issue.projectId)
+    if (unchecked) throw new DeskActionError(409, unchecked)
     const [oldStatus] = await tx.select().from(schema.statuses).where(eq(schema.statuses.id, source.issue.statusId)).limit(1)
     const [newStatus] = await tx.select().from(schema.statuses).where(eq(schema.statuses.id, closedId)).limit(1)
     await tx.update(schema.issues).set({ statusId: closedId, resolutionId: dupResolution, resolvedAt: new Date(), updatedAt: new Date() })

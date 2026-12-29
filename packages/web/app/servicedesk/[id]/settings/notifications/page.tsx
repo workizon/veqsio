@@ -1,10 +1,10 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
 import { useI18n } from '@/hooks/use-i18n'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
-import { Spinner } from '@/components/spinner'
 import { toast } from '@/components/toast'
 import { useDeskNotificationSettings, useUpdateDeskNotificationSettings, type DeskNotificationSettings } from '@/hooks/use-servicedesk-comms'
 import { useDesk } from '@/hooks/use-servicedesk-admin'
@@ -41,15 +41,15 @@ export default function DeskNotificationsPage() {
   )
 
   return (
-    <div className="space-y-4 max-w-2xl">
-      <section className="veqsio-card p-5 space-y-2" aria-labelledby="cust-h">
+    <div className="divide-y divide-[var(--surface-3)] [&>*]:py-6 [&>*:first-child]:pt-0">
+      <section className="space-y-2" aria-labelledby="cust-h">
         <h2 id="cust-h" className="text-heading-2">{tr('Customer emails')}</h2>
         <p className="text-sm text-[var(--text-secondary)]">
           Emails go to the requester and the request participants, are threaded per request, and link to the portal. Internal comments are never sent.
           Nothing is sent while no mail server is configured under System settings.
           {!isAdmin && ' Only desk administrators can change these switches.'}
         </p>
-        {settings.isLoading && <Spinner />}
+        {settings.isLoading && <ListSkeleton />}
         {settings.isError && <p role="alert" className="text-sm text-[var(--error)]">{tr('Could not load the settings.')}</p>}
         {settings.data && (
           <ul className="divide-y divide-[var(--surface-3)] text-sm">
@@ -59,7 +59,7 @@ export default function DeskNotificationsPage() {
         )}
       </section>
 
-      <section className="veqsio-card p-5 space-y-3 text-sm" aria-labelledby="int-h">
+      <section className="space-y-3 text-sm" aria-labelledby="int-h">
         <h2 id="int-h" className="text-heading-2">{tr('Always on')}</h2>
         <ul className="space-y-3">
           <li><strong>{tr('SLA breach')}</strong><br /><span className="text-[var(--text-secondary)]">{tr('An email goes out once per request and SLA when a goal is breached, and the')} <code>sla.breached</code> {tr('webhook fires. Goals are set under')} <Link className="text-[var(--brand-500)] hover:underline" href={`/servicedesk/${id}/sla`}>{tr('SLAs')}</Link>.</span></li>

@@ -1,13 +1,13 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
 import { getIntlLocale } from '@/lib/i18n'
 import { useI18n } from '@/hooks/use-i18n'
 import Link from 'next/link'
 import { useState } from 'react'
 import { AppLayout } from '@/components/app-layout'
 import { PageHeader } from '@/components/page-header'
-import { Spinner } from '@/components/spinner'
 import { toast } from '@/components/toast'
 import { DecisionForm, StatusChip } from '@/components/approvals/shared'
 import { useDecide, useMyApprovals } from '@/hooks/use-approvals'
@@ -25,7 +25,7 @@ export default function MyApprovalsPage() {
     <AppLayout>
       <div className="space-y-4">
         <PageHeader title={tr('My approvals')} description={tr('Requests waiting for your decision.')} />
-        {isLoading && <div className="flex justify-center py-12"><Spinner size="lg" /></div>}
+        {isLoading && <ListSkeleton />}
         {error && <p role="alert" className="text-[var(--error)]">{error.message}</p>}
         {data && items.length === 0 && <p className="veqsio-card p-6 text-[var(--text-tertiary)]">{tr('Nothing is waiting for your decision.')}</p>}
         <ul className="space-y-3" aria-label={tr('Pending approvals')}>

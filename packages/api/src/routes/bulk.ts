@@ -20,6 +20,7 @@ import { issueVisibleSql } from '../security/issue-security';
 import { buildIssueResponses } from '../issues/service';
 import { checkProjectPermission } from '../middleware/permissions';
 import { getAvailableTransitions } from '../workflow/engine';
+import { checklistBlocker } from '../checklists/gate';
 import { internalHeaders } from '../middleware/internal-request';
 import {
   BULK_OPERATIONS, UNDOABLE, applyListChange, groupFailures, groupUndo, mergeTransitions, normalizeIssueKeys, parseBulkParams,
@@ -166,6 +167,9 @@ async function previewIssue(
     const available = await getAvailableTransitions(issue.id, user.id);
     const t = available.find((x) => x.id === p.transitionId);
     if (!t) return 'This transition is not available for the issue in its current status';
+    const [now] = await db.select({ statusId: schema.issues.statusId }).from(schema.issues).where(eq(schema.issues.id, issue.id)).limit(1);
+    const unchecked = await checklistBlocker(db, issue.id, now.statusId, t.to.id, issue.projectId);
+    if (unchecked) return unchecked;
     const missing = t.meta.requiredFields.filter((f: string) => f === 'comment' ? !p.comment && p.fields?.comment === undefined : p.fields?.[f] === undefined);
     if (missing.length) return `Missing required ${missing.length > 1 ? 'fields' : 'field'}: ${missing.join(', ')}`;
   }

@@ -1,10 +1,10 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
 import { useI18n } from '@/hooks/use-i18n'
 import { useEffect, useMemo, useState } from 'react'
 import { useParams } from 'next/navigation'
-import { Spinner } from '@/components/spinner'
 import { toast } from '@/components/toast'
 import { RequestFormFields } from '@/components/request-form'
 import { RequestTypeIcon } from '@/components/request-type-icon'
@@ -85,7 +85,7 @@ export default function RequestTypeBuilderPage() {
   }, [dirty])
 
   if (rt.isLoading || !draft) {
-    return rt.error ? <div role="alert" className="text-[var(--error)]">{rt.error.message}</div> : <div className="flex justify-center py-16"><Spinner size="lg" /></div>
+    return rt.error ? <div role="alert" className="text-[var(--error)]">{rt.error.message}</div> : <ListSkeleton />
   }
 
   /* ---- field operations (all pure helpers from lib/form-builder) ---- */

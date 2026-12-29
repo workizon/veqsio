@@ -47,7 +47,7 @@ app.get('/rest/api/2/settings/public', async (c) => {
     // managed tenant: the UI hides self-host-only pages (the API refuses them regardless)
     cloud: isCloud(),
     // public demo (VEQSIO_DEMO=1): the UI shows a countdown to the next scheduled reset
-    demo: process.env.VEQSIO_DEMO === '1' ? { resetEveryMinutes: Number(process.env.DEMO_RESET_MINUTES) || 60 } : null,
+    demo: process.env.VEQSIO_DEMO === '1' ? { resetEveryMinutes: Number(process.env.DEMO_RESET_MINUTES) || 60, resetOffsetMinutes: Number(process.env.DEMO_RESET_OFFSET_MINUTES) || 0 } : null,
   });
 });
 

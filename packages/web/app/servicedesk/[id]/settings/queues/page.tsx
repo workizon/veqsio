@@ -1,11 +1,11 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
 import { useI18n } from '@/hooks/use-i18n'
 import { useState } from 'react'
 import { useParams } from 'next/navigation'
 import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react'
-import { Spinner } from '@/components/spinner'
 import { toast } from '@/components/toast'
 import { ApiError, useAdminQueues, useDeleteQueue, useDeskAdmin, useSaveQueue, type DeskQueue } from '@/hooks/use-servicedesk-admin'
 import { jqlErrorFrom, type JqlErrorInfo } from '@/lib/queue-jql'
@@ -99,7 +99,7 @@ export default function QueuesSettingsPage() {
   }
 
   return (
-    <section className="space-y-4 max-w-2xl" aria-labelledby="q-h">
+    <section className="space-y-4" aria-labelledby="q-h">
       <h2 id="q-h" className="text-heading-2">{tr('Queues')}</h2>
       <p className="text-sm text-[var(--text-secondary)]">
         {tr('A queue is a saved JQL query over this desk\'s requests. Anything the JQL search understands works, including')} <code>currentUser()</code>{tr(', relative dates and')} <code>ORDER BY</code> {tr('(the queue\'s sort). It is always narrowed to this desk\'s project.')} </p>
@@ -125,7 +125,7 @@ export default function QueuesSettingsPage() {
         </form>
       )}
 
-      {queues.isLoading && <Spinner />}
+      {queues.isLoading && <ListSkeleton />}
       <ul className="space-y-2">
         {list.map((q, i) => (
           <QueueEditor

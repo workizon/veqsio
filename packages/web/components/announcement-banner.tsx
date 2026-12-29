@@ -11,10 +11,11 @@ const STYLE = {
   critical: 'bg-red-100 text-red-900',
 } as const
 
-/** Milliseconds until the next reset: resets run on the clock (every `minutes`, counted from the hour). */
-export function msToNextReset(now: number, minutes: number): number {
+/** Milliseconds until the next reset: resets run on the clock, every `minutes` counted from midnight UTC, `offset` minutes later. */
+export function msToNextReset(now: number, minutes: number, offset = 0): number {
   const step = Math.max(1, minutes) * 60_000
-  return Math.ceil((now + 1) / step) * step - now
+  const t = now - offset * 60_000
+  return Math.ceil((t + 1) / step) * step - t
 }
 
 export function formatCountdown(ms: number): string {
@@ -26,7 +27,7 @@ export function formatCountdown(ms: number): string {
 }
 
 /** Public demo: states that the data is reset on a schedule and counts down to the next reset. */
-function DemoBanner({ minutes }: { minutes: number }) {
+function DemoBanner({ minutes, after }: { minutes: number; after: number }) {
   const { tr } = useI18n();
 
   const [offset, setOffset] = useState(0) // server clock minus this browser's clock
@@ -39,7 +40,7 @@ function DemoBanner({ minutes }: { minutes: number }) {
     const t = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(t)
   }, [])
-  const left = now === null ? minutes * 60_000 - 60_000 : msToNextReset(now + offset, minutes)
+  const left = now === null ? minutes * 60_000 - 60_000 : msToNextReset(now + offset, minutes, after)
   const resetting = left > minutes * 60_000 - 30_000 // the first half minute after a reset: the API restarts
   // reload once when the reset has just happened, so the visitor lands in the fresh data
   useEffect(() => {
@@ -63,7 +64,7 @@ function DemoBanner({ minutes }: { minutes: number }) {
       >
         ×
       </button>
-      {minutes === 60 ? tr('Public demo: the data is reset every hour.') : tr('Public demo: the data is reset every {n} minutes.', { n: minutes })} {resetting
+      {minutes === 60 ? tr('Public demo: the data is reset every hour.') : minutes % 60 === 0 ? tr('Public demo: the data is reset every {n} hours.', { n: minutes / 60 }) : tr('Public demo: the data is reset every {n} minutes.', { n: minutes })} {resetting
         ? tr('The demo is being reset right now, the page reloads by itself.')
         : <>{tr('Next reset in')} <strong className="tabular-nums" data-testid="demo-reset-countdown">{formatCountdown(left)}</strong>.</>}
       {' '}{tr('E-mail, webhooks, imports and other outgoing integrations are switched off.')} </div>
@@ -76,7 +77,7 @@ export function AnnouncementBanner() {
 
   const { data } = usePublicSettings()
   if (data?.maintenance) return <div role="alert" className={`px-4 py-2 text-center text-sm font-medium ${STYLE.critical}`}>{tr('Maintenance mode is on: only administrators can work right now.')} {data.maintenance.message}</div>
-  if (data?.demo) return <DemoBanner minutes={data.demo.resetEveryMinutes} />
+  if (data?.demo) return <DemoBanner minutes={data.demo.resetEveryMinutes} after={data.demo.resetOffsetMinutes ?? 0} />
   const a = data?.announcement
   if (!a) return null
   return <div role={a.level === 'info' ? 'status' : 'alert'} className={`px-4 py-2 text-center text-sm font-medium ${STYLE[a.level] ?? STYLE.info}`}>{a.message}</div>

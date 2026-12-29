@@ -1,12 +1,12 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
+import { PageHeader } from '@/components/page-header'
 import { useI18n } from '@/hooks/use-i18n'
 import Link from 'next/link'
 import { AppLayout } from '@/components/app-layout'
-import { Breadcrumb } from '@/components/breadcrumb'
 import { ProjectAvatar } from '@/components/project-avatar'
-import { Spinner } from '@/components/spinner'
 import { useFeatures } from '@/hooks/use-features'
 import { useIntakeCounts, useIntakeInfo } from '@/hooks/use-intake'
 import { useProjects } from '@/hooks/use-project-admin'
@@ -35,11 +35,13 @@ export default function TriageHubPage() {
   return (
     <AppLayout>
       <div className="space-y-4">
-        <Breadcrumb items={[{ label: tr('Projects'), href: '/projects' }, { label: tr('Intake') }]} />
-        <h1 className="text-heading-1">{tr('Intake')}</h1>
-        <p className="text-sm text-[var(--text-secondary)]">{tr('Projects that collect submissions for triage. Project administrators enable intake in the project settings.')}</p>
+        <PageHeader
+          title={tr('Intake')}
+          breadcrumb={[{ label: tr('Projects'), href: '/projects' }, { label: tr('Intake') }]}
+          description={tr('Projects that collect submissions for triage. Project administrators enable intake in the project settings.')}
+        />
         {features.loaded && !features.isEnabled('intake') && <p role="alert" className="veqsio-card p-6">{tr('Intake is switched off on this instance.')}</p>}
-        {isLoading && <div className="flex justify-center py-12"><Spinner size="lg" /></div>}
+        {isLoading && <ListSkeleton />}
         <ul className="grid gap-3 sm:grid-cols-2" aria-label={tr('Projects with intake')}>
           {features.isEnabled('intake') && (projects ?? []).map((p) => <Row key={p.id} projectKey={p.key} name={p.name} avatar={p.avatarUrls?.['48x48']} />)}
         </ul>

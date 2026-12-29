@@ -1910,6 +1910,8 @@ export const pages = pgTable('pages', {
   archivedAt: timestamp('archived_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  // Published read-only on the public pages (/p); only for pages of public projects.
+  isPublic: boolean('is_public').notNull().default(false),
 }, (t) => ({
   treeIdx: index('pages_tree_idx').on(t.projectId, t.parentId, t.position),
   authorIdx: index('pages_author_idx').on(t.authorId),
@@ -1962,6 +1964,10 @@ export const pageComments = pgTable('page_comments', {
   quote: text('quote'),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  // Where the quoted text sits: the characters around it, to find it again after edits.
+  anchorPrefix: varchar('anchor_prefix', { length: 200 }),
+  anchorSuffix: varchar('anchor_suffix', { length: 200 }),
+  resolvedAt: timestamp('resolved_at', { withTimezone: true }),
 }, (t) => ({
   pageIdx: index('page_comments_page_idx').on(t.pageId),
 }));
@@ -2488,3 +2494,124 @@ export const userMfa = pgTable('user_mfa', {
   lastStep: bigint('last_step', { mode: 'number' }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
+
+/** People who asked to be told about changes and comments on a page. */
+export const pageWatchers = pgTable('page_watchers', {
+  pageId: integer('page_id').notNull().references(() => pages.id, { onDelete: 'cascade' }),
+  userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+}, (t) => ({
+  uniq: uniqueIndex('page_watchers_uniq').on(t.pageId, t.userId),
+  userIdx: index('page_watchers_user_idx').on(t.userId),
+}));
+
+/** Starting texts for new pages; projectId null = available everywhere. */
+export const pageTemplates = pgTable('page_templates', {
+  id: serial('id').primaryKey(),
+  projectId: integer('project_id').references(() => projects.id, { onDelete: 'cascade' }),
+  name: varchar('name', { length: 120 }).notNull(),
+  description: varchar('description', { length: 255 }).notNull().default(''),
+  body: text('body').notNull().default(''),
+  createdBy: integer('created_by').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+}, (t) => ({
+  projectIdx: index('page_templates_project_idx').on(t.projectId),
+}));
+
+/** Files attached to a page; read through the page's access check. */
+export const pageAttachments = pgTable('page_attachments', {
+  id: serial('id').primaryKey(),
+  pageId: integer('page_id').notNull().references(() => pages.id, { onDelete: 'cascade' }),
+  filename: varchar('filename', { length: 255 }).notNull(),
+  mimeType: varchar('mime_type', { length: 127 }).notNull(),
+  size: integer('size').notNull(),
+  storageKey: varchar('storage_key', { length: 500 }).notNull(),
+  uploadedBy: integer('uploaded_by').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+}, (t) => ({
+  pageIdx: index('page_attachments_page_idx').on(t.pageId),
+}));
+
+/** Shared editing state of a page while several people edit it (base64 encoded CRDT document). */
+export const pageCollabStates = pgTable('page_collab_states', {
+  pageId: integer('page_id').primaryKey().references(() => pages.id, { onDelete: 'cascade' }),
+  state: text('state').notNull(),
+  baseVersion: integer('base_version').notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+/** A planning poker round table for one sprint (or, with sprintId null, the backlog) of a board. */
+export const pokerSessions = pgTable('poker_sessions', {
+  id: serial('id').primaryKey(),
+  boardId: integer('board_id').notNull().references(() => boards.id, { onDelete: 'cascade' }),
+  sprintId: integer('sprint_id').references(() => sprints.id, { onDelete: 'cascade' }),
+  facilitatorId: integer('facilitator_id').references(() => users.id, { onDelete: 'set null' }),
+  deck: varchar('deck', { length: 20 }).notNull().default('fibonacci'),
+  currentIssueId: integer('current_issue_id').references(() => issues.id, { onDelete: 'set null' }),
+  /** votes of the current issue may be shown only while this is true */
+  revealed: boolean('revealed').notNull().default(false),
+  /** grows with every new vote on an issue, so a late card cannot land in the next round */
+  round: integer('round').notNull().default(1),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  closedAt: timestamp('closed_at', { withTimezone: true }),
+}, (t) => ({
+  boardIdx: index('poker_sessions_board_idx').on(t.boardId, t.closedAt),
+}));
+
+/** Cards on the table: the votes of the session's current issue only. */
+export const pokerVotes = pgTable('poker_votes', {
+  sessionId: integer('session_id').notNull().references(() => pokerSessions.id, { onDelete: 'cascade' }),
+  userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  value: varchar('value', { length: 8 }).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+}, (t) => ({
+  pk: primaryKey({ columns: [t.sessionId, t.userId] }),
+}));
+
+/** Checklist of an issue (one list per issue). Required, unchecked items keep the issue out of Done statuses. */
+export const issueChecklistItems = pgTable('issue_checklist_items', {
+  id: serial('id').primaryKey(),
+  issueId: integer('issue_id').notNull().references(() => issues.id, { onDelete: 'cascade' }),
+  text: varchar('text', { length: 500 }).notNull(),
+  position: integer('position').notNull().default(0),
+  required: boolean('required').notNull().default(false),
+  assigneeId: integer('assignee_id').references(() => users.id, { onDelete: 'set null' }),
+  doneAt: timestamp('done_at', { withTimezone: true }),
+  doneById: integer('done_by_id').references(() => users.id, { onDelete: 'set null' }),
+  createdById: integer('created_by_id').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+}, (t) => ({
+  issueIdx: index('issue_checklist_items_issue_idx').on(t.issueId, t.position),
+}));
+
+/** Reusable checklist: of one project, or of the whole instance when projectId is null. */
+export const checklistTemplates = pgTable('checklist_templates', {
+  id: serial('id').primaryKey(),
+  projectId: integer('project_id').references(() => projects.id, { onDelete: 'cascade' }),
+  name: varchar('name', { length: 100 }).notNull(),
+  items: jsonb('items').$type<Array<{ text: string; required: boolean }>>().notNull(),
+  createdById: integer('created_by_id').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+}, (t) => ({
+  projectIdx: index('checklist_templates_project_idx').on(t.projectId),
+}));
+
+/** Marks the attachments that are draw.io diagrams of an issue's texts (the file itself is an ordinary attachment). */
+export const issueDiagrams = pgTable('issue_diagrams', {
+  attachmentId: integer('attachment_id').primaryKey().references(() => attachments.id, { onDelete: 'cascade' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+/** Microsoft Teams people linked to a Veqsio user (Slack uses slack_user_links). */
+export const teamsUserLinks = pgTable('teams_user_links', {
+  id: serial('id').primaryKey(),
+  userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull(),
+  teamsUserId: varchar('teams_user_id', { length: 120 }).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
+}, (table) => ({
+  byUser: uniqueIndex('teams_user_links_user_idx').on(table.userId),
+  byTeams: uniqueIndex('teams_user_links_teams_idx').on(table.tenantId, table.teamsUserId),
+}));

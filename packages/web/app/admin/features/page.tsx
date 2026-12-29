@@ -1,10 +1,10 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
 import { useI18n } from '@/hooks/use-i18n'
 import { AppLayout } from '@/components/app-layout'
 import { PageHeader } from '@/components/page-header'
-import { Spinner } from '@/components/spinner'
 import { toast } from '@/components/toast'
 import { useAdminFeatures, useAdminModules, useToggleFeature, useToggleModule } from '@/hooks/use-features'
 
@@ -36,7 +36,7 @@ export default function FeaturesPage() {
 
         <section aria-labelledby="core-heading" className="space-y-3">
           <h2 id="core-heading" className="text-heading-3">{tr('Core features')}</h2>
-          {features.isLoading ? <Spinner /> : (
+          {features.isLoading ? <ListSkeleton /> : (
             <ul className="divide-y divide-[var(--surface-3)] rounded-lg border border-[var(--surface-3)] bg-[var(--surface-0)]">
               {(features.data ?? []).map((f) => (
                 <li key={f.id} className="flex items-center gap-4 p-4">
@@ -53,7 +53,7 @@ export default function FeaturesPage() {
 
         <section aria-labelledby="modules-heading" className="space-y-3">
           <h2 id="modules-heading" className="text-heading-3">{tr('Modules')}</h2>
-          {modules.isLoading ? <Spinner /> : (modules.data ?? []).length === 0 ? <p className="text-body-sm text-[var(--text-secondary)]">{tr('No modules are installed.')}</p> : (
+          {modules.isLoading ? <ListSkeleton /> : (modules.data ?? []).length === 0 ? <p className="text-body-sm text-[var(--text-secondary)]">{tr('No modules are installed.')}</p> : (
             <ul className="divide-y divide-[var(--surface-3)] rounded-lg border border-[var(--surface-3)] bg-[var(--surface-0)]">
               {(modules.data ?? []).map((m) => (
                 <li key={m.id} className="flex items-center gap-4 p-4">

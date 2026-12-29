@@ -2,7 +2,9 @@
 
 
 import { useI18n } from '@/hooks/use-i18n'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, useLayoutEffect } from 'react'
+import { useInitialShellState } from '@/components/shell-state'
+import { ISSUE_PANEL_COOKIE, writeShellCookie } from '@/lib/shell'
 import Link from 'next/link'
 import { ArrowDown, ArrowUp, ChevronDown, ChevronsLeft, ChevronsRight, ListChecks, Search } from 'lucide-react'
 import { useIssues, type ApiIssue } from '@/hooks/use-issues'
@@ -146,12 +148,16 @@ interface Props {
 }
 
 export function useIssuePanelCollapsed(): [boolean, () => void] {
-  const [collapsed, setCollapsed] = useState(false)
-  useEffect(() => {
-    try { setCollapsed(window.localStorage.getItem(COLLAPSED_KEY) === '1') } catch { /* private mode */ }
+  const [collapsed, setCollapsed] = useState(useInitialShellState().issuePanelCollapsed)
+  useLayoutEffect(() => {
+    try {
+      const next = window.localStorage.getItem(COLLAPSED_KEY) === '1'
+      setCollapsed(next)
+      writeShellCookie(ISSUE_PANEL_COOKIE, next ? '1' : '0')
+    } catch { /* private mode */ }
   }, [])
   const toggle = () => setCollapsed((c) => {
-    try { window.localStorage.setItem(COLLAPSED_KEY, c ? '0' : '1') } catch { /* private mode */ }
+    try { window.localStorage.setItem(COLLAPSED_KEY, c ? '0' : '1'); writeShellCookie(ISSUE_PANEL_COOKIE, c ? '0' : '1') } catch { /* private mode */ }
     return !c
   })
   return [collapsed, toggle]
@@ -165,7 +171,7 @@ export function IssueListPanel({ issueKey, projectKey, collapsed, onToggle }: Pr
   const { tr } = useI18n();
 
   const [stored, setStored] = useState<ReturnType<typeof loadIssueList>>(null)
-  useEffect(() => { setStored(loadIssueList(browserSessionStorage())) }, [issueKey])
+  useLayoutEffect(() => { setStored(loadIssueList(browserSessionStorage())) }, [issueKey])
 
   const [sort, setSort] = usePanelSort()
   const keys = useMemo(() => (stored ? windowKeys(stored.keys, issueKey) : []), [stored, issueKey])
@@ -189,7 +195,7 @@ export function IssueListPanel({ issueKey, projectKey, collapsed, onToggle }: Pr
 
   if (collapsed) {
     return (
-      <div className="hidden lg:flex flex-col items-center gap-2 w-9 py-2 rounded-lg border border-[var(--surface-3)] bg-[var(--surface-0)] self-start sticky top-20">
+      <div className="hidden lg:flex flex-col items-center gap-2 w-9 py-2 border-r border-[var(--surface-3)] self-start sticky top-20">
         <button type="button" onClick={onToggle} aria-label={tr('Show the issue list')} title={tr('Show the issue list')} className="p-1 text-[var(--text-tertiary)] hover:text-[var(--text-primary)]">
           <ChevronsRight className="w-4 h-4" />
         </button>
@@ -203,9 +209,9 @@ export function IssueListPanel({ issueKey, projectKey, collapsed, onToggle }: Pr
   return (
     <aside
       aria-label={tr('Issues')}
-      className="hidden lg:block sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto rounded-lg border border-[var(--surface-3)] bg-[var(--surface-0)]"
+      className="hidden lg:block sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto border-r border-[var(--surface-3)] pr-2"
     >
-      <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-[var(--surface-3)] sticky top-0 bg-[var(--surface-0)]">
+      <div className="flex items-center justify-between gap-2 px-2 pb-2 sticky top-0 bg-[var(--surface-1)]">
         <div className="min-w-0">
           <p className="text-sm font-medium text-[var(--text-primary)]">{tr('Issues')}</p>
           <p className="text-caption text-[var(--text-tertiary)] truncate" title={fromList ? stored?.label : undefined}>
@@ -226,7 +232,7 @@ export function IssueListPanel({ issueKey, projectKey, collapsed, onToggle }: Pr
               <Link
                 href={`/issues/${i.key}`}
                 aria-current={current ? 'page' : undefined}
-                className={`block px-3 py-2 border-b border-[var(--surface-3)] last:border-b-0 hover:bg-[var(--surface-1)] ${current ? 'bg-[var(--surface-1)] border-l-2 border-l-[var(--brand-500)]' : ''}`}
+                className={`block rounded-md px-2 py-1 hover:bg-[var(--surface-2)] ${current ? 'bg-[var(--surface-2)] shadow-[inset_2px_0_0_var(--brand-500)]' : ''}`}
               >
                 <span className="flex items-center gap-2 text-caption text-[var(--text-tertiary)]">
                   <span className={`inline-block w-2 h-2 rounded-full ${dotClass(i.fields.status?.category)}`} aria-hidden="true" />

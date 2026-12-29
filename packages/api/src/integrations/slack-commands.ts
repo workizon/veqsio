@@ -1,16 +1,14 @@
 /**
  * Two-way Slack: the slash command `/veqsio`. Slack signs every request (v0 HMAC over "v0:<timestamp>:<raw body>"); a Slack person
  * is linked to a Veqsio user with a one-time code made in the profile, and every command then runs with that user's permissions.
- *   /veqsio link <code> | unlink | create PROJ summary | KEY-123 | help
+ *   /veqsio link <code> | unlink | help, and everything in chat-ops.ts (create, show, search, comment, assign, transition)
  */
 import { createHash, createHmac, randomBytes } from 'crypto';
 import { and, eq, gt, lt } from 'drizzle-orm';
 import * as schema from '@veqsio/db';
 import { db } from '../db';
 import { decryptSecret, encryptSecret } from '../auth/secrets';
-import { checkProjectPermission } from '../middleware/permissions';
-import { canSeeIssue } from '../security/issue-security';
-import { createIssueAsUser } from '../issues/create-as-user';
+import { helpText, runChatCommand, chatAppsOff, underChatRateLimit, type ChatFormat } from './chat-ops';
 import { safeEqual } from './verify';
 
 const K_ENABLED = 'slack.commands.enabled';
@@ -64,7 +62,7 @@ export async function createLinkCode(userId: number): Promise<{ code: string; ex
   return { code, expiresAt };
 }
 
-async function consumeLinkCode(code: string): Promise<number | null> {
+export async function consumeLinkCode(code: string): Promise<number | null> {
   const [row] = await db.select().from(schema.slackLinkCodes).where(and(eq(schema.slackLinkCodes.codeHash, hashCode(code)), gt(schema.slackLinkCodes.expiresAt, new Date()))).limit(1);
   if (!row) return null;
   await db.delete(schema.slackLinkCodes).where(eq(schema.slackLinkCodes.id, row.id));
@@ -75,62 +73,56 @@ async function consumeLinkCode(code: string): Promise<number | null> {
 
 export interface SlackReply { response_type: 'ephemeral'; text: string }
 const reply = (text: string): SlackReply => ({ response_type: 'ephemeral', text });
-const HELP = 'Veqsio commands:\n• `/veqsio create PROJ Summary of the issue`: create an issue\n• `/veqsio PROJ-123`: show an issue\n• `/veqsio link <code>`: link this Slack account (get the code in your Veqsio profile)\n• `/veqsio unlink`: remove the link';
 
-const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const baseUrl = () => (process.env.PUBLIC_URL || process.env.BASE_URL || '').replace(/\/+$/, '');
+export const slackFormat: ChatFormat = {
+  esc: (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'),
+  link: (url, label) => `<${url}|${label}>`,
+  bold: (s) => `*${s}*`,
+  prefix: '/veqsio ',
+  newline: '\n',
+};
 
-export async function handleSlackCommand(form: { team_id?: string; user_id?: string; text?: string }): Promise<SlackReply> {
+/** The Veqsio user id linked to a Slack person, or null. */
+export async function slackLinkedUserId(team: string, slackUser: string): Promise<number | null> {
+  const [link] = await db.select({ userId: schema.slackUserLinks.userId }).from(schema.slackUserLinks).where(and(eq(schema.slackUserLinks.slackTeamId, team), eq(schema.slackUserLinks.slackUserId, slackUser))).limit(1);
+  return link?.userId ?? null;
+}
+
+export async function handleSlackCommand(form: { team_id?: string; user_id?: string; text?: string }, forwarded: Record<string, string> = {}): Promise<SlackReply> {
   const team = form.team_id ?? '', slackUser = form.user_id ?? '';
   const text = (form.text ?? '').trim();
   if (!team || !slackUser) return reply('Unrecognised request.');
   const [cmd = '', ...rest] = text.split(/\s+/);
   const arg = rest.join(' ').trim();
 
-  const [link] = await db.select().from(schema.slackUserLinks).where(and(eq(schema.slackUserLinks.slackTeamId, team), eq(schema.slackUserLinks.slackUserId, slackUser))).limit(1);
-
   if (cmd.toLowerCase() === 'link') {
     if (!arg) return reply('Add the code from your Veqsio profile: `/veqsio link ABCDEFGH23`');
+    if (!(await underChatRateLimit(`link:slack:${team}:${slackUser}`, 10))) return reply('Too many attempts. Try again in a minute.');
     const userId = await consumeLinkCode(arg);
     if (!userId) return reply('That code is wrong or has expired. Make a new one in your Veqsio profile.');
     await db.delete(schema.slackUserLinks).where(eq(schema.slackUserLinks.userId, userId));
     await db.delete(schema.slackUserLinks).where(and(eq(schema.slackUserLinks.slackTeamId, team), eq(schema.slackUserLinks.slackUserId, slackUser)));
     await db.insert(schema.slackUserLinks).values({ userId, slackTeamId: team, slackUserId: slackUser });
-    return reply('Linked. You can now create and look up issues from Slack.');
+    return reply('Linked. You can now work with issues from Slack. Try `/veqsio help`.');
   }
-  if (!cmd || cmd.toLowerCase() === 'help') return reply(HELP);
-  if (!link) return reply('This Slack account is not linked to Veqsio yet. Create a code in your Veqsio profile, then run `/veqsio link <code>`.');
+  if (!cmd || cmd.toLowerCase() === 'help') return reply(helpText(slackFormat, !(await chatAppsOff())));
+  const userId = await slackLinkedUserId(team, slackUser);
+  if (!userId) return reply('This Slack account is not linked to Veqsio yet. Create a code in your Veqsio profile, then run `/veqsio link <code>`.');
 
-  const [user] = await db.select().from(schema.users).where(and(eq(schema.users.id, link.userId), eq(schema.users.active, true))).limit(1);
+  const [user] = await db.select().from(schema.users).where(and(eq(schema.users.id, userId), eq(schema.users.active, true))).limit(1);
   if (!user) return reply('Your Veqsio account is not active.');
 
   if (cmd.toLowerCase() === 'unlink') {
-    await db.delete(schema.slackUserLinks).where(eq(schema.slackUserLinks.id, link.id));
+    await db.delete(schema.slackUserLinks).where(eq(schema.slackUserLinks.userId, userId));
     return reply('Unlinked.');
   }
 
-  if (cmd.toLowerCase() === 'create') {
-    const [key = '', ...words] = rest;
-    const summary = words.join(' ').trim();
-    if (!/^[A-Za-z][A-Za-z0-9]*$/.test(key) || !summary) return reply('Use: `/veqsio create PROJ Summary of the issue`');
-    const [project] = await db.select().from(schema.projects).where(eq(schema.projects.projectKey, key.toUpperCase())).limit(1);
-    // the same answer for "no such project" and "may not see it", so project keys are not revealed
-    if (!project || !(await checkProjectPermission(user as never, project.id, 'BROWSE_PROJECTS'))) return reply(`There is no project ${esc(key.toUpperCase())} you can use.`);
-    const r = await createIssueAsUser(user, { projectId: project.id, summary, description: 'Created from Slack.' });
-    if (!r.ok) return reply(r.reason);
-    return reply(`Created <${baseUrl()}/issues/${r.key}|${r.key}>: ${esc(summary)}`);
-  }
-
-  if (/^[A-Za-z][A-Za-z0-9]*-\d+$/.test(cmd)) {
-    const key = cmd.toUpperCase();
-    const [row] = await db.select({ i: schema.issues, status: schema.statuses.name, priority: schema.priorities.name }).from(schema.issues)
-      .leftJoin(schema.statuses, eq(schema.statuses.id, schema.issues.statusId)).leftJoin(schema.priorities, eq(schema.priorities.id, schema.issues.priorityId))
-      .where(eq(schema.issues.issueKey, key)).limit(1);
-    const none = reply(`There is no issue ${esc(key)} you can see.`);
-    if (!row || !(await checkProjectPermission(user as never, row.i.projectId, 'BROWSE_PROJECTS')) || !(await canSeeIssue(user.id, row.i.id))) return none;
-    let assignee = 'Unassigned';
-    if (row.i.assigneeId) { const [a] = await db.select({ n: schema.users.displayName }).from(schema.users).where(eq(schema.users.id, row.i.assigneeId)).limit(1); if (a?.n) assignee = a.n; }
-    return reply(`*<${baseUrl()}/issues/${row.i.issueKey}|${row.i.issueKey}>* ${esc(row.i.summary ?? '')}\nStatus: ${esc(row.status ?? '-')} · Priority: ${esc(row.priority ?? '-')} · Assignee: ${esc(assignee)}`);
-  }
-  return reply(HELP);
+  return reply(await runChatCommand({
+    user, format: slackFormat, isPrivate: true, forwarded,
+    // "<@U123|name>" when the command has "Escape channels, users and links" on
+    resolveMention: async (token) => {
+      const m = /^<@([A-Z0-9]+)(?:\|[^>]*)?>$/.exec(token);
+      return m ? slackLinkedUserId(team, m[1]) : undefined;
+    },
+  }, text));
 }

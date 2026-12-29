@@ -1,6 +1,7 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
 import { getIntlLocale } from '@/lib/i18n'
 import { useI18n } from '@/hooks/use-i18n'
 import { AppLayout } from '@/components/app-layout'
@@ -62,9 +63,7 @@ export default function AutomationPage() {
         />
 
         {isLoading && (
-          <div className="flex items-center justify-center py-16">
-            <Spinner size="lg" />
-          </div>
+          <ListSkeleton />
         )}
 
         {error && (
@@ -226,9 +225,7 @@ function ExecutionHistoryModal({
     <Modal isOpen={ruleId !== null} onClose={onClose} title={tr('Execution history')} size="lg">
       <div className="max-h-[60vh] overflow-y-auto space-y-2">
         {isLoading && (
-          <div className="flex items-center justify-center py-8">
-            <Spinner size="md" />
-          </div>
+          <ListSkeleton />
         )}
         {!isLoading && (!executions || executions.length === 0) && (
           <EmptyState icon="inbox" title={tr('No executions yet')} description={tr('Run this rule to see history.')} />

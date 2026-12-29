@@ -1,6 +1,8 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useLayoutEffect } from 'react'
+import { useInitialShellState } from '@/components/shell-state'
+import { PROJECT_MENU_COOKIE, writeShellCookie } from '@/lib/shell'
 import Link from 'next/link'
 import { ChevronsLeft, ChevronsRight } from 'lucide-react'
 import { usePathname, useSearchParams } from 'next/navigation'
@@ -17,15 +19,17 @@ const COLLAPSED_KEY = 'veqsio-project-sidebar-collapsed'
 
 export function ProjectSidebar({ projectKey }: { projectKey: string }) {
   // Collapsible like Jira's; without a saved choice it starts collapsed on screens too narrow for three columns.
-  const [collapsed, setCollapsed] = useState(false)
-  useEffect(() => {
+  const [collapsed, setCollapsed] = useState(useInitialShellState().projectMenuCollapsed)
+  useLayoutEffect(() => {
     try {
       const v = window.localStorage.getItem(COLLAPSED_KEY)
-      setCollapsed(v === null ? window.innerWidth < 1536 : v === '1')
+      const next = v === null ? window.innerWidth < 1536 : v === '1'
+      setCollapsed(next)
+      writeShellCookie(PROJECT_MENU_COOKIE, next ? '1' : '0')
     } catch { /* private mode */ }
   }, [])
   const toggle = () => setCollapsed((c) => {
-    try { window.localStorage.setItem(COLLAPSED_KEY, c ? '0' : '1') } catch { /* private mode */ }
+    try { window.localStorage.setItem(COLLAPSED_KEY, c ? '0' : '1'); writeShellCookie(PROJECT_MENU_COOKIE, c ? '0' : '1') } catch { /* private mode */ }
     return !c
   })
   const pathname = usePathname() || ''
@@ -82,7 +86,7 @@ export function ProjectSidebar({ projectKey }: { projectKey: string }) {
       ) : (
         <aside className="hidden lg:block w-56 shrink-0 self-start sticky top-[calc(var(--header-height,56px)+1.5rem)] max-h-[calc(100vh-6rem)] overflow-y-auto pr-2">{nav}</aside>
       )}
-      <details className="lg:hidden mb-4 rounded-lg border border-[var(--surface-3)] bg-[var(--surface-0)] p-3">
+      <details key={pathname} className="lg:hidden mb-4 rounded-lg border border-[var(--surface-3)] bg-[var(--surface-0)] p-3">
         <summary className="cursor-pointer text-sm font-medium">{tr('{name} menu', { name: project.data?.name ?? projectKey })}</summary>
         <div className="mt-3">{nav}</div>
       </details>

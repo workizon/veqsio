@@ -19,6 +19,14 @@ import { autoPl } from './auto-pl'
 import { autoKo } from './auto-ko'
 import { autoTr } from './auto-tr'
 import { autoHi } from './auto-hi'
+import { wikiFilesDictionaries } from './wiki-files'
+import { pagesExtras } from './pages-extras'
+import { editorExtras } from './editor'
+import { pokerDictionaries } from './poker'
+import { confluenceDictionaries } from './confluence'
+import { importProblemsDictionaries } from './import-problems'
+import { issueExtrasDictionaries } from './issue-extras'
+import { chatAppsDictionaries } from './chat-apps'
 
 export const LOCALES = [
   { id: 'en', name: 'English' },
@@ -39,6 +47,10 @@ export type LocaleId = (typeof LOCALES)[number]['id']
 export const DEFAULT_LOCALE: LocaleId = 'en'
 
 export const DICTIONARIES: Record<Exclude<LocaleId, 'en'>, Record<string, string>> = { de: { ...autoDe, ...de }, es: { ...autoEs, ...es }, ru: { ...autoRu, ...ru }, fr: autoFr, pt: autoPt, zh: autoZh, ja: autoJa, it: autoIt, pl: autoPl, ko: autoKo, tr: autoTr, hi: autoHi }
+for (const [id, extra] of [...Object.entries(wikiFilesDictionaries), ...Object.entries(pagesExtras), ...Object.entries(editorExtras), ...Object.entries(pokerDictionaries), ...Object.entries(issueExtrasDictionaries), ...Object.entries(chatAppsDictionaries), ...Object.entries(confluenceDictionaries), ...Object.entries(importProblemsDictionaries)]) {
+  const dict = DICTIONARIES[id as keyof typeof DICTIONARIES]
+  for (const [en, text] of Object.entries(extra)) dict[en] ??= text
+}
 
 export function isLocale(v: unknown): v is LocaleId {
   return typeof v === 'string' && LOCALES.some((l) => l.id === v)

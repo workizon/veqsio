@@ -17,7 +17,8 @@ export async function getIssueHistory(issueId: number, limit = 50, offset = 0) {
     .where(eq(schema.issueHistory.issueId, issueId));
 
   const aIds = [...new Set(items.map((h) => h.authorId).filter((x): x is number => !!x))];
-  const agentIds = new Set(aIds.length ? (await db.select({ id: schema.users.id, username: schema.users.username }).from(schema.users).where(inArray(schema.users.id, aIds))).filter((u) => u.username.startsWith('agent:')).map((u) => u.id) : []);
+  const users = aIds.length ? await db.select({ id: schema.users.id, username: schema.users.username, displayName: schema.users.displayName, avatarUrl: schema.users.avatarUrl }).from(schema.users).where(inArray(schema.users.id, aIds)) : [];
+  const authors = new Map(users.map((u) => [u.id, { id: u.id, displayName: u.displayName, avatarUrl: u.avatarUrl, ...(u.username.startsWith('agent:') ? { isAgent: true } : {}) }]));
 
   return {
     startAt: offset,
@@ -25,7 +26,7 @@ export async function getIssueHistory(issueId: number, limit = 50, offset = 0) {
     total: Number(totalResult[0]?.count || 0),
     histories: items.map((h) => ({
       id: String(h.id),
-      author: { id: h.authorId, ...(h.authorId && agentIds.has(h.authorId) ? { isAgent: true } : {}) },
+      author: (h.authorId ? authors.get(h.authorId) : undefined) ?? { id: h.authorId },
       created: h.createdAt!.toISOString(),
       items: [
         {

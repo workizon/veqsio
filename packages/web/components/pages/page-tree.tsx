@@ -2,10 +2,11 @@
 
 
 import { useI18n } from '@/hooks/use-i18n'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { ChevronDown, ChevronRight, FileText, Lock, Plus } from 'lucide-react'
 import { ancestorIds, buildPageTree, visibleRows, type PageSummary } from '@/lib/pages'
+import { DragRow, TreeDnd } from './page-tree-dnd'
 
 /** Collapsible page tree of one scope (workspace or project). The open page is highlighted and its ancestors are expanded. */
 export function PageTree({ pages, currentId, onCreate, canCreate }: {
@@ -35,6 +36,7 @@ export function PageTree({ pages, currentId, onCreate, canCreate }: {
     if (next.has(id)) next.delete(id); else next.add(id)
     return next
   })
+  const expand = useCallback((id: number) => setExpanded((prev) => (prev.has(id) ? prev : new Set(prev).add(id))), [])
 
   if (!pages.length) {
     return (
@@ -46,6 +48,7 @@ export function PageTree({ pages, currentId, onCreate, canCreate }: {
   }
 
   return (
+    <TreeDnd pages={pages} expanded={expanded} onExpand={expand}>{({ dragging, target }) => (
     <ul role="tree" aria-label={tr('Pages')} className="text-sm space-y-0.5">
       {rows.map(({ node, depth }) => {
         const hasKids = node.children.length > 0
@@ -53,6 +56,7 @@ export function PageTree({ pages, currentId, onCreate, canCreate }: {
         const current = node.id === currentId
         return (
           <li key={node.id} role="treeitem" aria-expanded={hasKids ? open : undefined} aria-selected={current} className="group">
+            <DragRow id={node.id} dragging={dragging} target={target}>
             <div
               className={`flex items-center gap-1 rounded-md pr-1 ${current ? 'bg-[var(--brand-50,var(--surface-2))] text-[var(--brand-600,var(--brand-500))] font-medium' : 'hover:bg-[var(--surface-2)] text-[var(--text-primary)]'}`}
               style={{ paddingLeft: depth * 14 + 4 }}
@@ -62,7 +66,7 @@ export function PageTree({ pages, currentId, onCreate, canCreate }: {
                   {open ? <ChevronDown className="w-3.5 h-3.5" aria-hidden /> : <ChevronRight className="w-3.5 h-3.5" aria-hidden />}
                 </button>
               ) : <span className="w-[22px]" aria-hidden />}
-              <Link href={`/pages/${node.id}`} className="flex-1 min-w-0 flex items-center gap-1.5 py-1.5" aria-current={current ? 'page' : undefined}>
+              <Link href={`/pages/${node.id}`} draggable={false} className="flex-1 min-w-0 flex items-center gap-1.5 py-1.5" aria-current={current ? 'page' : undefined}>
                 <FileText className="w-3.5 h-3.5 shrink-0 text-[var(--text-tertiary)]" aria-hidden />
                 <span className="truncate">{node.title}</span>
                 {node.locked && <Lock className="w-3 h-3 shrink-0 text-[var(--text-tertiary)]" aria-label={tr('Locked')} />}
@@ -73,9 +77,11 @@ export function PageTree({ pages, currentId, onCreate, canCreate }: {
                 </button>
               )}
             </div>
+            </DragRow>
           </li>
         )
       })}
     </ul>
+    )}</TreeDnd>
   )
 }

@@ -374,4 +374,7 @@ export const it: Record<string, string> = {
   'Only the author, project administrators and administrators can change page restrictions': 'Solo l’autore, gli amministratori del progetto e gli amministratori possono modificare le restrizioni di una pagina',
   'Unknown user or group in the list': 'Utente o gruppo sconosciuto nell’elenco',
   'You would lose access to this page. Add yourself or one of your groups first.': 'Perderesti l’accesso a questa pagina. Aggiungi prima te stesso o uno dei tuoi gruppi.',
+  'Required checklist items are not done ({n}). Complete them before moving the issue to a done status.': 'Alcune voci obbligatorie della checklist non sono completate ({n}). Completale prima di spostare il ticket in uno stato completato.',
+  'This person cannot be assigned: they cannot see the issue': 'Impossibile assegnare a questa persona: non può vedere il ticket',
+  'The checklist changed meanwhile: reload and try again': 'La checklist è cambiata nel frattempo: ricarica e riprova',
 };

@@ -1,6 +1,6 @@
 'use strict';
 // Offline checks: signature logic and the shape of the app definition. No network, no Zapier account.
-// Run: npm install && npm test
+// Run: npm install && npm test (needs zapier-platform-core for the definition check)
 const assert = require('assert');
 const crypto = require('crypto');
 const { hookSecret, sign, parseDelivery } = require('../lib/common');

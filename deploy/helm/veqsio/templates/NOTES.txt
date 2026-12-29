@@ -1,0 +1,3 @@
+Veqsio: {{ .Values.publicUrl }}
+First sign-in: user "admin" with the password from admin.password (ADMIN_PASSWORD in the Secret). Change it after signing in.
+Keep SECRETS_ENCRYPTION_KEY somewhere safe: it cannot be changed later.

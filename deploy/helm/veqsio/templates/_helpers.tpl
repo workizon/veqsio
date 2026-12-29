@@ -10,6 +10,13 @@ app.kubernetes.io/name: veqsio
 app.kubernetes.io/instance: {{ .Release.Name }}
 app.kubernetes.io/component: {{ .component }}
 {{- end -}}
+{{/* Rolls the pods when a chart-managed secret value changes (an existingSecret needs a manual rollout restart). */}}
+{{- define "veqsio.podAnnotations" -}}
+{{- if not .Values.existingSecret }}
+annotations:
+  checksum/secrets: {{ toJson .Values.secrets | sha256sum }}
+{{- end }}
+{{- end -}}
 {{- define "veqsio.secretName" -}}{{ default (printf "%s-secrets" .Release.Name) .Values.existingSecret }}{{- end -}}
 {{- define "veqsio.image" -}}
 {{- $tag := .Values.image.tag -}}

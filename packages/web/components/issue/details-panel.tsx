@@ -79,7 +79,7 @@ export const DetailsPanel = forwardRef<DetailsHandle, { issue: ApiIssue }>(funct
   const assignedToMe = !!myself && fields.assignee?.id === myself.id
 
   return (
-    <aside aria-label={tr('Issue details')} className="space-y-3">
+    <aside aria-label={tr('Issue details')} >
       <CollapsibleSection id="details" title={tr('Details')}>
         <FieldRow label={tr('Assignee')} htmlFor="field-assignee">
           <AssigneeField

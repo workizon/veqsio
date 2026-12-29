@@ -50,12 +50,17 @@ app.get('/rest/api/2/issue/:idOrKey/comment', requireAuth, requirePermission('BR
   const reactionRows = comments.length
     ? await db.select().from(schema.commentReactions).where(inArray(schema.commentReactions.commentId, comments.map((cm) => cm.id)))
     : [];
+  const reactorIds = [...new Set(reactionRows.map((r) => r.userId))];
+  const reactors = reactorIds.length ? await db.select({ id: schema.users.id, displayName: schema.users.displayName }).from(schema.users).where(inArray(schema.users.id, reactorIds)) : [];
+  const reactorName = new Map(reactors.map((u) => [u.id, u.displayName]));
   const reactionsOf = (id: number) => {
-    const byEmoji = new Map<string, { emoji: string; count: number; me: boolean }>();
+    const byEmoji = new Map<string, { emoji: string; count: number; me: boolean; users: string[] }>();
     for (const r of reactionRows) {
       if (r.commentId !== id) continue;
-      const e = byEmoji.get(r.emoji) ?? { emoji: r.emoji, count: 0, me: false };
+      const e = byEmoji.get(r.emoji) ?? { emoji: r.emoji, count: 0, me: false, users: [] };
       e.count += 1;
+      const name = reactorName.get(r.userId);
+      if (name) e.users.push(name);
       if (r.userId === me) e.me = true;
       byEmoji.set(r.emoji, e);
     }

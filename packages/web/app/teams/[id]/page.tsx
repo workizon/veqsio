@@ -1,14 +1,14 @@
 'use client'
 
 
+import { PageSkeleton } from '@/components/skeleton'
+import { PageHeader } from '@/components/page-header'
 import { useI18n } from '@/hooks/use-i18n'
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AppLayout } from '@/components/app-layout'
-import { Breadcrumb } from '@/components/breadcrumb'
-import { Spinner } from '@/components/spinner'
 import { toast } from '@/components/toast'
 import { useUsers } from '@/hooks/use-users'
 import { useProjectsList } from '@/hooks/use-issues'
@@ -59,7 +59,7 @@ export default function TeamspacePage() {
   })
   const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v])
 
-  if (q.isLoading) return <AppLayout><Spinner /></AppLayout>
+  if (q.isLoading) return <AppLayout><PageSkeleton /></AppLayout>
   if (q.error || !q.data) return <AppLayout><p role="alert" className="p-6 text-sm text-[var(--error)]">{(q.error as Error)?.message ?? tr('Not found')}</p></AppLayout>
   const d = q.data
   const issuesHref = d.jql ? `/issues?jql=${encodeURIComponent(d.jql)}` : undefined
@@ -67,7 +67,6 @@ export default function TeamspacePage() {
   return (
     <AppLayout>
       <div className="space-y-5">
-        <Breadcrumb items={[{ label: tr('Teamspaces'), href: '/teams' }, { label: d.name }]} />
         {editing ? (
           <div className="veqsio-card p-4 space-y-4">
             <input className="veqsio-input w-full" aria-label={tr('Name')} value={name} onChange={(e) => setName(e.target.value)} maxLength={100} />
@@ -84,16 +83,15 @@ export default function TeamspacePage() {
             </div>
           </div>
         ) : (
-          <div className="flex items-start gap-3">
-            <div className="flex-1 min-w-0">
-              <h1 className="text-heading-1 text-[var(--text-primary)]">{d.name}</h1>
-              {d.description && <p className="text-sm text-[var(--text-secondary)] mt-1">{d.description}</p>}
-            </div>
-            {d.canEdit && <>
+          <PageHeader
+            title={d.name}
+            breadcrumb={[{ label: tr('Teamspaces'), href: '/teams' }, { label: d.name }]}
+            description={d.description || undefined}
+            actions={<>{d.canEdit && <>
               <button className="veqsio-btn-secondary" onClick={() => start(d)}>{tr('Edit')}</button>
               <button className="veqsio-btn-ghost" onClick={async () => { if ((await confirmDialog(tr('Delete teamspace "{name}"? Projects and issues are not affected.', { name: d.name })))) remove.mutate() }}>{tr('Delete')}</button>
-            </>}
-          </div>
+            </>}</>}
+          />
         )}
         <section aria-label={tr('Open work')} className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <Stat label={tr('Open issues')} value={d.stats.open} href={issuesHref} />

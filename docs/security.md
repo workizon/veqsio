@@ -74,6 +74,7 @@ User-controlled strings (summaries, comment bodies, names, desk fields) are HTML
 ## Rate limits
 
 - **Global API limiter** (`middleware/rate-limit.ts`): per-user and per-IP sliding windows, backed by Redis (or memory when `REDIS_URL=memory:`).
+- **Patterns written by people** (form fields, the workflow "field matches" validator) run on RE2, which is linear in the input, so a crafted pattern cannot stall the server. Look-ahead, look-behind and back-references are not supported.
 - **Portal limits** (`servicedesk/limits.ts`), per user per desk, per hour, returning `429` with `Retry-After` and a generic message:
   - new requests: `PORTAL_MAX_REQUESTS_PER_HOUR` (default 20)
   - comments: `PORTAL_MAX_COMMENTS_PER_HOUR` (default 60; desk staff exempt)

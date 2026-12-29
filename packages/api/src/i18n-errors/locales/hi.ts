@@ -374,4 +374,7 @@ export const hi: Record<string, string> = {
   'Only the author, project administrators and administrators can change page restrictions': 'पेज के प्रतिबंध केवल लेखक, प्रोजेक्ट एडमिन और एडमिन बदल सकते हैं',
   'Unknown user or group in the list': 'सूची में अज्ञात उपयोगकर्ता या समूह है',
   'You would lose access to this page. Add yourself or one of your groups first.': 'आप इस पेज तक अपनी पहुँच खो देंगे। पहले खुद को या अपने किसी समूह को जोड़ें।',
+  'Required checklist items are not done ({n}). Complete them before moving the issue to a done status.': 'आवश्यक चेकलिस्ट आइटम पूरे नहीं हुए हैं ({n})। इश्यू को पूर्ण स्थिति में ले जाने से पहले उन्हें पूरा करें।',
+  'This person cannot be assigned: they cannot see the issue': 'इस व्यक्ति को असाइन नहीं किया जा सकता: वह इश्यू नहीं देख सकता',
+  'The checklist changed meanwhile: reload and try again': 'इस बीच चेकलिस्ट बदल गई है: रीलोड करके फिर प्रयास करें',
 };

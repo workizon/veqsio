@@ -157,7 +157,7 @@ export function NotificationChannelsPanel({ scope }: { scope: ChannelScope }) {
         {scope.project
           ? tr('Post issue and sprint events of this project to Slack, Microsoft Teams, Discord, Mattermost or Telegram. Instance-wide default channels (set by an administrator) also receive this project’s events.')
           : tr('Default channels receive the chosen events of every project. Projects can add their own channels.')}
-        {' '}{tr('Slash commands and interactive Slack apps are not supported; these are one-way incoming webhooks.')} </p>
+      </p>
       <div className="flex justify-end">
         <button type="button" className="veqsio-btn-primary flex items-center gap-1.5" onClick={() => setEditing('new')}><Plus className="w-4 h-4" aria-hidden="true" /> {tr('Add channel')}</button>
       </div>

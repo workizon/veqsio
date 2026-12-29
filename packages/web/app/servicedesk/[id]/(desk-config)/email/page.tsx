@@ -1,13 +1,13 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
 import { useI18n } from '@/hooks/use-i18n'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { AppLayout } from '@/components/app-layout'
 import { PageHeader } from '@/components/page-header'
-import { Spinner } from '@/components/spinner'
 import { ImapSettings } from '@/components/servicedesk/imap-settings'
 import { SenderSettings } from '@/components/servicedesk/sender-settings'
 import {
@@ -88,7 +88,7 @@ export default function EmailChannelPage() {
       <div className="space-y-4">
         <PageHeader title={tr('Email channel')} actions={<><Link href={`/servicedesk/${id}`} className="veqsio-btn-secondary">{tr('Back to service desk')}</Link></>} />
 
-        {channel.isLoading && <Spinner />}
+        {channel.isLoading && <ListSkeleton />}
         {channel.isError && <p role="alert">{tr('Could not load the email channel (admin access required).')}</p>}
 
         {channel.data && (

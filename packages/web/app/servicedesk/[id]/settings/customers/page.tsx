@@ -1,11 +1,11 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
 import { useI18n } from '@/hooks/use-i18n'
 import { useState } from 'react'
 import { useParams } from 'next/navigation'
 import { Trash2 } from 'lucide-react'
-import { Spinner } from '@/components/spinner'
 import { toast } from '@/components/toast'
 import {
   useAddAgent, useAddCustomer, useDeleteOrg, useDeskAdmin, useDeskAgents, useDeskCustomers, useDeskOrgs, useMoveCustomer,
@@ -63,7 +63,7 @@ export default function CustomersPage() {
             <button type="submit" className="veqsio-btn-primary" disabled={addCustomer.isPending}>{tr('Add customer')}</button>
           </form>
         )}
-        {customers.isLoading && <Spinner />}
+        {customers.isLoading && <ListSkeleton />}
         <div className="veqsio-card p-0 overflow-x-auto">
           <table className="w-full text-sm">
             <caption className="sr-only">{tr('Customers')}</caption>

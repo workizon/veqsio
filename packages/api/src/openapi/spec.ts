@@ -21,7 +21,8 @@ export const EXCLUDED: Array<{ match: (method: string, path: string) => boolean;
 const PUBLIC = new Set([
   'GET /health', 'GET /ready', 'GET /rest/api/2/openapi.json', 'GET /rest/api/2/serverInfo', 'GET /rest/api/2/admin/health', 'POST /rest/auth/1/session',
   'GET /rest/public/config', 'GET /rest/public/projects', 'GET /rest/public/projects/{key}', 'GET /rest/public/projects/{key}/issues',
-  'GET /rest/public/issues/{issueKey}', 'GET /rest/public/sitemap', 'GET /rest/api/2/settings/public', 'GET /rest/api/2/branding',
+  'GET /rest/public/issues/{issueKey}', 'GET /rest/public/sitemap',
+  'GET /rest/public/projects/{key}/pages', 'GET /rest/public/projects/{key}/pages/{id}', 'GET /rest/public/pages/{id}/images/{name}', 'GET /rest/api/2/settings/public', 'GET /rest/api/2/branding',
   'GET /rest/api/2/branding/file/{slot}', 'POST /rest/auth/1/password-reset/request', 'POST /rest/auth/1/password-reset/confirm',
   'GET /rest/auth/1/sso/microsoft', 'GET /rest/auth/1/sso/microsoft/callback', 'GET /rest/auth/1/oidc/providers',
   'GET /rest/auth/1/oidc/{slug}/login', 'GET /rest/auth/1/oidc/{slug}/callback', 'GET /rest/public/intake/{slug}', 'POST /rest/public/intake/{slug}',

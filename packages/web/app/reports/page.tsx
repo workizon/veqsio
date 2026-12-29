@@ -1,6 +1,7 @@
 'use client'
 
 
+import { BlockSkeleton } from '@/components/skeleton'
 import { getIntlLocale } from '@/lib/i18n'
 import { useI18n } from '@/hooks/use-i18n'
 import { useTerm } from '@/hooks/use-term'
@@ -10,7 +11,6 @@ import { useQuery } from '@tanstack/react-query'
 import { EmptyState } from '@/components/empty-state'
 import { AppLayout } from '@/components/app-layout'
 import { PageHeader } from '@/components/page-header'
-import { Spinner } from '@/components/spinner'
 import { LineChart } from '@/components/line-chart'
 import { BurnupView, ReleaseBurndownView, VersionReportView } from '@/components/agile-reports'
 
@@ -165,7 +165,7 @@ export default function ReportsPage() {
         <div className="veqsio-card p-4">
           {boards.data?.values.length === 0 && <EmptyState icon="inbox" title={tr('No boards yet')} description={tr('Reports are built from a board. Create a board and they appear here.')} />}
           {isTis && bid && <TimeInStatusReportView boardId={bid} sprintId={tisScope === 'sprint' ? sid : undefined} />}
-          {!isTis && data.isLoading && <Spinner />}
+          {!isTis && data.isLoading && <BlockSkeleton />}
           {!isTis && data.error && <p role="alert" className="text-[var(--error)]">{(data.error as Error).message}</p>}
           {!isTis && data.data && unit !== 'issues' && report !== 'cfd' && report !== 'control' && data.data.unestimated !== undefined && (
             <p className="text-sm text-[var(--text-secondary)] mb-3" data-testid="unestimated-note">
@@ -196,14 +196,14 @@ function ReportView({ report, data, unit }: { report: Report; data: any; unit: U
       return <VersionReportView data={data} unit={unit} />
     case 'burndown':
       return <LineChart ariaLabel={tr('Sprint burndown')} labels={data.points.map((p: any) => p.date)} series={[
-        { name: 'Ideal', color: 'var(--text-tertiary)', dashed: true, values: data.points.map((p: any) => p.ideal) },
-        { name: 'Remaining', color: 'var(--brand-500)', values: data.points.map((p: any) => (Number.isFinite(p.remaining) ? p.remaining : null)) },
+        { name: tr('Ideal'), color: 'var(--text-tertiary)', dashed: true, values: data.points.map((p: any) => p.ideal) },
+        { name: tr('Remaining'), color: 'var(--brand-500)', values: data.points.map((p: any) => (Number.isFinite(p.remaining) ? p.remaining : null)) },
       ]} />
     case 'cfd':
       return <LineChart ariaLabel={tr('Cumulative flow')} stacked labels={data.points.map((p: any) => p.date)} series={[
-        { name: 'Done', color: '#16A06A', values: data.points.map((p: any) => p.done) },
-        { name: 'In progress', color: '#3D6AF0', values: data.points.map((p: any) => p.in_progress) },
-        { name: 'To do', color: '#98A2B3', values: data.points.map((p: any) => p.todo) },
+        { name: tr('Done'), color: '#16A06A', values: data.points.map((p: any) => p.done) },
+        { name: tr('In progress'), color: '#3D6AF0', values: data.points.map((p: any) => p.in_progress) },
+        { name: tr('To do'), color: '#98A2B3', values: data.points.map((p: any) => p.todo) },
       ]} />
     case 'sprint':
       return (

@@ -13,6 +13,7 @@ import { uploadFile, getSignedDownloadUrl, deleteFile, isAllowedMimeType, valida
 import { getIssue } from '../issues/service';
 import type { AppContext } from '../auth/middleware';
 import { getThumbnailKey } from '../storage/client';
+import { hiddenDiagramIds, isHiddenDiagram } from '../diagrams/service';
 
 import { db } from '../db';
 
@@ -106,6 +107,8 @@ app.get('/rest/api/2/attachment/:id', requireAuth, requirePermission('BROWSE_PRO
   if (attachments.length === 0) return c.json({ errorMessages: ['Attachment not found'] }, 404);
 
   const attachment = attachments[0];
+  // a diagram follows the text it stands in (internal notes): see diagrams/service.ts
+  if (await isHiddenDiagram(c.get('user')!, attachment.id, attachment.issueId)) return c.json({ errorMessages: ['Attachment not found'] }, 404);
   const inlinePdf = c.req.query('inline') === '1' && attachment.mimetype.toLowerCase() === 'application/pdf';
   const url = await getSignedDownloadUrl(attachment.storageKey, 900, inlinePdf);
   return c.redirect(url);
@@ -151,8 +154,9 @@ app.get('/rest/api/2/issue/:idOrKey/attachments', requireAuth, requirePermission
     .from(schema.attachments)
     .where(eq(schema.attachments.issueId, issue.id))
     .orderBy(schema.attachments.createdAt);
+  const hidden = await hiddenDiagramIds(c.get('user')!, issue.id);
 
-  const result = await Promise.all(attachments.map(async (a) => {
+  const result = await Promise.all(attachments.filter((a) => !hidden.has(a.id)).map(async (a) => {
     // an hour: the page that shows the list may stay open, and the links in it must keep working until it is reloaded
     const url = await getSignedDownloadUrl(a.storageKey, 3600);
     let thumbnail = null;

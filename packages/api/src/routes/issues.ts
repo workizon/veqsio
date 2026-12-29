@@ -83,6 +83,27 @@ function normalizeCreateBody(body: any): CreateIssueRequest {
   };
 }
 
+/**
+ * The target project (`{id}` or, as Jira clients send it, `{key}`), issue type and summary of a create request, checked
+ * before anything reaches the database so that a mistake is answered with its reason. A key the caller cannot browse is
+ * answered like one that does not exist.
+ */
+async function createData(body: any, user: { id: number }): Promise<CreateIssueRequest> {
+  const data = normalizeCreateBody(body);
+  const ref = (body?.fields || body)?.project;
+  if (ref && typeof ref === 'object' && ref.id === undefined && typeof ref.key === 'string') {
+    const [p] = await db.select({ id: schema.projects.id }).from(schema.projects).where(eq(schema.projects.projectKey, ref.key.trim().toUpperCase())).limit(1);
+    if (!p || !(await checkProjectPermission(user as any, p.id, 'BROWSE_PROJECTS'))) throw new Error('Project not found');
+    data.projectId = p.id;
+  }
+  const isId = (v: unknown): v is number => Number.isInteger(v) && (v as number) > 0 && (v as number) <= 2147483647;
+  if (data.projectId === undefined) throw new Error('A project is required: project {"key": "..."} or {"id": ...}');
+  if (!isId(data.projectId) || !(await db.select({ id: schema.projects.id }).from(schema.projects).where(eq(schema.projects.id, data.projectId)).limit(1)).length) throw new Error('Project not found');
+  if (!isId(data.issueTypeId) || !(await db.select({ id: schema.issueTypes.id }).from(schema.issueTypes).where(eq(schema.issueTypes.id, data.issueTypeId)).limit(1)).length) throw new Error('A valid issue type is required: issuetype {"id": ...}');
+  if (typeof data.summary !== 'string' || !data.summary.trim()) throw new Error('A summary is required');
+  return data;
+}
+
 function normalizeUpdateBody(body: any): UpdateIssueRequest {
   const fields = body.fields || body;
   const result: UpdateIssueRequest = {};
@@ -123,24 +144,20 @@ app.post('/rest/api/2/issue', requireAuth, requirePermission('CREATE_ISSUES'), a
   try {
     const body = await c.req.json();
     const user = c.get('user')!;
-    const data = normalizeCreateBody(body);
+    const data = await createData(body, user);
     // requirePermission only saw "CREATE_ISSUES somewhere" (the project is in the body, not the URL):
     // check it against the target project so one project's grant does not open every other project.
-    if (data.projectId !== undefined && Number.isInteger(data.projectId)) {
-      if (!(await checkProjectPermission(user, data.projectId, 'CREATE_ISSUES'))) {
-        return c.json({ errorMessages: ['Forbidden'] }, 403);
-      }
+    if (!(await checkProjectPermission(user, data.projectId, 'CREATE_ISSUES'))) {
+      return c.json({ errorMessages: ['Forbidden'] }, 403);
     }
     if (data.securityLevelId !== undefined && !(await checkProjectPermission(user, data.projectId, 'SET_ISSUE_SECURITY'))) {
       return c.json({ errorMessages: ['You need the Set Issue Security permission to set the security level.'] }, 403);
     }
     if (data.parentId && !(await canSeeIssue(user.id, data.parentId))) return c.json({ errorMessages: ['Parent issue not found'] }, 400);
     // field configuration: defaults for the custom fields left empty, and the required ones that are still missing
-    if (data.projectId !== undefined && data.issueTypeId !== undefined && Number.isInteger(data.projectId) && Number.isInteger(data.issueTypeId)) {
-      const ruled = applyFieldRules(data.customFields, data.projectId, data.issueTypeId, await loadFieldRuleFacts(data.projectId, data.issueTypeId));
-      if (ruled.missing.length) return c.json({ errorMessages: [`Required custom field${ruled.missing.length === 1 ? '' : 's'} missing: ${ruled.missing.join(', ')}`] }, 400);
-      if (ruled.values.length) data.customFields = ruled.values as typeof data.customFields;
-    }
+    const ruled = applyFieldRules(data.customFields, data.projectId, data.issueTypeId, await loadFieldRuleFacts(data.projectId, data.issueTypeId));
+    if (ruled.missing.length) return c.json({ errorMessages: [`Required custom field${ruled.missing.length === 1 ? '' : 's'} missing: ${ruled.missing.join(', ')}`] }, 400);
+    if (ruled.values.length) data.customFields = ruled.values as typeof data.customFields;
     const issue = await createIssue(data, user.id);
     await invalidateIssueCache();
     publishIssue('issue.created', issue, user.id);
@@ -170,8 +187,8 @@ app.post('/rest/api/2/issue/bulk', requireAuth, requirePermission('CREATE_ISSUES
   const errors: Array<{ status: number; elementErrors: { errorMessages: string[] }; failedElementNumber: number }> = [];
   for (let i = 0; i < updates.length; i++) {
     try {
-      const data = normalizeCreateBody(updates[i] ?? {});
-      if (!Number.isInteger(data.projectId) || !(await checkProjectPermission(user, data.projectId, 'CREATE_ISSUES'))) {
+      const data = await createData(updates[i] ?? {}, user);
+      if (!(await checkProjectPermission(user, data.projectId, 'CREATE_ISSUES'))) {
         errors.push({ status: 403, elementErrors: { errorMessages: ['Forbidden'] }, failedElementNumber: i });
         continue;
       }

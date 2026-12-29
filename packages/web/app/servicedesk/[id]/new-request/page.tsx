@@ -1,6 +1,7 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
 import { useI18n } from '@/hooks/use-i18n'
 import { useEffect, useMemo, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
@@ -8,7 +9,6 @@ import { AlertCircle, UserPlus, X } from 'lucide-react'
 import { AppLayout } from '@/components/app-layout'
 import { PageHeader } from '@/components/page-header'
 import { Breadcrumb } from '@/components/breadcrumb'
-import { Spinner } from '@/components/spinner'
 import { RequestFormFields } from '@/components/request-form'
 import { DraftNotice } from '@/components/draft-notice'
 import { useDraft } from '@/hooks/use-draft'
@@ -129,7 +129,7 @@ export default function NewRequestOnBehalfPage() {
       <div className="space-y-4">
         <PageHeader breadcrumb={[{ label: tr('Service desk'), href: '/servicedesk' }, { label: desk.data?.name ?? '…', href: `/servicedesk/${id}` }, { label: tr('Create request') }]} title={tr('Create request for a customer')} description={tr('The customer becomes the reporter and can follow the request in the portal. The activity log records that you raised it.')} />
 
-        {(desk.isLoading || (desk.data && portal.isLoading)) && <Spinner />}
+        {(desk.isLoading || (desk.data && portal.isLoading)) && <ListSkeleton />}
         {desk.isError && <p role="alert" className="text-[var(--error)]">{tr('You need to be an agent of this service desk.')}</p>}
 
         {desk.data && portal.data && (

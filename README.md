@@ -29,6 +29,10 @@
 </p>
 
 <p align="center">
+  If Veqsio is useful to you, a ⭐ on GitHub helps other teams find it.
+</p>
+
+<p align="center">
   <a href="https://demo.veqsio.com">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/board-dark.webp">
@@ -49,7 +53,7 @@
 
 | Area | Included |
 | --- | --- |
-| **Work management** | Projects, Scrum and Kanban boards, backlog and sprints, workflow designer, automation, JQL, dashboards and agile reports, roadmap, team wiki |
+| **Work management** | Projects, Scrum and Kanban boards, backlog and sprints, workflow designer, automation, JQL, dashboards and agile reports, roadmap, planning poker, team wiki with live co-editing |
 | **Service desk** | Customer portal, request types, queues, SLAs, approvals |
 | **Migration** | Live import from Jira Cloud, Server and Data Center that keeps issue keys; imports from other tools |
 | **Administration** | Permission schemes, access reviews, audit log, backups and restore checks, metrics, multi-node operation |
@@ -102,7 +106,7 @@ Treat these as a best case: the load generator ran on the same machine, so there
 
 ## Try it
 
-- **Online:** [demo.veqsio.com](https://demo.veqsio.com) is open to everyone (the sign-in page shows the demo account) and is reset every hour.
+- **Online:** [demo.veqsio.com](https://demo.veqsio.com) is open to everyone (the sign-in page shows the demo account) and is reset on a schedule.
 - **On your own server** (clean Ubuntu, Debian or Rocky Linux, about 2 GB RAM):
 
   ```bash

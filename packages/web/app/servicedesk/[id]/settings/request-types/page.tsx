@@ -1,13 +1,13 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
 import { useI18n } from '@/hooks/use-i18n'
 import { useState } from 'react'
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 import { ArrowDown, ArrowUp, Copy, Plus, Trash2 } from 'lucide-react'
 import { Modal } from '@/components/modal'
-import { Spinner } from '@/components/spinner'
 import { toast } from '@/components/toast'
 import { RequestTypeIcon } from '@/components/request-type-icon'
 import {
@@ -96,7 +96,7 @@ export default function RequestTypesPage() {
         {isAdmin && <button className="veqsio-btn-primary inline-flex items-center gap-2" onClick={() => { setCreating(true); setName(''); setGroup(''); setFormError(null) }}><Plus className="w-4 h-4" aria-hidden />{tr('Create request type')}</button>}
       </div>
 
-      {list.isLoading && <Spinner />}
+      {list.isLoading && <ListSkeleton />}
       {list.error && <div role="alert" className="text-[var(--error)]">{list.error.message}</div>}
       {list.data && types.length === 0 && <p className="text-[var(--text-tertiary)]">{tr('No request types yet.')}</p>}
 

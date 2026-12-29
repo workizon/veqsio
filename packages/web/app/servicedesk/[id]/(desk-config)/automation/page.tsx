@@ -1,6 +1,7 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
 import { useI18n } from '@/hooks/use-i18n'
 import { useState } from 'react'
 import Link from 'next/link'
@@ -8,7 +9,6 @@ import { useParams } from 'next/navigation'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AppLayout } from '@/components/app-layout'
 import { PageHeader } from '@/components/page-header'
-import { Spinner } from '@/components/spinner'
 import { toast } from '@/components/toast'
 import { useDesks } from '@/hooks/use-servicedesk'
 import { useUsers } from '@/hooks/use-users'
@@ -108,7 +108,7 @@ export default function DeskAutomationPage() {
           {tr('Rules run once per request, a minute after their condition is met (a reply to a resolved request acts at once). They act as the person who saved them, so workflow rules still apply. Close a request that waits too long by moving it to a status such as Resolved; reopen on a reply with a transition to the status you use for reopening. Text placeholders:')} <code>{'{{issue.key}}'}</code>, <code>{'{{days}}'}</code>.
         </p>
 
-        {rules.isLoading && <Spinner />}
+        {rules.isLoading && <ListSkeleton />}
         <ul className="space-y-2">
           {rules.data?.values.length === 0 && <li className="text-[var(--text-tertiary)]">{tr('No rules yet.')}</li>}
           {rules.data?.values.map((r) => (

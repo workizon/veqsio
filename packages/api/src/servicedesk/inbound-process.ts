@@ -4,6 +4,8 @@
  * sender provisioning, quote stripping and attachment storage with size limits.
  */
 import { onCustomerReply, onRequestCreated } from './automation'
+import type { InboundMailDecision } from '@veqsio/sdk'
+import { hasInboundMailHooks, runInboundMailHooks } from '../modules/hooks'
 import { and, count, eq, inArray } from 'drizzle-orm'
 import { db } from '../db'
 import * as schema from '@veqsio/db'
@@ -94,9 +96,8 @@ export async function storeInboundAttachments(
   return { stored, skipped }
 }
 
-async function tryComment(
-  desk: Desk, projectKey: string, subject: string, from: string, body: string, ids: string[], atts: InboundAttachment[],
-): Promise<InboundOutcome | null> {
+/** The request a mail replies to, when its sender may add to it; null means the mail starts a new request. */
+export async function threadTarget(desk: Desk, projectKey: string, subject: string, from: string, ids: string[]) {
   const key = await findRequestKey(desk, projectKey, subject, ids)
   if (!key) return null
   const sender = await findUserByEmail(from)
@@ -106,6 +107,15 @@ async function tryComment(
     .where(and(eq(schema.issues.issueKey, key), eq(schema.serviceRequests.serviceDeskId, desk.id))).limit(1)
   if (!row) return null
   if (!(await isRequesterOrParticipant(row.req.id, row.req.customerId, sender.id))) return null // not theirs: treat as a new request
+  return { key, sender, row }
+}
+
+async function tryComment(
+  desk: Desk, projectKey: string, subject: string, from: string, body: string, ids: string[], atts: InboundAttachment[],
+): Promise<InboundOutcome | null> {
+  const target = await threadTarget(desk, projectKey, subject, from, ids)
+  if (!target) return null
+  const { key, sender, row } = target
   if (!body && atts.length === 0) return reject('empty reply body')
   const [cm] = await db.insert(schema.comments).values({
     issueId: row.issue.id, body: body || '(attachment)', authorId: sender.id, isInternal: false,
@@ -141,6 +151,7 @@ async function resolveSender(desk: Desk, from: string, displayHint: string): Pro
 
 async function createRequest(
   desk: Desk, ch: Channel, projectKey: string, from: string, fromRaw: string, subject: string, body: string, atts: InboundAttachment[], recipients: string[] = [],
+  over?: Extract<InboundMailDecision, { kind: 'create' }>,
 ): Promise<InboundOutcome> {
   const findType = async (id: number) => (await db.select().from(schema.requestTypes).where(and(
     eq(schema.requestTypes.id, id), eq(schema.requestTypes.serviceDeskId, desk.id), eq(schema.requestTypes.enabled, true),
@@ -149,8 +160,9 @@ async function createRequest(
   const routes = recipients.length ? await db.select({ address: schema.sdEmailRoutes.address, requestTypeId: schema.sdEmailRoutes.requestTypeId }).from(schema.sdEmailRoutes).where(eq(schema.sdEmailRoutes.serviceDeskId, desk.id)) : []
   const routedId = pickRoute(recipients, routes)
   const routed = routedId ? await findType(routedId) : undefined
-  if (!routed && !ch.defaultRequestTypeId) return reject('no default request type configured')
-  const rt = routed ?? (await findType(ch.defaultRequestTypeId!))
+  const ruled = over?.requestTypeId ? await findType(over.requestTypeId) : undefined
+  if (!ruled && !routed && !ch.defaultRequestTypeId) return reject('no default request type configured')
+  const rt = ruled ?? routed ?? (await findType(ch.defaultRequestTypeId!))
   if (!rt) return reject('default request type unavailable')
   if (!isDomainAllowed(from, ch.allowedSenderDomains)) return reject('sender domain not allowed')
 
@@ -160,8 +172,12 @@ async function createRequest(
 
   const issue = await createIssue({
     projectId: desk.projectId,
-    issueTypeId: rt.issueTypeId,
-    priorityId: rt.defaultPriorityId ?? undefined,
+    issueTypeId: over?.issueTypeId ?? rt.issueTypeId,
+    priorityId: over?.priorityId ?? rt.defaultPriorityId ?? undefined,
+    ...(over?.assigneeId ? { assigneeId: over.assigneeId } : {}),
+    ...(over?.labels?.length ? { labels: over.labels } : {}),
+    ...(over?.customFields?.length ? { customFields: over.customFields } : {}),
+    ...(over?.dueDate ? { dueDate: over.dueDate } : {}),
     summary: summaryFromSubject(subject, projectKey),
     description: body || (atts.length ? '(see attachments)' : ''),
   }, sender.id)
@@ -197,6 +213,25 @@ export async function processInboundMail(desk: Desk, ch: Channel, mail: Normaliz
   const [project] = await db.select({ key: schema.projects.projectKey }).from(schema.projects).where(eq(schema.projects.id, desk.projectId)).limit(1)
   const body = cleanBody(mail.text)
   const ids = [...mail.inReplyTo, ...mail.references, ...parseMessageIds(mail.headers['in-reply-to']), ...parseMessageIds(mail.headers['references'])]
-  return (await tryComment(desk, project.key, subject, from, body, ids, mail.attachments)) ??
-    (await createRequest(desk, ch, project.key, from, mail.from, subject, body, mail.attachments, recipientAddresses(mail.headers)))
+  const recipients = recipientAddresses(mail.headers)
+
+  // Inbound mail rules (a module). Without a matching rule nothing below changes.
+  const decision = hasInboundMailHooks()
+    ? await runInboundMailHooks({
+        channel: 'servicedesk', projectId: desk.projectId, deskId: desk.id, from, fromRaw: mail.from, recipients, subject, text: body,
+        headers: mail.allHeaders ?? mail.headers, messageId: mail.messageId, attachments: mail.attachments,
+        replyToKey: (await threadTarget(desk, project.key, subject, from, ids))?.key ?? null,
+        senderAllowed: isDomainAllowed(from, ch.allowedSenderDomains),
+      })
+    : null
+  if (decision?.kind === 'handled') {
+    const { kind: _, ...outcome } = decision
+    return outcome
+  }
+
+  const replied = await tryComment(desk, project.key, subject, from, body, ids, mail.attachments)
+  const outcome = replied ??
+    (await createRequest(desk, ch, project.key, from, mail.from, subject, body, mail.attachments, recipients, decision ?? undefined))
+  await decision?.report?.(outcome)
+  return outcome
 }

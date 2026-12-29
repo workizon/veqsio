@@ -3,6 +3,7 @@
  * the search snippet. No DOM, no React. The HTML helpers work on the output of lib/rich-text (already escaped).
  */
 import { renderRichText } from './rich-text'
+import { trNow, type Tr } from './tr'
 
 /* ------------------------------ tree ------------------------------ */
 
@@ -143,7 +144,8 @@ export function snippetParts(snippet: string): Array<{ text: string; match: bool
 }
 
 /** Short summary of a version for the history list, e.g. "+3 -1 lines". */
-export function versionSummary(added: number, removed: number): string {
-  if (!added && !removed) return 'no text change'
-  return [added ? `+${added}` : '', removed ? `-${removed}` : ''].filter(Boolean).join(' ') + ` line${added + removed === 1 ? '' : 's'}`
+export function versionSummary(added: number, removed: number, tr: Tr = trNow): string {
+  if (!added && !removed) return tr('no text change')
+  const n = [added ? `+${added}` : '', removed ? `-${removed}` : ''].filter(Boolean).join(' ')
+  return added + removed === 1 ? tr('{n} line', { n }) : tr('{n} lines', { n })
 }

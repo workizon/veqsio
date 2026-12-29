@@ -1,4 +1,7 @@
+import { runDoneChecks } from '../modules/hooks';
+import { normalizeCategory } from '../workflow/transition-meta';
 import { db } from '../db';
+import { checklistBlocker, ChecklistBlockedError } from '../checklists/gate';
 import * as schema from '@veqsio/db';
 import { eq, and, count, isNull, inArray } from 'drizzle-orm';
 import { generateIssueKey } from './key-generator';
@@ -494,7 +497,13 @@ export async function applyIssueUpdate(ex: Executor, issueId: number, data: Upda
   if (data.statusId !== undefined && data.statusId !== issue.statusId) {
     const oldS = (await ex.select().from(schema.statuses).where(eq(schema.statuses.id, issue.statusId)).limit(1))[0];
     const newS = (await ex.select().from(schema.statuses).where(eq(schema.statuses.id, data.statusId)).limit(1))[0];
+    const unchecked = await checklistBlocker(ex, issueId, issue.statusId, data.statusId, issue.projectId);
+    if (unchecked) throw new ChecklistBlockedError(unchecked);
     changes.push({ field: 'status', oldValue: oldS.name, newValue: newS.name });
+    if (normalizeCategory(newS.category) === 'done' && normalizeCategory(oldS.category) !== 'done') {
+      const refused = await runDoneChecks({ issueId, tx: ex });
+      if (refused) throw new Error(refused);
+    }
     updateData.statusId = data.statusId;
   }
   if (data.resolutionId !== undefined && data.resolutionId !== issue.resolutionId) {

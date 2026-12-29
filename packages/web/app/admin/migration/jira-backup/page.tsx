@@ -1,6 +1,7 @@
 'use client'
 
 
+import { PageHeader } from '@/components/page-header'
 import { getIntlLocale } from '@/lib/i18n'
 import { useI18n } from '@/hooks/use-i18n'
 import { useState, useCallback } from 'react'
@@ -32,7 +33,8 @@ import { MigrationConflicts } from '@/components/migration-conflicts'
 import { toast } from '@/components/toast'
 import { AppLayout } from '@/components/app-layout'
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'
+// same origin: the proxy routes /rest to the API; an address baked in at build time would point at the visitor's own computer
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || ''
 
 interface BackupStats {
   users: number
@@ -359,21 +361,14 @@ export default function MigrationPage() {
   return (
     <AppLayout>
       <div className="space-y-6">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <div>
-            <a href="/admin/migration" className="text-sm text-[var(--brand-500)] hover:underline">{tr('← Import from other tools')}</a>
-            <h1 className="text-heading-1 text-[var(--text-primary)]">{tr('Import a Jira backup file')}</h1>
-            <p className="text-body-sm text-[var(--text-secondary)] mt-1">
-              {tr('Import a Jira Data Center XML backup into Veqsio, or')}{' '}
+        <PageHeader
+          title={tr('Import a Jira backup file')}
+          breadcrumb={[{ label: tr('Import and migration'), href: '/admin/migration' }, { label: tr('Import a Jira backup file') }]}
+          description={<>{tr('Import a Jira Data Center XML backup into Veqsio, or')}{' '}
               <a href="/admin/migration/jira" className="text-[var(--brand-500)] hover:underline">
-                {tr('import directly from a live Jira (Cloud or Server/DC) over REST')} </a>
-            </p>
-          </div>
-          <div className="flex items-center gap-2 text-xs text-[var(--text-tertiary)]">
-            <Database className="w-4 h-4" />
-            <span>{tr('Max 2GB')}</span>
-          </div>
-        </div>
+                {tr('import directly from a live Jira (Cloud or Server/DC) over REST')} </a></>}
+          actions={<span className="flex items-center gap-2 text-xs text-[var(--text-tertiary)]"><Database className="w-4 h-4" />{tr('Max 2GB')}</span>}
+        />
 
         {/* Stepper */}
         <div className="flex flex-wrap items-center gap-2">

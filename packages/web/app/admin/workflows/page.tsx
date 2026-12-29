@@ -1,6 +1,7 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
 import { useI18n } from '@/hooks/use-i18n'
 import { useId, useState } from 'react'
 import Link from 'next/link'
@@ -9,7 +10,6 @@ import { Plus, Copy, Trash2, Network, Pencil } from 'lucide-react'
 import { AppLayout } from '@/components/app-layout'
 import { PageHeader } from '@/components/page-header'
 import { Modal } from '@/components/modal'
-import { Spinner } from '@/components/spinner'
 import { EmptyState } from '@/components/empty-state'
 import { toast } from '@/components/toast'
 import { ConfirmDialog } from '@/components/workflow/designer'
@@ -50,14 +50,14 @@ export default function AdminWorkflowsPage() {
         <PageHeader title={tr('Workflows')} description={<>{tr('Design statuses and transitions visually. Assign workflows to projects through')} <Link href="/admin" className="text-[var(--brand-600)] hover:underline">{tr('workflow schemes')}</Link>.</>}
           actions={<><Link href="/admin/workflows/import" className="veqsio-btn-secondary">{tr('Import template')}</Link><button className="veqsio-btn-primary flex items-center gap-2" onClick={() => setCreateOpen(true)}><Plus className="w-4 h-4" /> {tr('Create workflow')}</button></>} />
 
-        {isLoading && <div className="flex justify-center py-12"><Spinner /></div>}
+        {isLoading && <ListSkeleton />}
         {error && <p role="alert" className="text-[var(--error)]">{errMsg(error)}</p>}
         {data && workflows.length === 0 && (
           <EmptyState icon="folder" title={tr('No workflows yet')} description={tr('Create a workflow to define how issues move between statuses.')} action={<button className="veqsio-btn-primary" onClick={() => setCreateOpen(true)}>{tr('Create workflow')}</button>} />
         )}
 
         {workflows.length > 0 && (
-          <div className="overflow-x-auto rounded-lg border border-[var(--surface-3)] bg-[var(--surface-0)]">
+          <div className="relative overflow-x-auto rounded-lg border border-[var(--surface-3)] bg-[var(--surface-0)]">
             <table className="w-full text-sm">
               <caption className="sr-only">{tr('Workflows')}</caption>
               <thead>

@@ -1,6 +1,7 @@
 'use client'
 
 
+import { PageHeader } from '@/components/page-header'
 import { useI18n } from '@/hooks/use-i18n'
 import { useQuery } from '@tanstack/react-query'
 import Link from 'next/link'
@@ -100,15 +101,12 @@ export default function DashboardPage() {
 
   return (
     <AppLayout>
-      <div className="space-y-8 py-2 sm:py-4">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="text-caption text-[var(--text-tertiary)] mb-2">{tr('WORKSPACE OVERVIEW')}</p>
-            <h1 className="text-heading-1 text-[var(--text-primary)]">{tr('Your work, at a glance')}</h1>
-            <p className="text-sm text-[var(--text-secondary)] mt-2">{tr('Keep track of progress and find your next focus.')}</p>
-          </div>
-          <Link href="/issues" className="veqsio-btn-secondary">{tr('Browse issues')} <ArrowUpRight className="w-4 h-4" aria-hidden="true" /></Link>
-        </div>
+      <div className="space-y-8">
+        <PageHeader
+          title={tr('Your work, at a glance')}
+          description={tr('Keep track of progress and find your next focus.')}
+          actions={<Link href="/issues" className="veqsio-btn-secondary">{tr('Browse issues')} <ArrowUpRight className="w-4 h-4" aria-hidden="true" /></Link>}
+        />
 
         {/* Stats cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">

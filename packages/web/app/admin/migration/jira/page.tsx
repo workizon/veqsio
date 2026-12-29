@@ -1,10 +1,10 @@
 'use client'
 
 
+import { PageHeader } from '@/components/page-header'
 import { getIntlLocale } from '@/lib/i18n'
 import { useI18n } from '@/hooks/use-i18n'
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
 import { AppLayout } from '@/components/app-layout'
 import { Spinner } from '@/components/spinner'
 
@@ -147,14 +147,11 @@ export default function JiraRestImportPage() {
   return (
     <AppLayout>
       <div className="space-y-5">
-        <div>
-          <Link href="/admin/migration" className="text-sm text-[var(--brand-500)]">{tr('← Import from other tools')}</Link>
-          <h1 className="text-heading-1 text-[var(--text-primary)]">{tr('Import from Jira (REST)')}</h1>
-          <p className="text-[var(--text-secondary)]">
-            Connect to Jira Cloud or Server/Data Center and import projects, issues, comments, worklogs, links, attachments, history, boards and sprints.
-            Credentials are used only for this import and are not stored.
-          </p>
-        </div>
+        <PageHeader
+          title={tr('Import from Jira (REST)')}
+          breadcrumb={[{ label: tr('Import and migration'), href: '/admin/migration' }, { label: tr('Import from Jira (REST)') }]}
+          description={'Connect to Jira Cloud or Server/Data Center and import projects, issues, comments, worklogs, links, attachments, history, boards and sprints. Credentials are used only for this import and are not stored.'}
+        />
 
         {error && <div role="alert" className="rounded border border-red-300 bg-red-50 text-red-800 p-3 text-sm">{error}</div>}
 

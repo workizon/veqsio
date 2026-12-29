@@ -39,7 +39,7 @@ export const deployKind = (env: NodeJS.ProcessEnv = process.env, dockerenv = exi
 export async function installId(): Promise<string> {
   const key = 'telemetry.id';
   const [row] = await db.select().from(schema.systemSettings).where(eq(schema.systemSettings.key, key)).limit(1);
-  if (row && /^[0-9a-f-]{36}$/.test(row.value)) return row.value;
+  if (row?.value && /^[0-9a-f-]{36}$/.test(row.value)) return row.value;
   const id = randomUUID();
   if (row) await db.update(schema.systemSettings).set({ value: id, updatedAt: new Date() }).where(eq(schema.systemSettings.key, key));
   else await db.insert(schema.systemSettings).values({ key: key, value: id });

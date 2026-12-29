@@ -1,6 +1,7 @@
 'use client'
 
 
+import { PageHeader } from '@/components/page-header'
 import { getIntlLocale, relativeIntl } from '@/lib/i18n'
 import { useI18n } from '@/hooks/use-i18n'
 import { Fragment, useState, useEffect, useMemo, useRef } from 'react'
@@ -458,19 +459,17 @@ export default function IssuesPage() {
   return (
     <AppLayout>
       <div className="space-y-3">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <div>
-            <h1 className="text-heading-1 text-[var(--text-primary)]">{Issues}</h1>
-          </div>
-          <div className="flex items-center gap-2">
+        <PageHeader
+          title={t('Issues')}
+          actions={<>
             <button onClick={exportCSV} className="veqsio-btn-secondary flex items-center gap-2">
               <Download className="w-4 h-4" />
               {tr('Export CSV')} </button>
             <Link href="/issues/create" className="veqsio-btn-primary flex items-center gap-2">
               <Plus className="w-4 h-4" />
               {tr('Create issue')} </Link>
-          </div>
-        </div>
+          </>}
+        />
 
         {/* Quick filters */}
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -576,7 +575,7 @@ export default function IssuesPage() {
           {/* Main table */}
           <div className="flex-1 min-w-0 space-y-4">
             {/* Filters bar */}
-            <div ref={filterBarRef} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 p-2 bg-[var(--surface-1)] rounded-lg border border-[var(--surface-3)]">
+            <div ref={filterBarRef} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
               {advancedMode ? (
                 <JqlInput
                   value={jqlText}

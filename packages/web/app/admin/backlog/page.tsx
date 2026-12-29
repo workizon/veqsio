@@ -1,6 +1,7 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
 import { getIntlLocale } from '@/lib/i18n'
 import { useI18n } from '@/hooks/use-i18n'
 import { useState } from 'react'
@@ -8,7 +9,6 @@ import { useQuery } from '@tanstack/react-query'
 import { RefreshCw, AlertTriangle, Clock, UserX, Flag, Copy, Sparkles, CalendarCheck } from 'lucide-react'
 import { AppLayout } from '@/components/app-layout'
 import { PageHeader } from '@/components/page-header'
-import { Spinner } from '@/components/spinner'
 import Link from 'next/link'
 
 interface BacklogIssue {
@@ -138,7 +138,7 @@ function SprintSuggestionsPanel() {
           {tr('Suggest')}
         </button>
       </div>
-      {isLoading && <Spinner />}
+      {isLoading && <ListSkeleton />}
       {error && <p role="alert" className="text-sm text-[var(--error)]">{(error as Error).message}</p>}
       {data && (
         <div className="space-y-2">
@@ -198,7 +198,7 @@ export default function BacklogHealthPage() {
           }
         />
 
-        {isLoading && <Spinner />}
+        {isLoading && <ListSkeleton />}
         {error && <p role="alert" className="text-[var(--error)]">{(error as Error).message}</p>}
 
         {data && (

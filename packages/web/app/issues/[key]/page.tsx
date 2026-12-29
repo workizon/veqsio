@@ -15,6 +15,7 @@ import { browserSessionStorage, loadIssueList, resolveNeighbours } from '@/lib/i
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { ActivitySection, type ActivityHandle } from '@/components/issue/activity-section'
 import { AttachmentsSection, useAttachmentUpload } from '@/components/issue/attachments-section'
+import { ChecklistSection } from '@/components/issue/checklist-section'
 import { ChildIssues, type ChildIssuesHandle } from '@/components/issue/child-issues'
 import { DescriptionSection, type DescriptionHandle } from '@/components/issue/description-section'
 import { DetailsPanel, type DetailsHandle } from '@/components/issue/details-panel'
@@ -143,7 +144,10 @@ export default function IssueDetailPage() {
   if (isLoading) {
     return (
       <AppLayout>
-        <IssueViewSkeleton />
+        <div className={`issue-compact grid grid-cols-1 gap-6 items-start ${panelCollapsed ? 'lg:grid-cols-[2.25rem_minmax(0,1fr)] lg:gap-x-3' : 'lg:grid-cols-[260px_minmax(0,1fr)]'}`}>
+          <IssueListPanel issueKey={key} projectKey={key.split('-')[0].toUpperCase()} collapsed={panelCollapsed} onToggle={togglePanel} />
+          <div className="min-w-0"><IssueViewSkeleton /></div>
+        </div>
       </AppLayout>
     )
   }
@@ -244,6 +248,7 @@ export default function IssueDetailPage() {
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start">
           <main className="space-y-8 min-w-0" aria-label={tr('Issue content')}>
             <DescriptionSection ref={descriptionRef} issueKey={key} description={issue.fields.description} resolveAttachment={resolveAttachment} />
+            <ChecklistSection issueKey={key} projectKey={issue.fields.project?.key || ''} />
             <ChildIssues ref={childrenRef} issue={issue} />
             <LinkedIssues ref={linksRef} issue={issue} />
             {webLinksOn && <WebLinksSection ref={webLinksRef} issueKey={key} />}
@@ -257,8 +262,8 @@ export default function IssueDetailPage() {
             <ActivitySection ref={activityRef} issueKey={key} resolveAttachment={resolveAttachment} />
           </main>
 
-          <div className="lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto lg:pr-1">
-            <div className="space-y-4">
+          <div className="issue-sidebar lg:border-l lg:border-[var(--surface-3)] lg:pl-4">
+            <div>
               <DetailsPanel ref={detailsRef} issue={issue} />
               <div className="veqsio-card">
                 <StoryPointsField

@@ -1,11 +1,11 @@
 'use client'
 
 
+import { BlockSkeleton } from '@/components/skeleton'
 import { useI18n } from '@/hooks/use-i18n'
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
-import { Spinner } from '@/components/spinner'
 import { BrandLockup } from '@/components/brand-logo'
 import { useBranding } from '@/hooks/use-branding'
 
@@ -153,7 +153,7 @@ export default function ApiDocsPage() {
         </div>
       </header>
       <main className="mx-auto w-full max-w-5xl space-y-4 px-4 py-6">
-        {isLoading && <Spinner />}
+        {isLoading && <BlockSkeleton />}
         {error && <p role="alert" className="text-[var(--error)]">{tr('Could not load the API description:')} {(error as Error).message}</p>}
         {data && (
           <>

@@ -1,6 +1,9 @@
 'use client'
 
 
+import { PageSkeleton } from '@/components/skeleton'
+import { ListSkeleton } from '@/components/skeleton'
+import { PageHeader } from '@/components/page-header'
 import { getIntlLocale } from '@/lib/i18n'
 import { useI18n } from '@/hooks/use-i18n'
 import { AppLayout } from '@/components/app-layout'
@@ -256,9 +259,7 @@ export default function AutomationCreatePage() {
   if (editId && existingLoading) {
     return (
       <AppLayout>
-        <div className="flex items-center justify-center py-16">
-          <Spinner size="lg" />
-        </div>
+        <PageSkeleton />
       </AppLayout>
     )
   }
@@ -266,17 +267,10 @@ export default function AutomationCreatePage() {
   return (
     <AppLayout>
       <div className="space-y-6">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <button onClick={() => router.push('/automation')} className="veqsio-btn-ghost p-2">
-              <ArrowLeft className="w-5 h-5" />
-            </button>
-            <h1 className="text-heading-1 text-[var(--text-primary)]">
-              {editId ? 'Edit Rule' : 'Create Rule'}
-            </h1>
-          </div>
-          <div className="flex items-center gap-2">
+        <PageHeader
+          title={editId ? 'Edit Rule' : 'Create Rule'}
+          breadcrumb={[{ label: tr('Automation'), href: '/automation' }, { label: editId ? 'Edit Rule' : 'Create Rule' }]}
+          actions={<>
             {editId && (
               <>
                 <button
@@ -301,13 +295,11 @@ export default function AutomationCreatePage() {
             >
               {saving ? <Spinner size="sm" /> : <Save className="w-4 h-4" />}
               {tr('Save')} </button>
-          </div>
-        </div>
+          </>}
+        />
 
         {isLoadingMeta ? (
-          <div className="flex items-center justify-center py-16">
-            <Spinner size="lg" />
-          </div>
+          <ListSkeleton />
         ) : (
           <>
             {/* Basic settings */}
@@ -1079,9 +1071,7 @@ function ExecutionHistoryModal({
     <Modal isOpen={isOpen} onClose={onClose} title={tr('Execution history')} size="lg">
       <div className="max-h-[60vh] overflow-y-auto space-y-2">
         {isLoading && (
-          <div className="flex items-center justify-center py-8">
-            <Spinner size="md" />
-          </div>
+          <ListSkeleton />
         )}
         {!isLoading && (!executions || executions.length === 0) && (
           <EmptyState icon="inbox" title={tr('No executions yet')} description={tr('Run this rule to see history.')} />

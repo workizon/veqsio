@@ -1,12 +1,12 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
 import { useI18n } from '@/hooks/use-i18n'
 import { useEffect, useRef, useState } from 'react'
 import { AppLayout } from '@/components/app-layout'
 import { PageHeader } from '@/components/page-header'
 import { FeatureGate } from '@/components/feature-gate'
-import { Spinner } from '@/components/spinner'
 import { toast } from '@/components/toast'
 import {
   useAdminBranding, useRemoveBrandingFile, useResetBranding, useSaveBranding, useUploadBrandingFile, type AdminBranding,
@@ -149,7 +149,7 @@ export default function AppearancePage() {
     <AppLayout>
       <div className="space-y-4">
         <PageHeader title={tr('Appearance')} description={tr('Make this installation look like yours: name, logo, favicon and accent colour.')} />
-        {q.isLoading && <Spinner />}
+        {q.isLoading && <ListSkeleton />}
         {q.error && <p role="alert" className="text-[var(--error)]">{(q.error as Error).message}</p>}
         {q.data && <Settings data={q.data} />}
       </div>

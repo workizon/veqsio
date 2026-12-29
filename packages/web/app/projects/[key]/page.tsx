@@ -1,14 +1,13 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
 import { useI18n } from '@/hooks/use-i18n'
-import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { PluginPanels } from '@/components/plugin-panel'
 import { AppLayout } from '@/components/app-layout'
 import { Breadcrumb } from '@/components/breadcrumb'
-import { Spinner } from '@/components/spinner'
 import { MilestonesSection } from '@/components/milestones-section'
 import { StatusUpdateBadge } from '@/components/status-update-badge'
 import { StatusUpdatesPanel } from '@/components/status-updates-panel'
@@ -47,7 +46,7 @@ export default function ProjectOverviewPage() {
     <AppLayout>
       <div className="space-y-6">
         <Breadcrumb items={[{ label: tr('Projects'), href: '/projects' }, { label: key }]} />
-        {project.isLoading && <Spinner />}
+        {project.isLoading && <ListSkeleton />}
         {project.error && <p role="alert" className="text-[var(--error)]">{tr((project.error as Error).message)}</p>}
         {project.data && (
           <>
@@ -57,12 +56,6 @@ export default function ProjectOverviewPage() {
                 {updatesOn && latest.data?.latest && <StatusUpdateBadge state={latest.data.latest.state} title={tr('Latest status update')} />}
               </div>
               {project.data.description && <p className="text-body-sm text-[var(--text-secondary)] mt-1">{project.data.description}</p>}
-              <nav aria-label={tr('Project areas')} className="flex flex-wrap gap-4 mt-3 text-sm">
-                <Link className="text-[var(--brand-500)] hover:underline" href={`/issues?jql=${encodeURIComponent(`project = ${key}`)}`}>{tr('Issues')}</Link>
-                {instance.isEnabled('roadmap') && <Link className="text-[var(--brand-500)] hover:underline" href="/roadmap">{tr('Roadmap')}</Link>}
-                <Link className="text-[var(--brand-500)] hover:underline" href={`/projects/${key}/releases`}>{tr('Releases')}</Link>
-                <Link className="text-[var(--brand-500)] hover:underline" href={`/projects/${key}/settings`}>{tr('Settings')}</Link>
-              </nav>
             </div>
             {updatesOn ? <StatusUpdatesPanel scope={key} /> : <p className="text-sm text-[var(--text-tertiary)]">{tr('Status updates are switched off for this project.')}</p>}
             {milestonesOn && <MilestonesSection project={key} />}

@@ -42,7 +42,7 @@ describe('Comment reactions', () => {
     const on = await call('POST', `/rest/api/2/issue/${key}/comment/${commentId}/reaction`, { emoji: '👍' });
     expect(on.status).toBe(200);
     expect((await on.json()).active).toBe(true);
-    expect(await reactions()).toEqual([{ emoji: '👍', count: 1, me: true }]);
+    expect(await reactions()).toEqual([{ emoji: '👍', count: 1, me: true, users: [seeded.user.displayName] }]);
     const off = await call('POST', `/rest/api/2/issue/${key}/comment/${commentId}/reaction`, { emoji: '👍' });
     expect((await off.json()).active).toBe(false);
     expect(await reactions()).toEqual([]);

@@ -4,6 +4,7 @@ import { assertSchemaUpToDate } from './db/schema-guard';
 import { initLicense } from './license';
 import { syncModules, startModuleJobs } from './modules/host';
 import { createServer } from './realtime/server';
+import { startCollabFanout } from './realtime/collab';
 import { startRedisFanout } from './realtime/hub';
 import { installConsoleJson, logger } from './ops/logger';
 import { processRole, runsJobs } from './ops/role';
@@ -44,7 +45,8 @@ try { await syncModules(); await startModuleJobs(); } catch (e) { console.error(
 
 console.log(`Veqsio API starting on port ${port}`);
 // HTTP + WebSocket (/ws) on the same port; app.fetch stays socket-free and testable.
-const { server } = createServer({ port, fetch: app.fetch });
+const { server, realtime } = createServer({ port, fetch: app.fetch });
+startCollabFanout(realtime.collab).catch((e) => console.error('[collab] Redis fan-out unavailable, instance-local only:', e?.message));
 startRedisFanout().catch((e) => console.error('[realtime] Redis fan-out unavailable, instance-local only:', e?.message));
 
 

@@ -6,7 +6,8 @@
   "license": "MIT",
   "main": "index.js",
   "scripts": {
-    "test": "node test/offline.test.js"
+    "test": "node --test test/actions.test.js test/signature.test.js",
+    "validate": "zapier-platform validate"
   },
   "engines": { "node": ">=18" },
   "dependencies": {

@@ -1,0 +1,37 @@
+{
+  "parameters": [
+    {
+      "name": "url",
+      "label": "Veqsio URL",
+      "type": "url",
+      "required": true,
+      "help": "Without a trailing slash, for example https://veqsio.example.com"
+    },
+    {
+      "name": "token",
+      "label": "Personal access token",
+      "type": "password",
+      "required": true,
+      "help": "Profile, Tokens. The instant trigger needs an administrator token with the admin scope."
+    }
+  ],
+  "communication": {
+    "url": "{{parameters.url}}/rest/api/2/myself",
+    "headers": {
+      "Authorization": "Bearer {{parameters.token}}"
+    },
+    "response": {
+      "data": {
+        "url": "{{parameters.url}}",
+        "token": "{{parameters.token}}"
+      },
+      "metadata": {
+        "type": "email",
+        "value": "{{body.emailAddress}}"
+      },
+      "error": {
+        "message": "[{{statusCode}}] {{join(body.errorMessages, ' ')}}"
+      }
+    }
+  }
+}

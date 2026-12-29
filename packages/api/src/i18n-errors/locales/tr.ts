@@ -374,4 +374,7 @@ export const tr: Record<string, string> = {
   'Only the author, project administrators and administrators can change page restrictions': 'Sayfa kısıtlamalarını yalnızca yazar, proje yöneticileri ve yöneticiler değiştirebilir',
   'Unknown user or group in the list': 'Listede bilinmeyen kullanıcı veya grup var',
   'You would lose access to this page. Add yourself or one of your groups first.': 'Bu sayfaya erişiminizi kaybedeceksiniz. Önce kendinizi veya gruplarınızdan birini ekleyin.',
+  'Required checklist items are not done ({n}). Complete them before moving the issue to a done status.': 'Zorunlu kontrol listesi öğeleri tamamlanmadı ({n}). Kaydı tamamlandı durumuna taşımadan önce bunları tamamlayın.',
+  'This person cannot be assigned: they cannot see the issue': 'Bu kişi atanamaz: kaydı göremiyor',
+  'The checklist changed meanwhile: reload and try again': 'Kontrol listesi bu arada değişti: yeniden yükleyip tekrar deneyin',
 };

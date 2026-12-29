@@ -22,6 +22,7 @@ spec:
   template:
     metadata:
       labels: {{ include "veqsio.selector" (dict "Release" $.Release "component" $role) | nindent 8 }}
+      {{- include "veqsio.podAnnotations" $ | nindent 6 }}
     spec:
       terminationGracePeriodSeconds: {{ if eq $role "api" }}{{ $v.terminationGracePeriodSeconds }}{{ else }}40{{ end }}
       {{- with $.Values.imagePullSecrets }}

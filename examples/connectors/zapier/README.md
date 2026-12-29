@@ -14,9 +14,10 @@ Every trigger asks for a project because a Veqsio webhook belongs to one project
 
 ## What was checked
 
-* `npm test` (offline): the signature logic and the shape of the app definition.
-* `zapier-platform validate` (zapier-platform-cli 19.4.0, run locally in a scratch copy): "No structural errors found". The style check lists only warnings: ID fields `priorityId` and `assigneeId` without a dropdown (D004), no direct link for the token field (D002), and a note about domain input in the URL field (D026). Zapier's reviewers will see them.
-* **Not checked:** any request against Zapier or a live Veqsio instance. `zapier test`/`push` were not run. How Zapier presents the hook request to `perform` was taken from its documentation, not observed.
+* `npm test`: signature logic, app definition shape, triggers, actions, search and dropdowns against a scripted `z.request`.
+* `packages/api/tests/integration/connectors.api.ts`: connection test, dropdowns, create, comment, transition, search, subscribe/unsubscribe and trigger test data against the real Veqsio API.
+* App definition validated locally with `zapier-platform-schema` and `zapier-platform validate --without-style`: no errors. The style checks run on Zapier's servers and were not repeated after the last changes.
+* **Not checked:** anything on Zapier itself. How Zapier presents the hook request to `perform` was taken from its documentation, not observed.
 
 ## Signature check
 
@@ -28,7 +29,7 @@ A consequence: rotating the token changes the secret, so existing Zaps must be t
 
 1. Create a Zapier developer account (free) and install the CLI: `npm install` here, then `npx zapier-platform login`.
 2. `npx zapier-platform register "Veqsio"` creates the app and writes `.zapierapprc` (see `.zapierapprc.example`). The name must be unique on Zapier; the app name and logo should respect the Veqsio trademark policy.
-3. Add a 256x256 PNG `logo.png` to this folder (required before the app can be pushed in some flows; Zapier tells you).
+3. Replace the placeholder `logo.png` (256x256) with your logo.
 4. `npx zapier-platform validate`, then `npx zapier-platform push`. The version is private to you.
 5. Try it: make a Zap with Veqsio as trigger, connect with an administrator token, press "Test trigger", create an issue, see it arrive. Try every action. Check that turning the Zap off deletes the webhook in Veqsio (`GET /rest/api/2/webhook`).
 6. Share: `npx zapier-platform invite someone@example.com` for individual testers, or `zapier-platform users:add` / `promote` and a shareable invite link for a private integration; neither needs Zapier's review.

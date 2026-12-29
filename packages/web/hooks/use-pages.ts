@@ -43,6 +43,7 @@ export interface PageVersionDetail {
 }
 export interface PageComment {
   id: number; parentId: number | null; body: string; quote: string | null; createdAt: string; updatedAt: string
+  anchorPrefix?: string | null; anchorSuffix?: string | null; resolvedAt?: string | null
   author: { id: number; displayName: string | null } | null; canEdit: boolean; canDelete: boolean
 }
 export interface PageSearchHit { id: number; title: string; projectKey: string | null; updatedAt: string; snippet: string }
@@ -94,8 +95,9 @@ export function useCreatePage() {
 export function useUpdatePage(id: number) {
   const invalidate = useInvalidate()
   return useMutation({
-    mutationFn: (body: { title?: string; body?: string; locked?: boolean; expectedVersion?: number }) =>
-      api<{ id: number; version: number; changed: boolean }>(`/rest/api/2/pages/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
+    // collabEpoch: the save comes from that live editing session (see components/pages/page-editor.tsx)
+    mutationFn: ({ collabEpoch, ...body }: { title?: string; body?: string; locked?: boolean; expectedVersion?: number; collabEpoch?: string }) =>
+      api<{ id: number; version: number; changed: boolean }>(`/rest/api/2/pages/${id}`, { method: 'PUT', body: JSON.stringify(body), headers: collabEpoch ? { 'X-Collab-Epoch': collabEpoch } : undefined }),
     onSuccess: () => invalidate(id),
   })
 }
@@ -145,8 +147,9 @@ export function usePageCommentActions(id: number) {
   const done = () => qc.invalidateQueries({ queryKey: ['page-comments', id] })
   return {
     add: useMutation({
-      mutationFn: (b: { body: string; parentId?: number | null; quote?: string | null }) => api<unknown>(`/rest/api/2/pages/${id}/comments`, { method: 'POST', body: JSON.stringify(b) }),
-      onSuccess: done,
+      mutationFn: (b: { body: string; parentId?: number | null; quote?: string | null; anchorPrefix?: string | null; anchorSuffix?: string | null }) => api<unknown>(`/rest/api/2/pages/${id}/comments`, { method: 'POST', body: JSON.stringify(b) }),
+      // commenting starts watching the page
+      onSuccess: () => { done(); qc.invalidateQueries({ queryKey: ['page-watch', id] }) },
     }),
     edit: useMutation({
       mutationFn: (b: { commentId: number; body: string }) => api<unknown>(`/rest/api/2/pages/${id}/comments/${b.commentId}`, { method: 'PUT', body: JSON.stringify({ body: b.body }) }),

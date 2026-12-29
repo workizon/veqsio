@@ -374,4 +374,7 @@ export const ja: Record<string, string> = {
   'Only the author, project administrators and administrators can change page restrictions': 'ページの制限を変更できるのは、作成者、プロジェクト管理者、管理者のみです',
   'Unknown user or group in the list': 'リストに不明なユーザーまたはグループが含まれています',
   'You would lose access to this page. Add yourself or one of your groups first.': 'このページへのアクセス権を失うことになります。先にご自身またはご自身のグループを追加してください。',
+  'Required checklist items are not done ({n}). Complete them before moving the issue to a done status.': '必須のチェックリスト項目が未完了です（{n}）。完了してから課題を完了ステータスに移動してください。',
+  'This person cannot be assigned: they cannot see the issue': 'この人は割り当てできません: 課題を閲覧できません',
+  'The checklist changed meanwhile: reload and try again': 'チェックリストが変更されました。再読み込みしてもう一度お試しください',
 };

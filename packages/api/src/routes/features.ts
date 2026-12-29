@@ -8,6 +8,7 @@ import { db } from '../db';
 import { requirePermission } from '../middleware/permissions';
 import { sessionMiddleware } from '../auth/middleware';
 import { FEATURES, disabledFeatures, invalidateProjectFeatures, setFeatureEnabled } from '../features';
+import { pageAccessChanged } from '../pages/collab-events';
 
 const app = new Hono<AppContext>();
 
@@ -27,6 +28,7 @@ app.put('/rest/api/2/admin/features/:feature', requireAuth, requireGlobalPermiss
   if (!body || typeof body.enabled !== 'boolean') return c.json({ errorMessages: ['enabled (boolean) is required'] }, 400);
   const id = c.req.param('feature');
   if (!(await setFeatureEnabled(id, body.enabled))) return c.json({ errorMessages: ['Feature not found'] }, 404);
+  if (id === 'pages') await pageAccessChanged(); // live editing sessions end with the feature
   return c.json({ id, enabled: body.enabled });
 });
 

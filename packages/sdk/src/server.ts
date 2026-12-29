@@ -148,6 +148,48 @@ export interface RequestCreatedInfo {
   fieldValues: Record<string, unknown>
 }
 
+/** One inbound e-mail as a module sees it, after the core loop guard and before core handles it. Everything here is untrusted input. */
+export interface InboundMailInfo {
+  channel: 'servicedesk' | 'intake'
+  /** Project of the desk or intake queue the mail arrived at. */
+  projectId: number
+  deskId?: number
+  /** Normalised sender address. It is what the message claims, not a verified identity. */
+  from: string
+  fromRaw: string
+  recipients: string[]
+  subject: string
+  /** Plain text body without quoted replies and signature. */
+  text: string
+  headers: Record<string, string>
+  messageId: string
+  attachments: Array<{ filename: string; contentType: string; content: Uint8Array }>
+  /** Key of the request this mail would be added to as a reply, when core would thread it. */
+  replyToKey: string | null
+  /** False when the channel's sender domain allow-list excludes the sender. */
+  senderAllowed: boolean
+}
+
+export interface InboundMailOutcome { status: 'created' | 'commented' | 'rejected'; reason?: string; issueId?: number; key?: string }
+
+/**
+ * What to do with a mail. `handled`: the module dealt with it, core does nothing more. `create`: core creates the request
+ * as usual, with these values in place of the desk defaults, then calls `report`. Returning null leaves core behaviour as it is.
+ */
+export type InboundMailDecision =
+  | ({ kind: 'handled' } & InboundMailOutcome)
+  | {
+      kind: 'create'
+      requestTypeId?: number
+      issueTypeId?: number
+      priorityId?: number
+      assigneeId?: number
+      labels?: string[]
+      customFields?: Array<{ fieldId: number; value: unknown }>
+      dueDate?: string
+      report?: (outcome: InboundMailOutcome) => Promise<void>
+    }
+
 export interface ModuleMigration {
   /** Unique, ordered name such as `0001_init`. Migrations run in name order and are forward-only. */
   name: string
@@ -203,6 +245,13 @@ export interface ModuleDefinition<DB = unknown> {
     beforeWorklogChange?: (change: WorklogChange, ctx: ModuleContext<DB>) => void | WorklogVeto | Promise<void | WorklogVeto>
     /** Runs after a customer portal request was stored (failures are logged, never fail the request). */
     afterRequestCreated?: (info: RequestCreatedInfo, ctx: ModuleContext<DB>) => void | Promise<void>
+    /** Inbound e-mail of the service desk and intake channels. A failure is logged and the mail is handled as without the module. */
+    inboundMail?: (info: InboundMailInfo, ctx: ModuleContext<DB>) => InboundMailDecision | null | Promise<InboundMailDecision | null>
+    /**
+     * Runs inside the transaction that moves an issue into a done status (workflow transitions and direct edits).
+     * Return a message to refuse; a check that throws refuses too.
+     */
+    beforeIssueDone?: (input: { issueId: number; tx: any }, ctx: ModuleContext<DB>) => string | null | undefined | Promise<string | null | undefined>
     /** Entries for a person's iCalendar feed (Profile > Calendar subscription). A failure is logged and the feed is served without them. */
     calendarEvents?: (input: CalendarFeedInput, ctx: ModuleContext<DB>) => CalendarFeedEvent[] | Promise<CalendarFeedEvent[]>
   }

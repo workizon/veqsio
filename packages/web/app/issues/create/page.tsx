@@ -1,6 +1,7 @@
 'use client'
 
 
+import { PageHeader } from '@/components/page-header'
 import { useI18n } from '@/hooks/use-i18n'
 import { useProjectSecurity } from '@/hooks/use-issue-security'
 import { levelChoices } from '@/lib/issue-security'
@@ -222,14 +223,8 @@ export default function CreateIssuePage() {
 
   return (
     <AppLayout>
-      <div className="max-w-4xl mx-auto">
-        {/* Header */}
-        <div className="flex items-center gap-3 mb-4">
-          <Link href="/issues" aria-label={tr('Back to issues')} className="veqsio-btn-ghost p-2">
-            <ArrowLeft className="w-4 h-4" />
-          </Link>
-          <h1 className="text-heading-1 text-[var(--text-primary)]">{t('Create issue')}</h1>
-        </div>
+      <div className="w-full max-w-4xl mx-auto">
+        <PageHeader title={t('Create issue')} breadcrumb={[{ label: t('Issues'), href: '/issues' }, { label: t('Create issue') }]} />
 
         <form onSubmit={handleSubmit} className="space-y-6">
           <DraftNotice savedAt={draft.restored?.savedAt ?? null} onDiscard={draft.discard} />

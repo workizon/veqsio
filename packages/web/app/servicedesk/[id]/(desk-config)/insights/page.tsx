@@ -1,6 +1,7 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
 import { getIntlLocale } from '@/lib/i18n'
 import { useI18n } from '@/hooks/use-i18n'
 import { useState } from 'react'
@@ -8,7 +9,6 @@ import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { AppLayout } from '@/components/app-layout'
-import { Spinner } from '@/components/spinner'
 
 interface Article { id: number; title: string; published: boolean; views: number; helpful: number; notHelpful: number; helpfulPct: number | null; updatedAt: string }
 interface Search { term: string; searches: number; withResults: number }
@@ -47,7 +47,7 @@ export default function DeskInsightsPage() {
         <section aria-labelledby="kb-h" className="space-y-4">
           <div className="flex items-center justify-between"><h2 id="kb-h" className="text-heading-2">{tr('Knowledge base')}</h2>
             <a className="veqsio-btn-secondary text-sm" href={`${base}/kb-report?format=csv&days=${days}`} download>{tr('Export articles (CSV)')}</a></div>
-          {kb.isLoading && <Spinner />}
+          {kb.isLoading && <ListSkeleton />}
           {kb.error && <p role="alert" className="text-[var(--error)]">{(kb.error as Error).message}</p>}
           {kb.data && (
             <>
@@ -87,7 +87,7 @@ export default function DeskInsightsPage() {
         <section aria-labelledby="auto-h" className="veqsio-card p-4 overflow-x-auto">
           <div className="flex items-center justify-between mb-2"><h2 id="auto-h" className="text-heading-2">{tr('Automation rule runs')}</h2>
             <a className="veqsio-btn-secondary text-sm" href={`${base}/automation-report?format=csv&days=${days}`} download>{tr('Export (CSV)')}</a></div>
-          {auto.isLoading && <Spinner />}
+          {auto.isLoading && <ListSkeleton />}
           {auto.data && (auto.data.values.length === 0 ? <p className="text-body-sm text-[var(--text-tertiary)]">{tr('No rules yet.')} <Link className="text-[var(--brand-600)] hover:underline" href={`/servicedesk/${id}/automation`}>{tr('Create one')}</Link>.</p> : (
             <table className="w-full text-sm">
               <thead><tr className="text-left text-caption text-[var(--text-tertiary)]"><th className="py-1">{tr('Rule')}</th><th>{tr('Runs')}</th><th>{tr('Failures')}</th><th>{tr('Last run')}</th><th>{tr('Last failure')}</th></tr></thead>

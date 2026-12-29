@@ -14,7 +14,7 @@ export function LineChart({ labels, series, height = 260, ariaLabel, stacked = f
 }) {
   const data = labels.map((label, i) => {
     const row: Record<string, string | number> = { label }
-    series.forEach((s, j) => { const v = s.values[i]; if (v !== null && v !== undefined && Number.isFinite(v)) row[`s${j}`] = v })
+    series.forEach((s, j) => { const v = s.values[i]; if (v !== null && v !== undefined && Number.isFinite(v)) row[`s${j}`] = Math.round(v * 100) / 100 })
     return row
   })
   return (

@@ -1,6 +1,7 @@
 'use client'
 
 
+import { PageHeader } from '@/components/page-header'
 import { useI18n } from '@/hooks/use-i18n'
 import { useState, useMemo, useEffect, useRef } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -12,7 +13,6 @@ import type { ApiTransition } from '@/hooks/use-issues'
 import { usePublishCommandTargets, useCommandLineStore } from '@/hooks/use-command-line'
 import { Skeleton } from '@/components/skeleton'
 import { AppLayout } from '@/components/app-layout'
-import { Breadcrumb } from '@/components/breadcrumb'
 import { Spinner } from '@/components/spinner'
 import { EmptyState } from '@/components/empty-state'
 import { PriorityBadge } from '@/components/priority-badge'
@@ -319,12 +319,9 @@ export default function BoardPage() {
   return (
     <AppLayout>
       <div className="space-y-4">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <div>
-            <Breadcrumb items={[{ label: tr('Boards') }]} />
-            <div className="flex items-center gap-3 mt-2">
-              <h1 className="text-heading-1 text-[var(--text-primary)]">{tr('Board')}</h1>
+        <PageHeader
+          title={tr('Board')}
+          meta={<>
               <PresenceAvatars users={boardViewers} />
               {boards.length > 0 && (
                 <div className="relative">
@@ -343,9 +340,8 @@ export default function BoardPage() {
                   <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-tertiary)] pointer-events-none" />
                 </div>
               )}
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
+          </>}
+          actions={<>
             <button
               onClick={() => setShowFilters(!showFilters)}
               className={`veqsio-btn-secondary flex items-center gap-2 ${activeFilterCount > 0 ? 'border-[var(--brand-500)] text-[var(--brand-500)]' : ''}`}
@@ -377,8 +373,8 @@ export default function BoardPage() {
             <Link href="/issues/create" className="veqsio-btn-primary flex items-center gap-2">
               <Plus className="w-4 h-4" />
               {tr('Create issue')} </Link>
-          </div>
-        </div>
+          </>}
+        />
 
         {/* No boards prompt */}
         {!boardsLoading && boards.length === 0 && (

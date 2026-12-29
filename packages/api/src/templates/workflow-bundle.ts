@@ -1,3 +1,4 @@
+import { compileUserPattern } from '../lib/safe-regex';
 import { STATUS_CATEGORY_VALUES } from '../workflow/status-groups';
 import { VERSION } from '../version';
 
@@ -101,7 +102,7 @@ export function validateWorkflowBundle(raw: unknown, currentVersion: string = VE
           if (/_id$|^screenId$/i.test(k)) errors.push(`${iw}: '${k}' is a database id and is not portable`);
           else if (!params.includes(k)) errors.push(`${iw}: unknown parameter '${k}'`);
         }
-        if (it.type === 'field_regex') { try { new RegExp(String(it.pattern)); } catch { errors.push(`${iw}: pattern is not a valid regular expression`); } }
+        if (it.type === 'field_regex') { if (!compileUserPattern(String(it.pattern))) errors.push(`${iw}: pattern is not a valid regular expression`); }
       });
     }
   });
@@ -166,6 +167,23 @@ function layoutByDepth(statuses: string[], transitions: PlannedTransition[]): Re
     out[s] = { x: d * 240, y: row * 120 };
   }
   return out;
+}
+
+/** Project roles and groups the bundle names that do not exist here, each once, as first written. */
+export function missingRolesAndGroups(bundle: WorkflowBundle, lookups: ImportLookups): { roles: string[]; groups: string[] } {
+  const found = { role: new Map<string, string>(), group: new Map<string, string>() };
+  for (const t of bundle.content.transitions) {
+    for (const it of [...(t.conditions ?? []), ...(t.validators ?? []), ...(t.postFunctions ?? [])]) {
+      for (const [k, v] of Object.entries(it)) {
+        const ref = REF_PARAM[k];
+        const name = String(v).trim();
+        if ((ref !== 'role' && ref !== 'group') || !name || name.length > 100) continue;
+        const have = ref === 'role' ? lookups.roles : lookups.groups;
+        if (!have.has(String(v).toLowerCase()) && !found[ref].has(name.toLowerCase())) found[ref].set(name.toLowerCase(), name);
+      }
+    }
+  }
+  return { roles: [...found.role.values()], groups: [...found.group.values()] };
 }
 
 /**

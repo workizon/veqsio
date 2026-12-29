@@ -1,13 +1,13 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
 import { getIntlLocale } from '@/lib/i18n'
 import { useI18n } from '@/hooks/use-i18n'
 import { useQuery } from '@tanstack/react-query'
 import { RefreshCw, AlertTriangle, Building2, TrendingUp } from 'lucide-react'
 import { AppLayout } from '@/components/app-layout'
 import { PageHeader } from '@/components/page-header'
-import { Spinner } from '@/components/spinner'
 import Link from 'next/link'
 
 interface TopIssue {
@@ -70,7 +70,7 @@ export default function CustomerSignalsPage() {
           }
         />
 
-        {isLoading && <Spinner />}
+        {isLoading && <ListSkeleton />}
         {error && <p role="alert" className="text-[var(--error)]">{(error as Error).message}</p>}
 
         {data && (

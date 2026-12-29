@@ -249,3 +249,29 @@ describe('dokuwiki syntax (as in DokuWiki\'s own wiki:syntax page)', () => {
     expect(() => readDokuWikiExport(zip({ 'x.txt': 'x' }))).toThrow()
   })
 })
+
+describe('confluence: what the importer relies on', () => {
+  const xml = (s: string) => convertStorage(s, { spaceKey: 'DOC' })
+  test('unsafe addresses are dropped, brackets in file names survive, new-editor panels, code in tables', () => {
+    expect(xml('<p><a href="javascript:alert(1)">x</a></p>').markdown).toBe('x')
+    expect(xml('<p><ac:link><ri:attachment ri:filename="a (1).pdf"/></ac:link></p>').markdown).toBe('[a (1).pdf](attachment:a%20%281%29.pdf)')
+    expect(xml('<ac:adf-extension><ac:adf-node type="panel"><ac:adf-attribute key="panel-type">warning</ac:adf-attribute><ac:adf-content><p>hot</p></ac:adf-content></ac:adf-node><ac:adf-fallback><p>dup</p></ac:adf-fallback></ac:adf-extension>').markdown).toBe(':::warning\nhot\n:::')
+    expect(xml('<table><tbody><tr><th>c</th></tr><tr><td><ac:structured-macro ac:name="code"><ac:plain-text-body><![CDATA[a|b\nc]]></ac:plain-text-body></ac:structured-macro></td></tr></tbody></table>').markdown).toContain('| `a\\|b c` |')
+  })
+  test('entity definitions are not expanded', () => {
+    const bomb = '<!DOCTYPE x [<!ENTITY a "AAAAAAAAAA"><!ENTITY b "&a;&a;&a;&a;">]><p>&b;</p>'
+    expect(xml(bomb).markdown).not.toContain('AAAA')
+  })
+  test('a zip cannot unpack to more than the budget or more than it claims', () => {
+    const z = zip({ a: 'x'.repeat(1000), b: 'y'.repeat(1000) })
+    const [a, b] = readZip(z, 1500)
+    expect(a.read().length).toBe(1000)
+    expect(() => b.read()).toThrow('too much')
+    const lying = zip({ a: 'x'.repeat(1000) })
+    lying.writeUInt32LE(10, lying.indexOf(Buffer.from([0x50, 0x4b, 0x01, 0x02])) + 24)
+    expect(() => readZip(lying)[0].read()).toThrow()
+  })
+  test('file links that could not be stored keep their label', () => {
+    expect(resolveBody('[a \\[b\\]](attachment:x.pdf) [\\[T\\]](veqsio-page:%5BT%5D)', new Map(), new Map([['[t]', 3]])).body).toBe('a \\[b\\] [\\[T\\]](/pages/3)')
+  })
+})

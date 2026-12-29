@@ -17,7 +17,7 @@ module.exports = {
       type: 'password',
       required: true,
       helpText:
-        'Veqsio, Profile, Tokens. Actions and searches need the scopes `read:issues` and `write:issues`. The triggers register a webhook, which only administrators may do: use a token of an administrator with the `admin` scope.',
+        'Veqsio, Profile, Tokens ([how to create one](https://veqsio.com/docs/)). Actions and searches need the scopes `read:issues` and `write:issues`. The triggers register a webhook, which only administrators may do: use a token of an administrator with the `admin` scope.',
     },
   ],
   test: async (z, bundle) => {

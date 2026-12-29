@@ -1,6 +1,7 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
 import { getIntlLocale } from '@/lib/i18n'
 import { useI18n } from '@/hooks/use-i18n'
 import { useState } from 'react'
@@ -8,7 +9,6 @@ import { useQuery } from '@tanstack/react-query'
 import { Download } from 'lucide-react'
 import { AppLayout } from '@/components/app-layout'
 import { PageHeader } from '@/components/page-header'
-import { Spinner } from '@/components/spinner'
 
 interface AuditEntry {
   id: number
@@ -80,7 +80,7 @@ export default function AdminAuditPage() {
           <input aria-label={tr('To date')} type="date" className="veqsio-input" value={to} onChange={setFilter(setTo)} />
         </div>
 
-        {isLoading && <Spinner />}
+        {isLoading && <ListSkeleton />}
         {error && <p role="alert" className="text-[var(--error)]">{(error as Error).message}</p>}
 
         {data && (

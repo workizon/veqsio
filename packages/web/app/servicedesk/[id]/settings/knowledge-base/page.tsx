@@ -1,11 +1,11 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
 import { useI18n } from '@/hooks/use-i18n'
 import { useState } from 'react'
 import { useParams } from 'next/navigation'
 import { Trash2 } from 'lucide-react'
-import { Spinner } from '@/components/spinner'
 import { toast } from '@/components/toast'
 import { useDeleteKb, useKbArticles, useSaveKb, type KbArticle } from '@/hooks/use-servicedesk-admin'
 import { confirmDialog } from '@/components/dialogs'
@@ -59,7 +59,7 @@ export default function KnowledgeBasePage() {
         </form>
       )}
 
-      {articles.isLoading && <Spinner />}
+      {articles.isLoading && <ListSkeleton />}
       {articles.error && <div role="alert" className="text-[var(--error)]">{articles.error.message}</div>}
       {articles.data?.values.length === 0 && !editing && <p className="text-[var(--text-tertiary)]">{tr('No articles yet.')}</p>}
       <ul className="space-y-2">

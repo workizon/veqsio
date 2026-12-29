@@ -1,6 +1,7 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
 import { useI18n } from '@/hooks/use-i18n'
 import { useState } from 'react'
 import Link from 'next/link'
@@ -39,7 +40,7 @@ export default function ReleasesPage() {
           <h1 className="text-heading-1 text-[var(--text-primary)]">{tr('Releases')}</h1>
           <label className="text-sm flex items-center gap-2"><input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} /> {tr('Show archived versions')}</label>
         </div>
-        {q.isLoading && <Spinner />}
+        {q.isLoading && <ListSkeleton />}
         {q.error && <p role="alert" className="text-[var(--error)]">{(q.error as Error).message === 'Not Found' || (q.error as Error).message === 'Not found' ? tr('Project not found') : (q.error as Error).message}</p>}
         {q.data && q.data.versions.length === 0 && (
           <EmptyState icon="archive" title={tr('No versions yet')} description={q.data.canRelease ? tr('Create versions in the project settings, then set the fix version on issues.') : tr('A project administrator can create versions in the project settings.')} />
@@ -95,7 +96,7 @@ function ReleaseDetails({ project, version }: { project: string; version: Releas
       </div>
       <div>
         <h3 className="text-sm font-medium mb-1">{tr('Release notes')}</h3>
-        {notes.isLoading && <Spinner />}
+        {notes.isLoading && <ListSkeleton />}
         {notes.error && <p role="alert" className="text-sm text-[var(--error)]">{(notes.error as Error).message}</p>}
         {notes.data && notes.data.groups.length === 0 && <p className="text-sm text-[var(--text-tertiary)]">{tr('Nothing to list.')}</p>}
         {(notes.data?.groups ?? []).map((g) => (

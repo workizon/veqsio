@@ -1,6 +1,8 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
+import { PageHeader } from '@/components/page-header'
 import { useI18n } from '@/hooks/use-i18n'
 import { useState } from 'react'
 import Link from 'next/link'
@@ -47,14 +49,12 @@ export default function InitiativesPage() {
 
   return (
     <AppLayout>
-      <div className="space-y-5 max-w-5xl">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h1 className="text-heading-1 text-[var(--text-primary)]">{tr('Initiatives')}</h1>
-            <p className="text-body-sm text-[var(--text-secondary)]">{tr('Group epics and projects into one goal and follow its progress.')}</p>
-          </div>
-          {on && <button type="button" className="veqsio-btn-primary" aria-expanded={open} onClick={() => setOpen((v) => !v)}>{tr('New initiative')}</button>}
-        </div>
+      <div className="space-y-5">
+        <PageHeader
+          title={tr('Initiatives')}
+          description={tr('Group epics and projects into one goal and follow its progress.')}
+          actions={on && <button type="button" className="veqsio-btn-primary" aria-expanded={open} onClick={() => setOpen((v) => !v)}>{tr('New initiative')}</button>}
+        />
 
         {!on && <p role="status" className="text-[var(--text-tertiary)]">{tr('Initiatives are switched off on this instance.')}</p>}
 
@@ -87,7 +87,7 @@ export default function InitiativesPage() {
           </div>
         )}
 
-        {on && list.isLoading && <Spinner />}
+        {on && list.isLoading && <ListSkeleton />}
         {list.error && <p role="alert" className="text-[var(--error)]">{(list.error as Error).message}</p>}
         {on && list.data && shown.length === 0 && (
           <EmptyState icon="folder" title={filter === 'all' ? tr('No initiatives yet') : tr('No initiatives with this status')} description={filter === 'all' ? tr('Create one to group epics and projects. You only see initiatives that contain something you can browse, or that you own.') : undefined} />

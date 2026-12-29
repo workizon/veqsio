@@ -3885,7 +3885,6 @@ export const autoFr: Record<string, string> = {
   "Slack commands": "Commandes Slack",
   "Slack commands are off": "Les commandes Slack sont désactivées",
   "Slack commands are on": "Les commandes Slack sont activées",
-  "Slash commands and interactive Slack apps are not supported; these are one-way incoming webhooks.": "Les commandes slash et les applications Slack interactives ne sont pas prises en charge ; il s'agit de webhooks entrants à sens unique.",
   "Slides": "Diapositives",
   "Slowest queries": "Requêtes les plus lentes",
   "Slug (cannot be changed later)": "Slug (ne peut pas être modifié ensuite)",
@@ -5334,4 +5333,9 @@ export const autoFr: Record<string, string> = {
   "Powered by AI · only shows issues you can see": "Propulsé par l'IA · affiche uniquement les issues visibles",
   'Backlog insights and sprint suggestions': 'Analyses du backlog et suggestions de sprint',
   'Ask Veqsio: natural-language issue search': 'Ask Veqsio : recherche de tickets en langage naturel',
+  "Email rules": "Règles d’e-mail",
+  "What happens to inbound email": "Que deviennent les e-mails entrants",
+  "Ordered processing rules for inbound email: route, set fields, comment or ignore, with a dry run and a processing log.": "Règles ordonnées pour les e-mails entrants : orienter, remplir des champs, commenter ou ignorer, avec essai à blanc et journal de traitement.",
+  "Channels and content": "Canaux et contenu",
+  "Service levels": "Niveaux de service",
 }

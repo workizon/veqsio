@@ -1,6 +1,7 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
 import { getIntlLocale } from '@/lib/i18n'
 import { useI18n } from '@/hooks/use-i18n'
 import { useState } from 'react'
@@ -9,7 +10,6 @@ import { Puzzle, Plus, Trash2, Copy, Check, KeyRound, ListChecks, Settings, Refr
 import { AppLayout } from '@/components/app-layout'
 import { PageHeader } from '@/components/page-header'
 import { Modal } from '@/components/modal'
-import { Spinner } from '@/components/spinner'
 import { toast } from '@/components/toast'
 import { confirmDialog } from '@/components/dialogs'
 
@@ -46,7 +46,7 @@ function CopyBox({ label, value, hint }: { label: string; value: string; hint: s
   return (
     <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 space-y-2">
       <div className="text-body-sm font-medium">{label}</div>
-      <div className="flex gap-2 items-center">
+      <div className="flex flex-wrap gap-2 items-center">
         <code className="font-mono text-xs break-all flex-1">{value}</code>
         <button className="veqsio-btn-ghost p-1" onClick={async () => { await navigator.clipboard.writeText(value); setCopied(true); setTimeout(() => setCopied(false), 1500) }} aria-label={tr('Copy')}>
           {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
@@ -86,7 +86,7 @@ function Marketplace({ open, onClose, onInstalled }: { open: boolean; onClose: (
           <input className="veqsio-input flex-1" aria-label={tr('Catalog URL')} placeholder="https://plugins.example.com/catalog.json" value={shown} onChange={(e) => setUrl(e.target.value)} />
           <button className="veqsio-btn-secondary" disabled={saveUrl.isPending || url === null} onClick={() => saveUrl.mutate()}>{tr('Save')}</button>
         </div>
-        {cat.isLoading && <Spinner />}
+        {cat.isLoading && <ListSkeleton />}
         {cat.error && <p role="alert" className="text-[var(--danger)] text-body-sm">{(cat.error as Error).message}</p>}
         {cat.data && !cat.data.url && <p className="text-body-sm text-[var(--text-secondary)]">{tr('No catalog configured.')}</p>}
         <ul className="divide-y divide-[var(--surface-3)] max-h-[50vh] overflow-y-auto">
@@ -185,7 +185,7 @@ export default function PluginsAdminPage() {
         {secrets?.map((s) => <CopyBox key={s.label} {...s} />)}
         {secrets && <button className="veqsio-btn-ghost text-body-sm" onClick={() => setSecrets(null)}>{tr('I have saved it, hide')}</button>}
 
-        {isLoading && <Spinner />}
+        {isLoading && <ListSkeleton />}
         {error && <p className="text-[var(--danger)]">{(error as Error).message}</p>}
         {plugins?.length === 0 && <p className="text-[var(--text-secondary)]">{tr('No plugins installed.')}</p>}
 
@@ -294,7 +294,7 @@ function SettingsModal({ plugin, onClose }: { plugin: Plugin; onClose: () => voi
   })
   return (
     <Modal isOpen onClose={onClose} title={tr('{name} settings', { name: plugin.name })} size="lg">
-      {isLoading ? <Spinner /> : (
+      {isLoading ? <ListSkeleton /> : (
         <div className="space-y-3">
           {data?.map((f) => (
             <label key={f.key} className="block text-body-sm space-y-1">
@@ -332,7 +332,7 @@ function DeliveriesModal({ plugin, onClose }: { plugin: Plugin; onClose: () => v
   const { data, isLoading } = useQuery({ queryKey: ['admin-plugin-deliveries', plugin.id], queryFn: () => api<Delivery[]>(`${BASE}/${plugin.id}/deliveries?limit=100`), refetchInterval: 5000 })
   return (
     <Modal isOpen onClose={onClose} title={tr('{name} deliveries', { name: plugin.name })} size="lg">
-      {isLoading ? <Spinner /> : data?.length === 0 ? <p className="text-body-sm">{tr('No deliveries yet.')}</p> : (
+      {isLoading ? <ListSkeleton /> : data?.length === 0 ? <p className="text-body-sm">{tr('No deliveries yet.')}</p> : (
         <div className="max-h-96 overflow-auto">
           <table className="w-full text-caption">
             <thead><tr className="text-left text-[var(--text-tertiary)]"><th>{tr('Time')}</th><th>{tr('Event')}</th><th>{tr('Status')}</th><th>{tr('HTTP')}</th><th>{tr('Tries')}</th><th>{tr('ms')}</th><th>{tr('Error')}</th></tr></thead>

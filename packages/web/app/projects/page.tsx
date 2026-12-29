@@ -1,6 +1,7 @@
 'use client'
 
 
+import { PageHeader } from '@/components/page-header'
 import { useI18n } from '@/hooks/use-i18n'
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
@@ -8,7 +9,6 @@ import { useRouter } from 'next/navigation'
 import { useQueryClient } from '@tanstack/react-query'
 import { KanbanSquare, LayoutDashboard, List, ListTodo, Loader2, Plus, Search, Settings } from 'lucide-react'
 import { AppLayout } from '@/components/app-layout'
-import { Breadcrumb } from '@/components/breadcrumb'
 import { Modal } from '@/components/modal'
 import { toast } from '@/components/toast'
 import { ProjectAvatar } from '@/components/project-avatar'
@@ -198,13 +198,10 @@ export default function ProjectsPage() {
   return (
     <AppLayout>
       <div className="space-y-4">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <Breadcrumb items={[{ label: tr('Projects') }]} />
-            <h1 className="text-heading-1 text-[var(--text-primary)] mt-2">{tr('Projects')}</h1>
-          </div>
-          <button onClick={() => setCreateOpen(true)} className="veqsio-btn-primary"><Plus className="w-4 h-4" />{tr('Create project')}</button>
-        </div>
+        <PageHeader
+          title={tr('Projects')}
+          actions={<button onClick={() => setCreateOpen(true)} className="veqsio-btn-primary"><Plus className="w-4 h-4" />{tr('Create project')}</button>}
+        />
 
         <div className="flex flex-wrap items-center gap-3">
         <div className="relative max-w-sm flex-1 min-w-[12rem]">

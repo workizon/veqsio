@@ -19,7 +19,7 @@ by `scripts/gen-third-party-notices.ts`; it lists everything installed for the b
 
 ## Packages by licence
 
-960 packages.
+1018 packages.
 
 ### (MIT OR CC0-1.0) (1)
 
@@ -336,7 +336,7 @@ by `scripts/gen-third-party-notices.ts`; it lists everything installed for the b
 - @img/sharp-libvips-linuxmusl-x64 1.2.4 — https://sharp.pixelplumbing.com
 - @img/sharp-libvips-linuxmusl-x64 1.3.4 — https://sharp.pixelplumbing.com
 
-### MIT (672)
+### MIT (730)
 
 - @alloc/quick-lru 5.2.0 — https://github.com/sindresorhus/quick-lru
 - @antfu/install-pkg 2.1.0 — https://github.com/antfu-collective/install-pkg#readme
@@ -440,6 +440,40 @@ by `scripts/gen-third-party-notices.ts`; it lists everything installed for the b
 - @tanstack/query-devtools 5.100.9 — https://tanstack.com/query
 - @tanstack/react-query 5.100.9 — https://tanstack.com/query
 - @tanstack/react-query-devtools 5.100.9 — https://tanstack.com/query
+- @tiptap/core 3.35.3 — https://tiptap.dev
+- @tiptap/extension-blockquote 3.35.3 — https://tiptap.dev
+- @tiptap/extension-bold 3.35.3 — https://tiptap.dev
+- @tiptap/extension-bubble-menu 3.35.3 — https://tiptap.dev
+- @tiptap/extension-bullet-list 3.35.3 — https://tiptap.dev
+- @tiptap/extension-code 3.35.3 — https://tiptap.dev
+- @tiptap/extension-code-block 3.35.3 — https://tiptap.dev
+- @tiptap/extension-collaboration 3.35.3 — https://tiptap.dev
+- @tiptap/extension-collaboration-caret 3.35.3 — https://tiptap.dev
+- @tiptap/extension-document 3.35.3 — https://tiptap.dev
+- @tiptap/extension-dropcursor 3.35.3 — https://tiptap.dev
+- @tiptap/extension-floating-menu 3.35.3 — https://tiptap.dev
+- @tiptap/extension-gapcursor 3.35.3 — https://tiptap.dev
+- @tiptap/extension-hard-break 3.35.3 — https://tiptap.dev
+- @tiptap/extension-heading 3.35.3 — https://tiptap.dev
+- @tiptap/extension-horizontal-rule 3.35.3 — https://tiptap.dev
+- @tiptap/extension-image 3.35.3 — https://tiptap.dev
+- @tiptap/extension-italic 3.35.3 — https://tiptap.dev
+- @tiptap/extension-link 3.35.3 — https://tiptap.dev
+- @tiptap/extension-list 3.35.3 — https://tiptap.dev
+- @tiptap/extension-list-item 3.35.3 — https://tiptap.dev
+- @tiptap/extension-list-keymap 3.35.3 — https://tiptap.dev
+- @tiptap/extension-ordered-list 3.35.3 — https://tiptap.dev
+- @tiptap/extension-paragraph 3.35.3 — https://tiptap.dev
+- @tiptap/extension-strike 3.35.3 — https://tiptap.dev
+- @tiptap/extension-table 3.35.3 — https://tiptap.dev
+- @tiptap/extension-text 3.35.3 — https://tiptap.dev
+- @tiptap/extension-underline 3.35.3 — https://tiptap.dev
+- @tiptap/extensions 3.35.3 — https://tiptap.dev
+- @tiptap/pm 3.35.3 — https://tiptap.dev
+- @tiptap/react 3.35.3 — https://tiptap.dev
+- @tiptap/starter-kit 3.35.3 — https://tiptap.dev
+- @tiptap/suggestion 3.35.3 — https://tiptap.dev
+- @tiptap/y-tiptap 3.3.3 — https://tiptap.dev
 - @types/bcryptjs 2.4.6 — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/bcryptjs
 - @types/bcryptjs 3.0.0 — https://www.npmjs.com/package/@types/bcryptjs
 - @types/bun 1.3.13 — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/bun
@@ -489,6 +523,7 @@ by `scripts/gen-third-party-notices.ts`; it lists everything installed for the b
 - @types/react-dom 19.2.3 — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react-dom
 - @types/sharp 0.32.0 — https://www.npmjs.com/package/@types/sharp
 - @types/trusted-types 2.0.7 — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/trusted-types
+- @types/use-sync-external-store 0.0.6 — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/use-sync-external-store
 - @types/web-push 3.6.4 — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/web-push
 - @types/xml-encryption 1.2.4 — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/xml-encryption
 - @types/xml2js 0.4.14 — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/xml2js
@@ -748,6 +783,7 @@ by `scripts/gen-third-party-notices.ts`; it lists everything installed for the b
 - is-weakref 1.1.1 — https://github.com/inspect-js/is-weakref#readme
 - is-weakset 2.0.4 — https://github.com/inspect-js/is-weakset#readme
 - isarray 2.0.5 — https://github.com/juliangruber/isarray
+- isomorphic.js 0.2.5 — https://github.com/dmonad/isomorphic.js#readme
 - iterator.prototype 1.1.5 — https://github.com/ljharb/Iterator.prototype#readme
 - jiti 1.21.7 — https://github.com/unjs/jiti
 - jose 6.2.17 — https://github.com/panva/jose
@@ -770,6 +806,7 @@ by `scripts/gen-third-party-notices.ts`; it lists everything installed for the b
 - leac 0.6.0 — https://github.com/mxxii/leac
 - leac 0.7.0 — https://github.com/mxxii/leac
 - levn 0.4.1 — https://github.com/gkz/levn
+- lib0 0.2.121 — https://github.com/dmonad/lib0#readme
 - libbase64 1.3.0 — https://github.com/nodemailer/libbase64
 - libbase64 1.4.1 — https://github.com/nodemailer/libbase64
 - libmime 5.3.7 — https://github.com/nodemailer/libmime
@@ -782,6 +819,7 @@ by `scripts/gen-third-party-notices.ts`; it lists everything installed for the b
 - lines-and-columns 1.2.4 — https://github.com/eventualbuddha/lines-and-columns#readme
 - linkify-it 5.0.0 — https://github.com/markdown-it/linkify-it
 - linkify-it 6.1.0 — https://github.com/markdown-it/linkify-it
+- linkifyjs 4.4.0 — https://linkify.js.org
 - locate-path 6.0.0 — https://github.com/sindresorhus/locate-path
 - lodash 4.18.1 — https://lodash.com/
 - lodash-es 4.18.1 — https://lodash.com/custom-builds
@@ -833,6 +871,7 @@ by `scripts/gen-third-party-notices.ts`; it lists everything installed for the b
 - on-exit-leak-free 2.1.2 — https://github.com/mcollina/on-exit-or-gc#readme
 - on-finished 2.4.2 — https://github.com/jshttp/on-finished
 - optionator 0.9.4 — https://github.com/gkz/optionator
+- orderedmap 2.1.1 — https://github.com/marijnh/orderedmap#readme
 - own-keys 1.0.1 — https://github.com/ljharb/own-keys#readme
 - p-limit 3.1.0 — https://github.com/sindresorhus/p-limit
 - p-locate 5.0.0 — https://github.com/sindresorhus/p-locate
@@ -874,6 +913,20 @@ by `scripts/gen-third-party-notices.ts`; it lists everything installed for the b
 - prelude-ls 1.2.1 — http://preludels.com
 - process-warning 5.1.1 — https://github.com/fastify/fastify-warning#readme
 - prop-types 15.8.1 — https://facebook.github.io/react/
+- prosemirror-changeset 2.5.1 — https://code.haverbeke.berlin/prosemirror/prosemirror-changeset
+- prosemirror-commands 1.7.3 — https://code.haverbeke.berlin/prosemirror/prosemirror-commands
+- prosemirror-dropcursor 1.8.4 — https://code.haverbeke.berlin/prosemirror/prosemirror-dropcursor
+- prosemirror-gapcursor 1.4.1 — https://github.com/prosemirror/prosemirror-gapcursor
+- prosemirror-history 1.5.3 — https://code.haverbeke.berlin/prosemirror/prosemirror-history
+- prosemirror-inputrules 1.7.0 — https://code.haverbeke.berlin/prosemirror/prosemirror-inputrules
+- prosemirror-keymap 1.2.3 — https://github.com/prosemirror/prosemirror-keymap
+- prosemirror-markdown 1.14.3 — https://code.haverbeke.berlin/prosemirror/prosemirror-markdown
+- prosemirror-model 1.26.0 — https://code.haverbeke.berlin/prosemirror/prosemirror-model
+- prosemirror-schema-list 1.6.1 — https://code.haverbeke.berlin/prosemirror/prosemirror-schema-list
+- prosemirror-state 1.4.4 — https://github.com/prosemirror/prosemirror-state
+- prosemirror-tables 1.8.5 — https://github.com/ProseMirror/prosemirror-tables
+- prosemirror-transform 1.14.0 — https://code.haverbeke.berlin/prosemirror/prosemirror-transform
+- prosemirror-view 1.46.0 — https://code.haverbeke.berlin/prosemirror/prosemirror-view
 - proxy-addr 2.0.8 — https://github.com/jshttp/proxy-addr
 - proxy-agent-negotiate 1.1.0 — https://github.com/TooTallNate/proxy-agents
 - proxy-from-env 2.1.0 — https://github.com/Rob--W/proxy-from-env#readme
@@ -884,6 +937,7 @@ by `scripts/gen-third-party-notices.ts`; it lists everything installed for the b
 - quick-format-unescaped 4.0.4 — https://github.com/davidmarkclements/quick-format#readme
 - range-parser 1.3.0 — https://github.com/jshttp/range-parser
 - raw-body 3.0.2 — https://github.com/stream-utils/raw-body
+- re2js 2.13.1 — https://github.com/le0pard/re2js#readme
 - react 19.2.6 — https://react.dev/
 - react-dom 19.2.6 — https://react.dev/
 - react-hook-form 7.75.0 — https://react-hook-form.com
@@ -909,6 +963,7 @@ by `scripts/gen-third-party-notices.ts`; it lists everything installed for the b
 - resolve-from 4.0.0 — https://github.com/sindresorhus/resolve-from
 - resolve-pkg-maps 1.0.0 — https://github.com/privatenumber/resolve-pkg-maps
 - reusify 1.1.0 — https://github.com/mcollina/reusify#readme
+- rope-sequence 1.3.4 — https://github.com/marijnh/rope-sequence
 - roughjs 4.6.6 — https://roughjs.com
 - router 2.2.0 — https://github.com/pillarjs/router
 - run-parallel 1.2.0 — https://github.com/feross/run-parallel
@@ -993,6 +1048,7 @@ by `scripts/gen-third-party-notices.ts`; it lists everything installed for the b
 - use-sync-external-store 1.6.0 — https://github.com/facebook/react
 - util-deprecate 1.0.2 — https://github.com/TooTallNate/util-deprecate
 - vary 1.1.2 — https://github.com/jshttp/vary
+- w3c-keyname 2.2.8 — https://github.com/marijnh/w3c-keyname#readme
 - which-boxed-primitive 1.1.1 — https://github.com/inspect-js/which-boxed-primitive#readme
 - which-builtin-type 1.2.1 — https://github.com/inspect-js/which-builtin-type#readme
 - which-collection 1.0.2 — https://github.com/inspect-js/which-collection#readme
@@ -1007,6 +1063,8 @@ by `scripts/gen-third-party-notices.ts`; it lists everything installed for the b
 - xpath 0.0.32 — https://github.com/goto100/xpath
 - xpath 0.0.33 — https://github.com/goto100/xpath
 - xpath 0.0.35 — https://github.com/goto100/xpath
+- y-protocols 1.0.7 — https://github.com/yjs/y-protocols#readme
+- yjs 13.6.33 — https://docs.yjs.dev
 - yocto-queue 0.1.0 — https://github.com/sindresorhus/yocto-queue
 - zod 3.25.76 — https://zod.dev
 - zustand 4.5.7 — https://github.com/pmndrs/zustand

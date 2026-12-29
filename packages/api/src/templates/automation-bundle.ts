@@ -162,8 +162,10 @@ export function planAutomationImport(bundle: AutomationBundle, lookups: Automati
       return { actionType: a.type, config };
     });
     if (missing.length) {
-      const msg = `Rule "${r.name}" refers to ${[...new Set(missing)].join(', ')}, which do not exist here`;
-      if (opts.dropMissing) plan.warnings.push(`${msg}; the rule was left out`); else plan.errors.push(msg);
+      const names = [...new Set(missing)];
+      // same shape as the workflow import messages: the page groups equal reasons and offers to leave them out
+      const msg = `Rule "${r.name}": ${names.join(', ')} ${names.length > 1 ? 'do' : 'does'} not exist here`;
+      if (opts.dropMissing) plan.warnings.push(`${msg}, so the rule was left out`); else plan.errors.push(`${msg}. Create ${names.length > 1 ? 'them' : 'it'} first, or import without it`);
       continue;
     }
     const name = nextFreeName(r.name, taken);

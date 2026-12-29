@@ -1,13 +1,13 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
 import { useI18n } from '@/hooks/use-i18n'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AppLayout } from '@/components/app-layout'
 import { PageHeader } from '@/components/page-header'
 import { Breadcrumb } from '@/components/breadcrumb'
-import { Spinner } from '@/components/spinner'
 import { toast } from '@/components/toast'
 import { IssueTypeGlyph } from '@/components/issue-type-glyph'
 import { confirmDialog } from '@/components/dialogs'
@@ -64,7 +64,7 @@ export default function IssueTypesPage() {
         <PageHeader breadcrumb={[{ label: tr('Administration'), href: '/admin' }, { label: tr('Issue types') }]} title={tr('Issue types')} actions={<>{!editing && <button className="veqsio-btn-primary" onClick={() => setEditing('new')}>{tr('New issue type')}</button>}</>} />
         <p className="text-sm text-[var(--text-secondary)]">{tr('Create your own types such as Change request or Risk. A new type is offered by projects only after you add it to their issue type scheme (Administration → Issues → Issue type schemes).')}</p>
         {editing && <Editor type={editing === 'new' ? null : editing} onDone={refresh} />}
-        {list.isLoading ? <Spinner /> : list.error ? <p role="alert" className="text-sm text-[var(--error)]">{(list.error as Error).message}</p> : (
+        {list.isLoading ? <ListSkeleton /> : list.error ? <p role="alert" className="text-sm text-[var(--error)]">{(list.error as Error).message}</p> : (
           <ul className="veqsio-card divide-y divide-[var(--surface-3)]">
             {(list.data ?? []).map((t) => (
               <li key={t.id} className="flex items-center gap-3 p-3">

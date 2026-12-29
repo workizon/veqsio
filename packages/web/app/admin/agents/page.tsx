@@ -1,14 +1,15 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
+import { PageHeader } from '@/components/page-header'
 import { getIntlLocale } from '@/lib/i18n'
 import { useI18n } from '@/hooks/use-i18n'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bot, Plus, Trash2, Power, KeyRound, Copy, Check, Square } from 'lucide-react'
+import { Plus, Trash2, Power, KeyRound, Copy, Check, Square } from 'lucide-react'
 import { AppLayout } from '@/components/app-layout'
 import { Modal } from '@/components/modal'
-import { Spinner } from '@/components/spinner'
 import { toast } from '@/components/toast'
 import { AgentBadge } from '@/components/agent-badge'
 import { ACTIVE_RUN, TRIGGER_LABELS, agentApi, type AgentInfo, type AgentRun } from '@/hooks/use-agents'
@@ -77,18 +78,15 @@ export default function AgentsAdminPage() {
   return (
     <AppLayout>
       <div className="space-y-6">
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <h1 className="text-heading-1 flex items-center gap-2"><Bot className="w-6 h-6" aria-hidden="true" />{tr('AI agents')}</h1>
-            <p className="text-body-sm text-[var(--text-secondary)] mt-1">
-              {tr('Agents are service accounts that can be assigned and mentioned. They see only the projects where you add them to a role or group (Project settings, Roles). Issue text is untrusted input for an agent.')} </p>
-          </div>
-          <button type="button" className="veqsio-btn-primary" onClick={() => setCreateOpen(true)}><Plus className="w-4 h-4" />{tr('New agent')}</button>
-        </div>
+        <PageHeader
+          title={tr('AI agents')}
+          description={tr('Agents are service accounts that can be assigned and mentioned. They see only the projects where you add them to a role or group (Project settings, Roles). Issue text is untrusted input for an agent.')}
+          actions={<button type="button" className="veqsio-btn-primary" onClick={() => setCreateOpen(true)}><Plus className="w-4 h-4" />{tr('New agent')}</button>}
+        />
 
         {secret && <Secret label={secret.label} value={secret.value} />}
 
-        {agents.isLoading && <Spinner />}
+        {agents.isLoading && <ListSkeleton />}
         {agents.error && <p role="alert" className="text-sm text-[var(--error)]">{(agents.error as Error).message}</p>}
         {agents.data && agents.data.length === 0 && <p className="text-sm text-[var(--text-tertiary)]">{tr('No agents yet.')}</p>}
         <ul className="space-y-3">

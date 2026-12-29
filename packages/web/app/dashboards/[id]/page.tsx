@@ -1,6 +1,8 @@
 'use client'
 
 
+import { PageSkeleton } from '@/components/skeleton'
+import { PageHeader } from '@/components/page-header'
 import { useI18n } from '@/hooks/use-i18n'
 import { useState, useCallback, useEffect, type ReactNode } from 'react'
 import { useParams } from 'next/navigation'
@@ -36,7 +38,6 @@ import {
 import { AppLayout } from '@/components/app-layout'
 import { useDashboard, useUpdateDashboard, useDefaultDashboard, useSetDefaultDashboard } from '@/hooks/use-dashboards'
 import { GadgetContainer } from '@/components/gadget-container'
-import { Spinner } from '@/components/spinner'
 import { EmptyState } from '@/components/empty-state'
 import { Modal } from '@/components/modal'
 import { toast } from '@/components/toast'
@@ -190,9 +191,7 @@ export default function DashboardPage() {
   if (isLoading) {
     return (
       <AppLayout>
-        <div className="flex items-center justify-center py-24">
-          <Spinner />
-        </div>
+        <PageSkeleton />
       </AppLayout>
     )
   }
@@ -217,30 +216,12 @@ export default function DashboardPage() {
 
   return (
     <AppLayout>
-      <div className="space-y-6 py-2 sm:py-4">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-4">
-            <Link
-              href="/dashboards"
-              aria-label={tr('Back to my dashboards')}
-              className="veqsio-btn-ghost p-2 text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
-            >
-              <ArrowLeft className="w-5 h-5" />
-            </Link>
-            <div>
-              <p className="text-caption text-[var(--text-tertiary)] mb-1">{tr('MY DASHBOARD')}</p>
-              <h1 className="text-heading-1 text-[var(--text-primary)] break-words">
-                {dashboard.name}
-              </h1>
-              {dashboard.description && (
-                <p className="text-body-sm text-[var(--text-secondary)] mt-0.5">
-                  {dashboard.description}
-                </p>
-              )}
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
+      <div className="space-y-6">
+        <PageHeader
+          title={dashboard.name}
+          description={dashboard.description || undefined}
+          breadcrumb={[{ label: tr('Dashboards'), href: '/dashboards' }, { label: dashboard.name }]}
+          actions={<>
             {!editing && (
               <button
                 type="button"
@@ -267,8 +248,8 @@ export default function DashboardPage() {
               <Save className="w-4 h-4" />
               {updateDashboard.isPending ? tr('Saving...') : tr('Save changes')}
             </button>}
-          </div>
-        </div>
+          </>}
+        />
 
         {editing && <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--brand-200)] bg-[var(--brand-50)] px-4 py-3 text-sm text-[var(--brand-800)]"><span>{tr('Drag widgets to arrange your dashboard. Use the settings icon to configure each widget.')}</span><span className="font-medium">{hasChanges ? tr('Unsaved changes') : tr('Customizing')}</span></div>}
 

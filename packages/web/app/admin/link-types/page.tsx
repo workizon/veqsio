@@ -1,13 +1,13 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
 import { useI18n } from '@/hooks/use-i18n'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AppLayout } from '@/components/app-layout'
 import { PageHeader } from '@/components/page-header'
 import { Breadcrumb } from '@/components/breadcrumb'
-import { Spinner } from '@/components/spinner'
 import { toast } from '@/components/toast'
 import { SortableTh } from '@/components/sortable-th'
 import { useMultiSort } from '@/lib/table-sort'
@@ -52,9 +52,10 @@ export default function LinkTypesAdminPage() {
       <div className="space-y-6">
         <PageHeader breadcrumb={[{ label: tr('Administration'), href: '/admin' }, { label: tr('Link types') }]} title={tr('Issue link types')} description={tr('A link shows one sentence on each issue (for example “blocks” on one and “is blocked by” on the other). Built-in types cannot be changed; add your own below.')} />
 
-        {list.isLoading && <Spinner />}
+        {list.isLoading && <ListSkeleton />}
         {list.error && <p role="alert" className="text-[var(--error)]">{(list.error as Error).message}</p>}
         {list.data && (
+          <div className="relative overflow-x-auto">
           <table className="w-full text-sm veqsio-card p-0">
             <caption className="sr-only">{tr('Link types')}</caption>
             <thead><tr className="text-left text-[var(--text-tertiary)]"><SortableTh {...ms.th('name')} className="p-2">{tr('Name')}</SortableTh><SortableTh {...ms.th('outward')} className="p-2">{tr('Outward')}</SortableTh><SortableTh {...ms.th('inward')} className="p-2">{tr('Inward')}</SortableTh><SortableTh {...ms.th('links')} className="p-2">{tr('Links')}</SortableTh><th scope="col" className="p-2"><span className="sr-only">{tr('Actions')}</span></th></tr></thead>
@@ -75,6 +76,7 @@ export default function LinkTypesAdminPage() {
               ))}
             </tbody>
           </table>
+          </div>
         )}
 
         <form onSubmit={(e) => { e.preventDefault(); create.mutate() }} className="veqsio-card space-y-3">

@@ -1,12 +1,12 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
 import { useI18n } from '@/hooks/use-i18n'
 import { useState } from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { AppLayout } from '@/components/app-layout'
-import { Spinner } from '@/components/spinner'
 import {
   useDeleteSla, useDesks, useReorderSla, useSaveSla, useSlaCalendars, useSlaMetrics,
   type GoalCriteria, type SlaCalendar, type SlaMetric,
@@ -118,7 +118,7 @@ export default function SlaPage() {
         <p className="text-sm text-[var(--text-secondary)]">
           {tr('An SLA measures how long an event takes. Choose when the clock starts, pauses and stops, then set time goals for the issues it applies to.')} </p>
 
-        {slas.isLoading && <Spinner />}
+        {slas.isLoading && <ListSkeleton />}
         {slas.error && <div role="alert" className="text-[var(--error)]">{slas.error.message}</div>}
 
         {!draft && (() => {

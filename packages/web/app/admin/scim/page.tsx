@@ -1,11 +1,12 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
 import { getIntlLocale } from '@/lib/i18n'
 import { useI18n } from '@/hooks/use-i18n'
 import { usePathname } from 'next/navigation'
 import { AppLayout } from '@/components/app-layout'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useScimTokens, useCreateScimToken, useRevokeScimToken } from '@/hooks/use-oidc'
 import { toast } from '@/components/toast'
 import { Users, Plus, Trash2, Copy, Check } from 'lucide-react'
@@ -22,7 +23,9 @@ function ScimAdminPageBody() {
   const [fresh, setFresh] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
 
-  const baseUrl = typeof window !== 'undefined' ? `${window.location.origin}/scim/v2` : '/scim/v2'
+  // Filled in after mount: the server render does not know the origin.
+  const [baseUrl, setBaseUrl] = useState('/scim/v2')
+  useEffect(() => setBaseUrl(`${window.location.origin}/scim/v2`), [])
 
   const onCreate = async () => {
     if (!name.trim()) return
@@ -97,7 +100,7 @@ function ScimAdminPageBody() {
       </div>
 
       {isLoading ? (
-        <div className="text-center py-8 text-[var(--text-secondary)]">{tr('Loading tokens...')}</div>
+        <ListSkeleton />
       ) : !tokens?.length ? (
         <div className="text-center py-8 text-[var(--text-secondary)]">{tr('No SCIM tokens yet.')}</div>
       ) : (

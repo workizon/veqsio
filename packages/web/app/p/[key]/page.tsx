@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ProjectAvatar } from '@/components/project-avatar'
 import { PublicShell } from '@/components/public-shell'
+import { publicPageList } from '@/lib/public-pages'
 import { publicConfig, publicGet, plainSummary, absolute, type PublicIssueRow, type PublicProject } from '@/lib/public-api'
 
 const PAGE_SIZE = 25
@@ -37,6 +38,7 @@ export default async function PublicProjectPage({ params, searchParams }: Props)
   if (q) qs.set('q', q.slice(0, 200))
   const list = await publicGet<{ total: number; issues: PublicIssueRow[] }>(`/rest/public/projects/${encodeURIComponent(project.key)}/issues?${qs}`)
   const issues = list?.issues ?? []
+  const hasPages = !!(await publicPageList(project.key))?.pages.length
   const total = list?.total ?? 0
   const pages = Math.max(Math.ceil(total / PAGE_SIZE), 1)
   const link = (n: number) => `/p/${project.key}?${new URLSearchParams({ ...(q ? { q } : {}), page: String(n) })}`
@@ -55,8 +57,9 @@ export default async function PublicProjectPage({ params, searchParams }: Props)
       <nav aria-label="Breadcrumb" className="text-body-sm text-[var(--text-secondary)]"><Link href="/p" className="hover:underline">Projects</Link> / {project.key}</nav>
       <div className="mt-2 flex items-center gap-3"><ProjectAvatar projectKey={project.key} name={project.name} src={project.avatarUrl} size={40} /><h1 className="text-heading-1">{project.name}</h1></div>
       {project.description && <p className="mt-2 max-w-3xl text-[var(--text-secondary)]">{plainSummary(project.description, 400)}</p>}
-      {(project.board || project.roadmap) && (
+      {(project.board || project.roadmap || hasPages) && (
         <nav aria-label="Project views" className="mt-4 flex gap-4 text-body-sm">
+          {hasPages && <Link href={`/p/${project.key}/pages`} className="text-[var(--brand-600)] hover:underline">Pages</Link>}
           {project.board && <Link href={`/p/${project.key}/board`} className="text-[var(--brand-600)] hover:underline">Board</Link>}
           {project.roadmap && <Link href={`/p/${project.key}/roadmap`} className="text-[var(--brand-600)] hover:underline">Roadmap</Link>}
         </nav>

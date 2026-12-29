@@ -1,9 +1,10 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { AppLayout } from '@/components/app-layout'
 import { PageHeader } from '@/components/page-header'
+import { ImportProblems } from '@/components/import-problems'
 import { toast } from '@/components/toast'
 import { useI18n } from '@/hooks/use-i18n'
 import { useProjectsList } from '@/hooks/use-issues'
@@ -34,6 +35,10 @@ export default function AutomationTemplateImportPage() {
   const [error, setError] = useState<string | null>(null)
   const [preview, setPreview] = useState<Preview | null>(null)
   const input = 'veqsio-input mt-2 mb-1 block w-full max-w-md'
+  // the result stands below the whole catalog: bring it into view, or "Preview" looks as if it did nothing
+  const result = useRef<HTMLElement>(null)
+  const problem = useRef<HTMLParagraphElement>(null)
+  useEffect(() => { (preview ? result.current : problem.current)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, [preview, error])
 
   useEffect(() => {
     let live = true
@@ -82,7 +87,7 @@ export default function AutomationTemplateImportPage() {
           {catalogError && <p className="text-sm text-[var(--text-secondary)]">{catalogError}</p>}
           {listings && listings.length === 0 && <p className="text-sm text-[var(--text-secondary)]">{tr('The catalog has no automation templates yet.')}</p>}
           {listings && listings.length > 0 && (
-            <ul className="divide-y divide-[var(--border-subtle)]">
+            <ul className="divide-y divide-[var(--surface-3)]">
               {listings.map((l) => (
                 <li key={l.id} className="py-3 flex items-start justify-between gap-3">
                   <span className="text-sm min-w-0">
@@ -115,12 +120,12 @@ export default function AutomationTemplateImportPage() {
             <button type="button" className="veqsio-btn-primary" disabled={(!bundle && !catalogId) || busy || !preview || !!done || preview.errors.length > 0} onClick={() => void run(false)}>{tr('Import')}</button>
           </div>
           {busy && <p className="text-sm text-[var(--text-secondary)]" role="status">{tr('Working…')}</p>}
-          {error && <p className="text-sm text-red-700 whitespace-pre-line" role="alert">{error}</p>}
+          {error && <p ref={problem} className="text-sm text-red-700 whitespace-pre-line" role="alert">{error}</p>}
           {fileName && !bundle && !error && <p className="text-sm text-[var(--text-secondary)]">{fileName}</p>}
         </section>
 
         {preview && (
-          <section className="veqsio-card p-5 space-y-4" aria-live="polite">
+          <section ref={result} className="veqsio-card p-5 space-y-4 scroll-mt-20" aria-live="polite">
             <div>
               <h2 className="text-heading-3">{done ? tr('Rules imported') : tr('Preview')}</h2>
               <p className="text-sm text-[var(--text-secondary)]">
@@ -128,12 +133,7 @@ export default function AutomationTemplateImportPage() {
               </p>
               <p className="text-sm mt-1">{preview.scope ? <>{tr('Project')}: <strong>{preview.scope}</strong></> : tr('All projects (global rules)')} · {tr('The rules start switched off.')}</p>
             </div>
-            {preview.errors.length > 0 && (
-              <div>
-                <h3 className="text-sm font-medium text-red-700">{tr('Problems that stop the import')}</h3>
-                <ul className="text-sm list-disc pl-5">{preview.errors.map((m, i) => <li key={i}>{m}</li>)}</ul>
-              </div>
-            )}
+            {preview.errors.length > 0 && <ImportProblems errors={preview.errors} busy={busy} onLeaveOut={dropMissing ? undefined : () => { setDropMissing(true); void run(true, catalogId, projectKey, true) }} />}
             {preview.warnings.length > 0 && (
               <div>
                 <h3 className="text-sm font-medium">{tr('Worth knowing')}</h3>
@@ -149,7 +149,7 @@ export default function AutomationTemplateImportPage() {
                 </tr></thead>
                 <tbody>
                   {preview.rules.map((r, i) => (
-                    <tr key={i} className="border-t border-[var(--border-subtle)] align-top">
+                    <tr key={i} className="border-t border-[var(--surface-3)] align-top">
                       <td className="py-1 pr-4"><strong>{r.name}</strong>{r.description && <span className="block text-xs text-[var(--text-secondary)]">{r.description}</span>}</td>
                       <td className="py-1 pr-4">{r.triggers.join(', ')}</td><td className="py-1 pr-4">{r.conditions}</td><td className="py-1">{r.actions}</td>
                     </tr>

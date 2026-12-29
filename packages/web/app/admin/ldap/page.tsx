@@ -1,6 +1,7 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
 import { getIntlLocale } from '@/lib/i18n'
 import { useI18n } from '@/hooks/use-i18n'
 import { usePathname } from 'next/navigation'
@@ -209,7 +210,7 @@ function LdapAdminPageBody() {
         )}
 
         {isLoading ? (
-          <div className="text-center py-8 text-[var(--text-secondary)]">{tr('Loading directories...')}</div>
+          <ListSkeleton />
         ) : !dirs?.length ? (
           <div className="text-center py-8 text-[var(--text-secondary)]">{tr('No directories configured.')}</div>
         ) : (

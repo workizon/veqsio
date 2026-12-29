@@ -50,7 +50,7 @@ test('personal dashboards follow the API envelope and save configurable widgets'
   await expect(page.getByText('Unsaved changes', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Cancel', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Assigned to Me' })).toBeVisible()
-  await page.getByRole('link', { name: 'Back to my dashboards' }).click()
+  await page.getByRole('main').getByRole('navigation').getByRole('link', { name: 'Dashboards' }).click()
   await expect(page.getByRole('heading', { name: 'My daily focus' })).toBeVisible()
 })
 

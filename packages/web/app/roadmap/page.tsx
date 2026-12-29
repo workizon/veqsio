@@ -1,13 +1,13 @@
 'use client'
 
 
+import { BlockSkeleton } from '@/components/skeleton'
 import { useI18n } from '@/hooks/use-i18n'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AppLayout } from '@/components/app-layout'
 import { PageHeader } from '@/components/page-header'
-import { Spinner } from '@/components/spinner'
 import { toast } from '@/components/toast'
 import { milestoneMarker } from '@/lib/initiatives'
 import { DAY, PX_PER_DAY, applyDrag, barGeometry, computeWindow, dayOf, headerTicks, ymd, type DragMode, type Zoom } from '@/lib/roadmap-layout'
@@ -137,7 +137,7 @@ export default function RoadmapPage() {
           </div>
         </div>
 
-        {roadmap.isLoading && <Spinner />}
+        {roadmap.isLoading && <BlockSkeleton />}
         {roadmap.error && <p role="alert" className="text-[var(--error)]">{(roadmap.error as Error).message}</p>}
         {data && data.items.length === 0 && <p className="text-[var(--text-tertiary)]">{tr('No epics in this project yet. Create an epic to see it on the roadmap.')}</p>}
 

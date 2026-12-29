@@ -1,13 +1,13 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
 import { useI18n } from '@/hooks/use-i18n'
 import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Sparkles } from 'lucide-react'
 import { AppLayout } from '@/components/app-layout'
 import { PageHeader } from '@/components/page-header'
-import { Spinner } from '@/components/spinner'
 import { toast } from '@/components/toast'
 import { aiJson } from '@/components/ai/use-ai'
 
@@ -93,7 +93,7 @@ export default function AdminAiPage() {
           <PageHeader title={tr('AI assist')} description={tr('Optional. Off by default. Veqsio works fully without it.')} />
         </div>
 
-        {isLoading && <Spinner />}
+        {isLoading && <ListSkeleton />}
         {error && <p role="alert" className="text-[var(--error)]">{(error as Error).message}</p>}
 
         {form && (

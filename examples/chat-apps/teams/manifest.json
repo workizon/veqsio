@@ -1,0 +1,46 @@
+{
+  "$schema": "https://developer.microsoft.com/en-us/json-schemas/teams/v1.17/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.17",
+  "version": "1.0.0",
+  "id": "{{APP_ID}}",
+  "developer": {
+    "name": "{{DEVELOPER}}",
+    "websiteUrl": "{{URL}}",
+    "privacyUrl": "{{PRIVACY_URL}}",
+    "termsOfUseUrl": "{{TERMS_URL}}"
+  },
+  "name": { "short": "Veqsio", "full": "Veqsio issues" },
+  "description": {
+    "short": "Create, find and update Veqsio issues",
+    "full": "Create, find, comment, assign and move Veqsio issues from Teams, and preview Veqsio links. Every action runs with your own Veqsio permissions after you link your account."
+  },
+  "icons": { "color": "color.png", "outline": "outline.png" },
+  "accentColor": "#1F2937",
+  "bots": [
+    {
+      "botId": "{{APP_ID}}",
+      "scopes": ["personal", "team", "groupChat"],
+      "supportsFiles": false,
+      "isNotificationOnly": false,
+      "commandLists": [
+        {
+          "scopes": ["personal", "team", "groupChat"],
+          "commands": [
+            { "title": "help", "description": "What Veqsio can do here" },
+            { "title": "create", "description": "create PROJ Summary of the issue" },
+            { "title": "search", "description": "search words or JQL" },
+            { "title": "comment", "description": "comment PROJ-123 your text" },
+            { "title": "assign", "description": "assign PROJ-123 me" },
+            { "title": "transition", "description": "transition PROJ-123 In Progress" },
+            { "title": "link", "description": "link CODE (1:1 chat, code from your Veqsio profile)" }
+          ]
+        }
+      ]
+    }
+  ],
+  "composeExtensions": [
+    { "botId": "{{APP_ID}}", "commands": [], "messageHandlers": [{ "type": "link", "value": { "domains": ["{{HOST}}"] } }] }
+  ],
+  "permissions": ["identity", "messageTeamMembers"],
+  "validDomains": ["{{HOST}}"]
+}

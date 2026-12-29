@@ -89,7 +89,7 @@ Project settings → **Slack & Teams** (project administrators) and Administrati
 * **Send test message** posts a test card and shows the result.
 * Internal service desk comments are never forwarded. Messages contain issue key, summary, a few fields and a short comment excerpt, so only point channels at rooms whose members may see that.
 
-**Out of scope:** Slack slash commands, interactive components and the Slack / Teams *apps* (two-way). Use the REST API or a plugin for that.
+This section is one-way. For working with issues from the chat, see [Slack slash command](#slack-slash-command-two-way) and the Slack and Teams apps in [examples/chat-apps](../examples/chat-apps/README.md).
 
 Environment variables: `INBOUND_RATE_LIMIT_MAX`, `INBOUND_BODY_LIMIT_BYTES`, `NOTIFY_TIMEOUT_MS`, `NOTIFY_MAX_ATTEMPTS`, `NOTIFY_RETRY_BASE_MS`, `NOTIFY_RATE_PER_MINUTE`, `NOTIFY_FAILURE_THRESHOLD`.
 
@@ -112,10 +112,7 @@ Besides posting to Slack, Veqsio can answer a `/veqsio` command. It is **off unt
 2. Copy the app's **Signing Secret** (Basic Information) into Veqsio and tick *Allow the /veqsio command*. The secret is stored encrypted and never shown again.
 3. Each person opens **Profile → Slack**, creates a link code and runs `/veqsio link <code>` in Slack. The code is single-use and valid for 10 minutes.
 
-**Commands** (all answers are visible only to the person who typed them)
-- `/veqsio create PROJ Summary of the issue` creates an issue as that person.
-- `/veqsio PROJ-123` shows key, summary, status, priority and assignee.
-- `/veqsio unlink` removes the link; `/veqsio help` lists the commands.
+**Commands** (all answers are visible only to the person who typed them): `help`, `create`, `show`, `search`, `comment`, `assign`, `transition`, `link` and `unlink`; the full list, link previews and the **Microsoft Teams** app are described in [examples/chat-apps/README.md](../examples/chat-apps/README.md). Limit per person: `CHAT_RATE_PER_MINUTE`.
 
-**Security.** Every request must carry Slack's signature (`X-Slack-Signature`, HMAC-SHA256 over `v0:<timestamp>:<body>`) and a timestamp within 5 minutes; anything else is answered 401 and nothing is revealed. Commands run with the linked person's own permissions: project permissions, issue security levels and "may create issues" all apply, and a project the person cannot browse looks the same as one that does not exist. A deactivated user stops working at once. Not built: interactive buttons, message actions, mentions of Veqsio links unfurling.
+**Security.** Every request must carry Slack's signature (`X-Slack-Signature`, HMAC-SHA256 over `v0:<timestamp>:<body>`) and a timestamp within 5 minutes; anything else is answered 401 and nothing is revealed. Commands run with the linked person's own permissions: project permissions, issue security levels and "may create issues" all apply, and a project the person cannot browse looks the same as one that does not exist. A deactivated user stops working at once. Not built: interactive buttons and message actions.
 

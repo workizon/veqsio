@@ -1,12 +1,12 @@
 'use client'
 
 
+import { PageHeader } from '@/components/page-header'
 import { useI18n } from '@/hooks/use-i18n'
 import { usePathname } from 'next/navigation'
 import { useState, useRef } from 'react'
 import Papa from 'papaparse'
 import { AppLayout } from '@/components/app-layout'
-import { Breadcrumb } from '@/components/breadcrumb'
 import { Spinner } from '@/components/spinner'
 import { toast } from '@/components/toast'
 import { useProjects } from '@/hooks/use-project-admin'
@@ -113,15 +113,13 @@ function CsvImportPageBody() {
   return (
     <>
       <div className="space-y-6">
-        <div>
-          <Breadcrumb items={[{ label: tr('Admin'), href: '/admin' }, { label: tr('CSV Import') }]} />
-          <h1 className="text-heading-1 text-[var(--text-primary)] mt-2">{tr('CSV Import')}</h1>
-          <p className="text-body text-[var(--text-secondary)] mt-1">
-            {tr('Bulk import issues from a CSV file.')}{' '}
+        <PageHeader
+          title={tr('CSV Import')}
+          breadcrumb={[{ label: tr('Admin'), href: '/admin' }, { label: tr('CSV Import') }]}
+          description={<>{tr('Bulk import issues from a CSV file.')}{' '}
             <a href="/admin/import/csv" className="text-[var(--brand-500)] hover:underline">
-              {tr('Use the advanced wizard (Jira CSV exports, column mapping, validation)')} </a>
-          </p>
-        </div>
+              {tr('Use the advanced wizard (Jira CSV exports, column mapping, validation)')} </a></>}
+        />
 
         <div className="veqsio-card space-y-4">
           <div className="flex items-center justify-between">

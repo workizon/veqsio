@@ -121,16 +121,8 @@ app.get('/rest/api/2/automation/rule', requireAuth, async (c) => {
       maxResults: rules.length,
       total: rules.length,
       isLast: true,
-      values: rules.map((r) => ({
-        id: r.id,
-        name: r.name,
-        description: r.description,
-        projectId: r.projectId,
-        isEnabled: r.isEnabled,
-        createdBy: r.createdBy,
-        createdAt: r.createdAt,
-        updatedAt: r.updatedAt,
-      })),
+      // the list page counts each rule's parts, so they come with it (only rules the caller may manage get here)
+      values: (await Promise.all(rules.map((r) => getRuleWithDetails(r.id)))).filter((r) => r !== null),
     });
   } catch (err: any) {
     return c.json({ errorMessages: [err.message || 'Failed to fetch rules'] }, 500);

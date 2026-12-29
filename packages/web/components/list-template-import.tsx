@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { AppLayout } from '@/components/app-layout'
 import { PageHeader } from '@/components/page-header'
@@ -36,6 +36,10 @@ export function ListTemplateImport({ kind }: { kind: Kind }) {
   const [error, setError] = useState<string | null>(null)
   const [preview, setPreview] = useState<Preview | null>(null)
   const input = 'veqsio-input mt-2 mb-1 block w-full max-w-md'
+  // the result stands below the whole catalog: bring it into view, or "Preview" looks as if it did nothing
+  const result = useRef<HTMLElement>(null)
+  const problem = useRef<HTMLParagraphElement>(null)
+  useEffect(() => { (preview ? result.current : problem.current)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, [preview, error])
 
   useEffect(() => {
     let live = true
@@ -90,7 +94,7 @@ export function ListTemplateImport({ kind }: { kind: Kind }) {
           {catalogError && <p className="text-sm text-[var(--text-secondary)]">{catalogError}</p>}
           {listings && listings.length === 0 && <p className="text-sm text-[var(--text-secondary)]">{tr('The catalog has no templates of this kind yet.')}</p>}
           {listings && listings.length > 0 && (
-            <ul className="divide-y divide-[var(--border-subtle)]">
+            <ul className="divide-y divide-[var(--surface-3)]">
               {listings.map((l) => (
                 <li key={l.id} className="py-3 flex items-start justify-between gap-3">
                   <span className="text-sm min-w-0">
@@ -121,12 +125,12 @@ export function ListTemplateImport({ kind }: { kind: Kind }) {
             <button type="button" className="veqsio-btn-primary" disabled={(!bundle && !catalogId) || busy || !preview || !!done || preview.errors.length > 0} onClick={() => void run(false)}>{tr('Import')}</button>
           </div>
           {busy && <p className="text-sm text-[var(--text-secondary)]" role="status">{tr('Working…')}</p>}
-          {error && <p className="text-sm text-red-700 whitespace-pre-line" role="alert">{error}</p>}
+          {error && <p ref={problem} className="text-sm text-red-700 whitespace-pre-line" role="alert">{error}</p>}
           {fileName && !bundle && !error && <p className="text-sm text-[var(--text-secondary)]">{fileName}</p>}
         </section>
 
         {preview && (
-          <section className="veqsio-card p-5 space-y-4" aria-live="polite">
+          <section ref={result} className="veqsio-card p-5 space-y-4 scroll-mt-20" aria-live="polite">
             <div>
               <h2 className="text-heading-3">{done ? (isCanned ? tr('Canned responses imported') : tr('Filters imported')) : tr('Preview')}</h2>
               <p className="text-sm text-[var(--text-secondary)]">
@@ -147,7 +151,7 @@ export function ListTemplateImport({ kind }: { kind: Kind }) {
             )}
             <ul className="space-y-2">
               {preview.items.map((it, i) => (
-                <li key={i} className="border-t border-[var(--border-subtle)] pt-2 text-sm">
+                <li key={i} className="border-t border-[var(--surface-3)] pt-2 text-sm">
                   <strong>{it.name}</strong>
                   <pre className="whitespace-pre-wrap font-sans text-xs text-[var(--text-secondary)] mt-1">{it.text}</pre>
                 </li>

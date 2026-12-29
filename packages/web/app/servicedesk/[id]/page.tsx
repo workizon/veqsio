@@ -1,13 +1,14 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
+import { PageHeader } from '@/components/page-header'
 import { getIntlLocale } from '@/lib/i18n'
 import { useI18n } from '@/hooks/use-i18n'
 import { useState } from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { AppLayout } from '@/components/app-layout'
-import { Spinner } from '@/components/spinner'
 import { SlaBadge } from '@/components/sla-badge'
 import { BarTrend } from '@/components/charts/bar-trend'
 import { LegendPills, SERIES } from '@/components/charts/chart-kit'
@@ -43,29 +44,27 @@ export default function ServiceDeskPage() {
   return (
     <AppLayout>
       <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h1 className="text-heading-1 text-[var(--text-primary)]">{tr('Service desk')}</h1>
-          <Link href={`/servicedesk/${id}/new-request`} className="veqsio-btn-primary ml-auto mr-2">{tr('Create request')}</Link>
-          <Link href={`/servicedesk/${id}/settings`} className="veqsio-btn-secondary mr-2">{tr('Settings')}</Link>
-          <Link href={`/servicedesk/${id}/sla`} className="veqsio-btn-secondary mr-2">{tr('SLAs')}</Link>
-          <Link href={`/servicedesk/${id}/calendars`} className="veqsio-btn-secondary mr-2">{tr('Calendars')}</Link>
-          <Link href={`/servicedesk/${id}/canned`} className="veqsio-btn-secondary mr-2">{tr('Canned responses')}</Link>
-          <Link href={`/servicedesk/${id}/csat`} className="veqsio-btn-secondary mr-2">{tr('Satisfaction')}</Link>
-          <div role="tablist" className="flex gap-1">
-            {(['queues', 'report'] as Tab[]).map((t) => (
-              <button
-                key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
-                className={tab === t ? 'veqsio-btn-primary' : 'veqsio-btn-secondary'}
-              >
-                {t === 'queues' ? tr('Queues') : tr('Reports')}
-              </button>
-            ))}
-          </div>
+        <PageHeader
+          title={tr('Service desk')}
+          actions={<>
+          <Link href={`/servicedesk/${id}/new-request`} className="veqsio-btn-primary">{tr('Create request')}</Link>
+          <Link href={`/servicedesk/${id}/settings`} className="veqsio-btn-secondary">{tr('Settings')}</Link>
+          </>}
+        />
+        <div role="tablist" className="flex gap-4 border-b border-[var(--surface-3)]">
+          {(['queues', 'report'] as Tab[]).map((t) => (
+            <button
+              key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
+              className={`-mb-px border-b-2 px-1 pb-2 text-sm font-medium ${tab === t ? 'border-[var(--brand-600)] text-[var(--brand-700)]' : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}`}
+            >
+              {t === 'queues' ? tr('Queues') : tr('Reports')}
+            </button>
+          ))}
         </div>
 
         {tab === 'queues' && (
-          <div className="grid gap-4 lg:grid-cols-[220px_1fr]">
-            <nav aria-label={tr('Queues')} className="veqsio-card p-2 space-y-1 h-fit">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[220px_minmax(0,1fr)]">
+            <nav aria-label={tr('Queues')} className="space-y-1 h-fit self-start border-r border-[var(--surface-3)] pr-3">
               <button onClick={() => { setQueue(''); setStart(0) }} className={`w-full text-left px-3 py-2 rounded ${queue === '' ? 'bg-[var(--surface-2)] font-medium' : ''}`}>
                 {tr('All requests')} </button>
               {queues.data?.values.map((x) => (
@@ -76,13 +75,13 @@ export default function ServiceDeskPage() {
               ))}
             </nav>
 
-            <section className="space-y-3">
+            <section className="min-w-0 space-y-3">
               <div className="flex flex-wrap items-center gap-3">
                 <input className="veqsio-input max-w-xs" placeholder={tr('Search requests')} aria-label={tr('Search requests')} value={q} onChange={(e) => setQ(e.target.value)} />
                 <label className="flex items-center gap-2 text-sm">
                   <input type="checkbox" checked={openOnly} onChange={(e) => setOpenOnly(e.target.checked)} /> {tr('Open only')} </label>
               </div>
-              {requests.isLoading && <Spinner />}
+              {requests.isLoading && <ListSkeleton />}
               {requests.error && <div className="text-[var(--error)]">{requests.error.message}</div>}
               {requests.data && (
                 <div className="veqsio-card p-0 overflow-x-auto">
@@ -124,7 +123,7 @@ export default function ServiceDeskPage() {
 
         {tab === 'report' && (
           <div className="space-y-4">
-            {report.isLoading && <Spinner />}
+            {report.isLoading && <ListSkeleton />}
             {report.data && (
               <>
                 <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">

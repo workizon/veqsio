@@ -203,7 +203,7 @@ app.post('/rest/api/2/migration/run', requireAuth, requireGlobalPermission('SYST
 // GET /rest/api/2/migration/:id/status
 app.get('/rest/api/2/migration/:id/status', requireAuth, requireGlobalPermission('SYSTEM_ADMIN'), async (c) => {
   try {
-    const id = parseInt(c.req.param('upload'), 10);
+    const id = parseInt(c.req.param('id')!, 10);
     if (Number.isNaN(id)) {
       return c.json({ errorMessages: ['Invalid session ID'] }, 400);
     }
@@ -233,7 +233,7 @@ app.get('/rest/api/2/migration/:id/status', requireAuth, requireGlobalPermission
 // POST /rest/api/2/migration/:id/pause
 app.post('/rest/api/2/migration/:id/pause', requireAuth, requireGlobalPermission('SYSTEM_ADMIN'), async (c) => {
   try {
-    const id = parseInt(c.req.param('upload'), 10);
+    const id = parseInt(c.req.param('id')!, 10);
     if (Number.isNaN(id)) {
       return c.json({ errorMessages: ['Invalid session ID'] }, 400);
     }
@@ -248,7 +248,7 @@ app.post('/rest/api/2/migration/:id/pause', requireAuth, requireGlobalPermission
 // POST /rest/api/2/migration/:id/resume
 app.post('/rest/api/2/migration/:id/resume', requireAuth, requireGlobalPermission('SYSTEM_ADMIN'), async (c) => {
   try {
-    const id = parseInt(c.req.param('upload'), 10);
+    const id = parseInt(c.req.param('id')!, 10);
     if (Number.isNaN(id)) {
       return c.json({ errorMessages: ['Invalid session ID'] }, 400);
     }
@@ -289,7 +289,7 @@ app.post('/rest/api/2/migration/:id/resume', requireAuth, requireGlobalPermissio
 // GET /rest/api/2/migration/:id/logs
 app.get('/rest/api/2/migration/:id/logs', requireAuth, requireGlobalPermission('SYSTEM_ADMIN'), async (c) => {
   try {
-    const id = parseInt(c.req.param('upload'), 10);
+    const id = parseInt(c.req.param('id')!, 10);
     if (Number.isNaN(id)) {
       return c.json({ errorMessages: ['Invalid session ID'] }, 400);
     }

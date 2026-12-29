@@ -1,6 +1,7 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
 import { useI18n } from '@/hooks/use-i18n'
 import { useState } from 'react'
 import Link from 'next/link'
@@ -8,7 +9,6 @@ import { useRouter } from 'next/navigation'
 import { Copy, Plus, Share2, Star, Trash2 } from 'lucide-react'
 import { AppLayout } from '@/components/app-layout'
 import { PageHeader } from '@/components/page-header'
-import { Spinner } from '@/components/spinner'
 import { EmptyState } from '@/components/empty-state'
 import { ShareDialog } from '@/components/share-dialog'
 import { toast } from '@/components/toast'
@@ -67,7 +67,7 @@ export default function ViewsPage() {
           <input id="views-search" type="search" className="veqsio-input max-w-xs" placeholder={tr('Search views')} value={search} maxLength={100} onChange={(e) => setSearch(e.target.value)} />
         </div>
 
-        {list.isLoading && <Spinner />}
+        {list.isLoading && <ListSkeleton />}
         {list.error && <p role="alert" className="text-[var(--error)]">{(list.error as Error).message}</p>}
         {list.data && rows.length === 0 && (
           <EmptyState icon="folder" title={search ? tr('No views match your search') : scope === 'favourites' ? tr('No favourite views yet') : scope === 'shared' ? tr('Nothing has been shared with you') : tr('You have no views yet')} />

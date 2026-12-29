@@ -205,7 +205,8 @@ export const ActivitySection = forwardRef<ActivityHandle, {
                     key={r.emoji}
                     type="button"
                     aria-pressed={r.me}
-                    aria-label={`${r.emoji} ${r.count}${r.me ? ', you reacted' : ''}`}
+                    title={r.users?.join(', ')}
+                    aria-label={`${r.emoji} ${r.count}${r.users?.length ? `: ${r.users.join(', ')}` : ''}${r.me ? ', you reacted' : ''}`}
                     onClick={() => toggleReaction.mutate({ key: issueKey, commentId: c.id, emoji: r.emoji })}
                     className={`text-xs rounded-full border px-2 py-0.5 ${r.me ? 'border-[var(--brand-500)] bg-[var(--surface-2)]' : 'border-[var(--surface-3)]'}`}
                   >

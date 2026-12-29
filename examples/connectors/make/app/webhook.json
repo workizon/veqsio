@@ -1,0 +1,84 @@
+{
+  "parameters": [
+    {
+      "name": "projectId",
+      "label": "Project ID",
+      "type": "uinteger",
+      "required": true
+    },
+    {
+      "name": "events",
+      "label": "Events",
+      "type": "select",
+      "required": true,
+      "multiple": true,
+      "options": [
+        {
+          "label": "issue.created",
+          "value": "issue.created"
+        },
+        {
+          "label": "issue.updated",
+          "value": "issue.updated"
+        },
+        {
+          "label": "issue.transitioned",
+          "value": "issue.transitioned"
+        },
+        {
+          "label": "comment.added",
+          "value": "comment.added"
+        },
+        {
+          "label": "sprint.started",
+          "value": "sprint.started"
+        },
+        {
+          "label": "sprint.closed",
+          "value": "sprint.closed"
+        },
+        {
+          "label": "sla.breached",
+          "value": "sla.breached"
+        },
+        {
+          "label": "sla.warning",
+          "value": "sla.warning"
+        },
+        {
+          "label": "approval.requested",
+          "value": "approval.requested"
+        },
+        {
+          "label": "approval.decided",
+          "value": "approval.decided"
+        },
+        {
+          "label": "incident.major",
+          "value": "incident.major"
+        }
+      ]
+    }
+  ],
+  "attach": {
+    "url": "/webhook",
+    "method": "POST",
+    "body": {
+      "url": "{{webhook.url}}",
+      "projectId": "{{parameters.projectId}}",
+      "events": "{{parameters.events}}"
+    },
+    "response": {
+      "data": {
+        "externalHookId": "{{body.id}}"
+      }
+    }
+  },
+  "detach": {
+    "url": "/webhook/{{webhook.externalHookId}}",
+    "method": "DELETE"
+  },
+  "communication": {
+    "output": "{{body}}"
+  }
+}

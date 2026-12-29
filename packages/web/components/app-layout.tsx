@@ -1,34 +1,59 @@
+'use client'
+
 import { Sidebar } from '@/components/sidebar'
 import { Header } from '@/components/header'
-import { Suspense, useEffect, useState } from 'react'
+import { Suspense, createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { AdminSidebar } from '@/components/admin/admin-sidebar'
 import { AnnouncementBanner } from '@/components/announcement-banner'
 import { LicenceBanner } from '@/components/licence-banner'
 import { ProjectSidebar } from '@/components/project/project-sidebar'
-import { resolveProjectContext } from '@/lib/project-nav'
+import { projectKeyFromPath, resolveProjectContext } from '@/lib/project-nav'
+import { InitialShellState, useInitialShellState } from '@/components/shell-state'
+import { PROJECT_COOKIE, hasShell, writeShellCookie, type ShellState } from '@/lib/shell'
 import { ProductFooter } from '@/components/product-footer'
 
+const InShell = createContext(false)
+/** Root layout: keeps one frame mounted across page changes. */
+export function AppShellRoot({ initial, children }: { initial: ShellState; children: React.ReactNode }) {
+  const pathname = usePathname() || ''
+  return (
+    <InitialShellState.Provider value={initial}>
+      {hasShell(pathname) ? <Shell>{children}</Shell> : children}
+    </InitialShellState.Provider>
+  )
+}
+
+/** Used by the pages. Inside the root frame it adds nothing; anywhere else it draws the frame itself. */
 export function AppLayout({ children }: { children: React.ReactNode }) {
+  return useContext(InShell) ? <>{children}</> : <Shell>{children}</Shell>
+}
+
+function Shell({ children }: { children: React.ReactNode }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const pathname = usePathname() || ''
   const isAdmin = pathname === '/admin' || pathname.startsWith('/admin/')
   // The project menu also stays on Issues / Board / Backlog / Roadmap / Reports for the project you came from.
-  const [remembered, setRemembered] = useState<string | null>(null)
+  const [remembered, setRemembered] = useState<string | null>(useInitialShellState().project)
   const ctx = isAdmin ? { key: null, remember: null } : resolveProjectContext(pathname, remembered)
   const projectKey = ctx.key
-  useEffect(() => {
+  const restored = useRef(false)
+  useLayoutEffect(() => {
     try {
-      if (remembered === null && ctx.remember === null) {
-        const saved = window.sessionStorage.getItem('veqsio-project-context')
-        if (saved) setRemembered(saved)
-        return
+      // First run: what this tab remembers wins over the cookie, which is shared by all tabs.
+      if (!restored.current) {
+        restored.current = true
+        if (!projectKeyFromPath(pathname)) {
+          setRemembered(window.sessionStorage.getItem('veqsio-project-context'))
+          return
+        }
       }
       if (ctx.remember !== remembered) setRemembered(ctx.remember)
       if (ctx.remember) window.sessionStorage.setItem('veqsio-project-context', ctx.remember)
       else window.sessionStorage.removeItem('veqsio-project-context')
+      writeShellCookie(PROJECT_COOKIE, ctx.remember)
     } catch { /* storage unavailable */ }
-  }, [ctx.remember, remembered])
+  }, [ctx.remember, remembered, pathname])
   const sided = isAdmin || !!projectKey
 
   useEffect(() => {
@@ -39,6 +64,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   }, [])
 
   return (
+    <InShell.Provider value>
     <div className="min-h-screen bg-[var(--surface-1)]">
       <Sidebar mobileOpen={mobileMenuOpen} onMobileClose={() => setMobileMenuOpen(false)} />
       <Header onMenuToggle={() => setMobileMenuOpen(!mobileMenuOpen)} />
@@ -53,5 +79,6 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         <ProductFooter />
       </main>
     </div>
+    </InShell.Provider>
   )
 }

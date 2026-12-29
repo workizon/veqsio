@@ -1,6 +1,7 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
 import { useI18n } from '@/hooks/use-i18n'
 import { usePathname } from 'next/navigation'
 import { AppLayout } from '@/components/app-layout'
@@ -217,7 +218,7 @@ function SamlAdminPageBody() {
         )}
 
         {isLoading ? (
-          <div className="text-center py-8 text-[var(--text-secondary)]">{tr('Loading providers...')}</div>
+          <ListSkeleton />
         ) : !providers?.length ? (
           <div className="text-center py-8 text-[var(--text-secondary)]">{tr('No SAML providers configured.')}</div>
         ) : (

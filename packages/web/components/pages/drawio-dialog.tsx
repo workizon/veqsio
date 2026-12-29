@@ -11,7 +11,7 @@ import { DRAWIO_URL, dataUriToFile, drawioFrameUrl, parseDrawioMessage } from '@
  * The draw.io editor in a dialog. `initialPng` (a data URI of a diagram PNG) opens an existing diagram, nothing starts a new one.
  * `onSave` gets the exported PNG (with the diagram inside) and returns when the caller has stored it.
  */
-export function DrawioDialog(props: { initialPng?: string; onSave: (file: File) => Promise<void>; onClose: () => void }) {
+export function DrawioDialog(props: { initialPng?: string; onSave: (file: File) => Promise<void>; onClose: () => void; /** where the diagram ends up, when not in a page */ note?: string }) {
   // the editor address is an instance setting: wait for it, so the frame is started once with the right address
   const settings = usePublicSettings()
   const { tr } = useI18n()
@@ -19,7 +19,7 @@ export function DrawioDialog(props: { initialPng?: string; onSave: (file: File) 
   return <DrawioEditor {...props} base={(settings.data?.drawioUrl || DRAWIO_URL).replace(/\/+$/, '')} />
 }
 
-function DrawioEditor({ initialPng, onSave, onClose, base }: { initialPng?: string; onSave: (file: File) => Promise<void>; onClose: () => void; base: string }) {
+function DrawioEditor({ initialPng, onSave, onClose, base, note }: { initialPng?: string; onSave: (file: File) => Promise<void>; onClose: () => void; base: string; note?: string }) {
   const { tr } = useI18n()
   const frame = useRef<HTMLIFrameElement>(null)
   const [ready, setReady] = useState(false)
@@ -61,7 +61,7 @@ function DrawioEditor({ initialPng, onSave, onClose, base }: { initialPng?: stri
         {saving && <div className="absolute inset-0 flex items-center justify-center bg-[var(--surface-0)]/70"><Spinner /></div>}
       </div>
       {error && <p role="alert" className="mt-2 text-body-sm text-[var(--error)]">{error}</p>}
-      <p className="mt-2 text-caption text-[var(--text-tertiary)]">{tr('The editor runs in your browser. The diagram is stored in this page as a picture that can be edited again.')}</p>
+      <p className="mt-2 text-caption text-[var(--text-tertiary)]">{note ?? tr('The editor runs in your browser. The diagram is stored in this page as a picture that can be edited again.')}</p>
     </Modal>
   )
 }

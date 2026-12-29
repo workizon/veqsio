@@ -374,4 +374,7 @@ export const ru: Record<string, string> = {
   'Only the author, project administrators and administrators can change page restrictions': 'Менять ограничения страницы могут только автор, администраторы проекта и администраторы',
   'Unknown user or group in the list': 'В списке указан неизвестный пользователь или группа',
   'You would lose access to this page. Add yourself or one of your groups first.': 'Вы потеряете доступ к этой странице. Сначала добавьте себя или одну из своих групп.',
+  'Required checklist items are not done ({n}). Complete them before moving the issue to a done status.': 'Не выполнены обязательные пункты чек-листа ({n}). Выполните их, прежде чем переводить задачу в завершающий статус.',
+  'This person cannot be assigned: they cannot see the issue': 'Этого пользователя нельзя назначить: он не видит задачу',
+  'The checklist changed meanwhile: reload and try again': 'Чек-лист тем временем изменился: обновите страницу и повторите',
 };

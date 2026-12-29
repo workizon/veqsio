@@ -1,0 +1,31 @@
+{
+  "label": "Search issues (JQL)",
+  "parameters": [
+    {
+      "name": "jql",
+      "label": "JQL",
+      "type": "text",
+      "required": true
+    },
+    {
+      "name": "limit",
+      "label": "Limit",
+      "type": "uinteger",
+      "required": false,
+      "default": 10
+    }
+  ],
+  "communication": {
+    "url": "/search",
+    "method": "GET",
+    "qs": {
+      "jql": "{{parameters.jql}}",
+      "maxResults": "{{parameters.limit}}"
+    },
+    "response": {
+      "iterate": "{{body.issues}}",
+      "output": "{{item}}",
+      "limit": "{{parameters.limit}}"
+    }
+  }
+}

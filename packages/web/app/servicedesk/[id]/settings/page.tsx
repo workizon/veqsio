@@ -48,7 +48,7 @@ export default function DeskDetailsPage() {
 
   if (!desk.data) return null
   return (
-    <form onSubmit={save} className="veqsio-card p-5 space-y-4 max-w-2xl" aria-label={tr('Service desk details')}>
+    <form onSubmit={save} className="space-y-4" aria-label={tr('Service desk details')}>
       <h2 className="text-heading-2 text-[var(--text-primary)]">{tr('Details')}</h2>
       <fieldset disabled={!isAdmin} className="space-y-4">
         <label className="block space-y-1">
@@ -96,7 +96,7 @@ export default function DeskDetailsPage() {
       {error && <p role="alert" className="text-sm text-[var(--error)]">{error}</p>}
       {isAdmin && (
         <button type="submit" className="veqsio-btn-primary" disabled={update.isPending || savePortal.isPending}>
-          {update.isPending || savePortal.isPending ? 'Saving…' : 'Save changes'}
+          {update.isPending || savePortal.isPending ? tr('Saving…') : tr('Save changes')}
         </button>
       )}
     </form>

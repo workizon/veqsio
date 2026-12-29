@@ -3278,7 +3278,6 @@
  "Skip this field": "",
  "Skipped": "",
  "Slack & Teams": "",
- "Slash commands and interactive Slack apps are not supported; these are one-way incoming webhooks.": "",
  "Slowest queries": "",
  "Slug (cannot be changed later)": "",
  "Slug: 3-40 lowercase letters, digits or dashes": "",
@@ -4277,5 +4276,7 @@
  "— or —": "",
  "” does not exist in the target workflow. New status": "",
  "” to “": "",
- "← Import from other tools": ""
+ "← Import from other tools": "",
+ "Channels and content": "",
+ "Service levels": ""
 }

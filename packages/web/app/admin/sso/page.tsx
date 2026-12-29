@@ -1,6 +1,7 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
 import { useI18n } from '@/hooks/use-i18n'
 import { usePathname } from 'next/navigation'
 import { AppLayout } from '@/components/app-layout'
@@ -102,7 +103,7 @@ function SSOAdminPageBody() {
 
   if (isLoading) {
     return (
-      <div className="text-center py-12 text-[var(--text-secondary)]">{tr('Loading SSO settings...')}</div>
+      <ListSkeleton />
     )
   }
 

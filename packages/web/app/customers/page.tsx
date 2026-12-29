@@ -1,6 +1,7 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
 import { useI18n } from '@/hooks/use-i18n'
 import { SortableTh } from '@/components/sortable-th'
 import { useMultiSort } from '@/lib/table-sort'
@@ -10,7 +11,6 @@ import { useRouter } from 'next/navigation'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { AppLayout } from '@/components/app-layout'
 import { PageHeader } from '@/components/page-header'
-import { Spinner } from '@/components/spinner'
 import { toast } from '@/components/toast'
 import { Modal } from '@/components/modal'
 
@@ -44,7 +44,7 @@ export default function CustomersPage() {
       <div className="space-y-4">
         <PageHeader breadcrumb={[{ label: tr('Customers') }]} title={tr('Customers')} description={tr('Link customers to issues to see who is waiting for what, and how much they matter.')} actions={<button className="veqsio-btn-primary" onClick={() => setOpen(true)}>{tr('New customer')}</button>} />
         <input className="veqsio-input w-full sm:w-72" aria-label={tr('Search customers')} placeholder={tr('Search customers')} value={query} onChange={(e) => setQuery(e.target.value)} />
-        {list.isLoading ? <Spinner /> : list.error ? <p role="alert" className="text-sm text-[var(--error)]">{(list.error as Error).message}</p> : (
+        {list.isLoading ? <ListSkeleton /> : list.error ? <p role="alert" className="text-sm text-[var(--error)]">{(list.error as Error).message}</p> : (
           <div className="veqsio-card overflow-x-auto">
             <table className="w-full text-sm">
               <thead><tr className="text-left text-[var(--text-secondary)]"><SortableTh {...ms.th('name')} className="p-3 font-medium">{tr('Customer')}</SortableTh><SortableTh {...ms.th('importance')} className="p-3 font-medium">{tr('Importance')}</SortableTh><SortableTh {...ms.th('revenue')} className="p-3 font-medium">{tr('Annual revenue')}</SortableTh><SortableTh {...ms.th('issues')} className="p-3 font-medium">{tr('Linked issues')}</SortableTh></tr></thead>

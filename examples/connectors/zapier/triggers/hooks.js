@@ -43,21 +43,21 @@ const trigger = ({ key, noun, label, description, event, sample, list }) => ({
 
 /** Recent issues of the project, flattened like a delivery (only for "Test trigger"). */
 const recentIssues = (order) => async (z, bundle) => {
-  const response = await z.request({ url: api(bundle, '/search'), params: { jql: `ORDER BY ${order} DESC`, maxResults: 20 } });
-  return response.data.issues
-    .filter((i) => i.fields.project.id === Number(bundle.inputData.projectId))
-    .slice(0, 3)
-    .map((i) => issueRecord(i, base(bundle)));
+  const jql = `project = ${Number(bundle.inputData.projectId)} ORDER BY ${order} DESC`;
+  const response = await z.request({ url: api(bundle, '/search'), params: { jql, maxResults: 3 } });
+  return response.data.issues.map((i) => issueRecord(i, base(bundle)));
 };
 
 /** Newest comments of the project's recently updated issues, shaped like a comment.added delivery (only for "Test trigger"). */
 const recentComments = async (z, bundle) => {
-  const issues = await z.request({ url: api(bundle, '/search'), params: { jql: 'ORDER BY updated DESC', maxResults: 20 } });
-  const mine = issues.data.issues.filter((i) => i.fields.project.id === Number(bundle.inputData.projectId)).slice(0, 3);
+  const jql = `project = ${Number(bundle.inputData.projectId)} ORDER BY updated DESC`;
+  const issues = await z.request({ url: api(bundle, '/search'), params: { jql, maxResults: 10 } });
+  const mine = issues.data.issues;
   const out = [];
   for (const issue of mine) {
     const res = await z.request({ url: api(bundle, `/issue/${encodeURIComponent(issue.key)}/comment`) });
     for (const c of res.data.comments.slice(0, 1)) {
+      if (out.length === 3) return out;
       out.push({
         id: `comment-${c.id}`,
         event: 'comment.added',

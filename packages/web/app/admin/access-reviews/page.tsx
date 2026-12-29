@@ -1,5 +1,6 @@
 'use client'
 
+import { ListSkeleton } from '@/components/skeleton'
 import { getIntlLocale } from '@/lib/i18n'
 import { useI18n } from '@/hooks/use-i18n'
 import { useState } from 'react'
@@ -7,7 +8,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Download } from 'lucide-react'
 import { AppLayout } from '@/components/app-layout'
 import { PageHeader } from '@/components/page-header'
-import { Spinner } from '@/components/spinner'
 import { toast } from '@/components/toast'
 import { confirmDialog } from '@/components/dialogs'
 import { useProjects } from '@/hooks/use-project-admin'
@@ -79,7 +79,7 @@ export default function AccessReviewsPage() {
         </section>
 
         <section className="veqsio-card p-4 space-y-2" aria-label={tr('Reviews')}>
-          {list.isLoading && <Spinner />}
+          {list.isLoading && <ListSkeleton />}
           {list.data && list.data.reviews.length === 0 && <p className="text-sm text-[var(--text-secondary)]">{tr('No reviews yet.')}</p>}
           {list.data && list.data.reviews.length > 0 && (
             <table className="w-full text-sm">
@@ -101,7 +101,7 @@ export default function AccessReviewsPage() {
 
         {openId !== null && (
           <section className="veqsio-card p-4 space-y-3" aria-label={tr('Review')}>
-            {detail.isLoading && <Spinner />}
+            {detail.isLoading && <ListSkeleton />}
             {d && (
               <>
                 <div className="flex flex-wrap items-center gap-3">

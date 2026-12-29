@@ -1,10 +1,10 @@
 'use client'
 
 
+import { PageHeader } from '@/components/page-header'
 import { getIntlLocale } from '@/lib/i18n'
 import { useI18n } from '@/hooks/use-i18n'
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
 import { AppLayout } from '@/components/app-layout'
 import { Spinner } from '@/components/spinner'
 
@@ -184,11 +184,11 @@ export function MigrationToolWizard({ source }: { source: ToolSource }) {
   return (
     <AppLayout>
       <div className="space-y-5">
-        <div>
-          <Link href="/admin/migration" className="text-sm text-[var(--brand-500)]">{tr('← Import from other tools')}</Link>
-          <h1 className="text-heading-1 text-[var(--text-primary)]">{tr(copy.title)}</h1>
-          <p className="text-[var(--text-secondary)]">{copy.blurb} {!isFile && 'The token is used only for this import and is not stored.'}</p>
-        </div>
+        <PageHeader
+          title={tr(copy.title)}
+          breadcrumb={[{ label: tr('Import and migration'), href: '/admin/migration' }, { label: tr(copy.title) }]}
+          description={<>{copy.blurb} {!isFile && 'The token is used only for this import and is not stored.'}</>}
+        />
 
         {error && <div role="alert" className="rounded border border-red-300 bg-red-50 text-red-800 p-3 text-sm">{error}</div>}
 

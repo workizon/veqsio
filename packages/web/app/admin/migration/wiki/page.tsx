@@ -73,6 +73,7 @@ export default function WikiImportPage() {
             <p className="text-xs text-[var(--text-tertiary)] leading-relaxed">
               {tr(HINTS[source])}
             </p>
+            {source === 'confluence' && <p className="text-sm"><Link href="/admin/migration/confluence" className="underline">{tr('For large spaces or a live Confluence Cloud site, use the Confluence importer.')}</Link></p>}
           </div>
           <div className="flex gap-2">
             <button type="button" className="veqsio-btn-secondary" disabled={!file || busy} onClick={() => void run(true)}>{tr('Preview')}</button>

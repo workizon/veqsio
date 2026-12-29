@@ -4,7 +4,7 @@
  *   GET /ws            upgrade (cookie `session` or `?ticket=` from POST /rest/api/2/realtime/ticket)
  *
  * Client -> server JSON messages:
- *   {type:'subscribe',   channel}   channel = project:<id> | board:<id> | issue:<KEY-1>
+ *   {type:'subscribe',   channel}   channel = project:<id> | board:<id> | issue:<KEY-1> | poker:<session id>
  *   {type:'unsubscribe', channel}
  *   {type:'typing',      channel}   (issue channels only)
  *   {type:'ping'}
@@ -24,6 +24,9 @@ import { checkProjectPermission } from '../middleware/permissions';
 import { canSeeIssue } from '../security/issue-security';
 import { issueDeskAccess } from '../servicedesk/service';
 import { consumeTicket } from './tickets';
+import { pokerOff } from '../agile/poker-switch';
+import { disabledFeatures } from '../features';
+import { COLLAB_LIMITS, createCollab, type CollabWsData } from './collab';
 import { Hub, hub as defaultHub, LIMITS, RateLimiter, colorForUser, parseChannel, type PresenceUser } from './hub';
 
 type User = typeof schema.users.$inferSelect;
@@ -81,6 +84,11 @@ export async function resolveChannelProject(
     const [r] = await db.select({ projectId: schema.boards.projectId }).from(schema.boards).where(eq(schema.boards.id, p.id)).limit(1);
     return r?.projectId ? { projectId: r.projectId } : null;
   }
+  if (p.kind === 'poker') {
+    const [r] = await db.select({ projectId: schema.boards.projectId }).from(schema.pokerSessions)
+      .innerJoin(schema.boards, eq(schema.boards.id, schema.pokerSessions.boardId)).where(eq(schema.pokerSessions.id, p.id)).limit(1);
+    return r?.projectId ? { projectId: r.projectId } : null;
+  }
   const [r] = await db
     .select({ id: schema.issues.id, projectId: schema.issues.projectId })
     .from(schema.issues)
@@ -94,6 +102,7 @@ export async function authorizeSubscribe(user: User, channel: string): Promise<n
   const target = await resolveChannelProject(channel);
   if (!target) return null;
   if (!(await checkProjectPermission(user, target.projectId, 'BROWSE_PROJECTS'))) return null;
+  if (channel.startsWith('poker:') && (await pokerOff(target.projectId))) return null;
   if (target.issueId !== undefined) {
     if (!(await canSeeIssue(user.id, target.issueId))) return null; // issue security level
     // Service requests: only agents may watch an individual request (internal notes live there).
@@ -136,12 +145,18 @@ export function createRealtime(opts: RealtimeOptions = {}) {
   function stop() {
     if (timer) clearInterval(timer);
     timer = null;
+    collab.stop();
   }
 
-  /** Returns null when the request is not for /ws, otherwise a Response (rejection) or undefined (upgraded). */
+  // live co-editing of wiki pages shares the port, the authentication and the socket handler (/ws/collab)
+  const collab = createCollab();
+  const isCollab = (ws: ServerWebSocket<any>) => (ws.data as { kind?: string }).kind === 'collab';
+  const asCollab = (ws: ServerWebSocket<any>) => ws as unknown as ServerWebSocket<CollabWsData>;
+
+  /** Returns null when the request is not for /ws or /ws/collab, otherwise a Response (rejection) or undefined (upgraded). */
   async function handleUpgrade(req: Request, server: Server<WsData>): Promise<Response | undefined | null> {
     const url = new URL(req.url);
-    if (url.pathname !== '/ws') return null;
+    if (url.pathname !== '/ws' && url.pathname !== '/ws/collab') return null;
     if (req.method !== 'GET' || req.headers.get('upgrade')?.toLowerCase() !== 'websocket') {
       return new Response('Expected WebSocket upgrade', { status: 426 });
     }
@@ -167,6 +182,16 @@ export function createRealtime(opts: RealtimeOptions = {}) {
     }
     if (!user) return new Response('Unauthorized', { status: 401 });
 
+    if (url.pathname === '/ws/collab') {
+      // live editing belongs to the Pages feature: switched off, it does not exist (like its REST routes)
+      if ((await disabledFeatures()).has('pages')) return new Response('Not found', { status: 404 });
+      const pageId = Number(url.searchParams.get('page'));
+      if (!Number.isInteger(pageId) || pageId <= 0 || pageId >= 2147483647) return new Response('Not found', { status: 404 });
+      if (collab.connectionsForUser(user.id) >= COLLAB_LIMITS.maxConnectionsPerUser) return new Response('Too many connections', { status: 429 });
+      const collabData: CollabWsData = { kind: 'collab', connId: randomUUID(), userId: user.id, sessionId, pageId };
+      return server.upgrade(req, { data: collabData as unknown as WsData }) ? undefined : new Response('Upgrade failed', { status: 400 });
+    }
+
     if (hub.connectionsForUser(user.id) >= LIMITS.maxConnectionsPerUser) {
       return new Response('Too many connections', { status: 429 });
     }
@@ -190,11 +215,13 @@ export function createRealtime(opts: RealtimeOptions = {}) {
   };
 
   const websocket: WebSocketHandler<WsData> = {
-    maxPayloadLength: LIMITS.maxMessageBytes,
+    // the larger of the two limits; /ws messages are cut at LIMITS.maxMessageBytes below
+    maxPayloadLength: COLLAB_LIMITS.maxMessageBytes,
     idleTimeout: 60,
-    backpressureLimit: 256 * 1024,
+    backpressureLimit: 8 * 1024 * 1024,
     closeOnBackpressureLimit: true,
     open(ws) {
+      if (isCollab(ws)) return collab.open(asCollab(ws));
       sockets.set(ws.data.connId, ws);
       hub.addConnection({
         id: ws.data.connId,
@@ -206,6 +233,7 @@ export function createRealtime(opts: RealtimeOptions = {}) {
       send(ws, { type: 'hello', userId: ws.data.userId });
     },
     async message(ws, raw) {
+      if (isCollab(ws)) return void collab.message(asCollab(ws), raw);
       const { connId } = ws.data;
       if (typeof raw !== 'string') return ws.close(1003, 'text only');
       if (Buffer.byteLength(raw) > LIMITS.maxMessageBytes) return ws.close(1009, 'message too big');
@@ -257,6 +285,7 @@ export function createRealtime(opts: RealtimeOptions = {}) {
       }
     },
     close(ws) {
+      if (isCollab(ws)) return collab.close(asCollab(ws));
       sockets.delete(ws.data.connId);
       hub.removeConnection(ws.data.connId);
     },
@@ -264,6 +293,7 @@ export function createRealtime(opts: RealtimeOptions = {}) {
 
   return {
     hub,
+    collab,
     websocket,
     handleUpgrade,
     start,

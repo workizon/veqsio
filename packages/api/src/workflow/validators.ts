@@ -1,3 +1,4 @@
+import { compileUserPattern } from '../lib/safe-regex';
 import type { Validator } from './types';
 
 export interface ValidationContext {
@@ -44,7 +45,8 @@ function evaluateSingleValidator(
         // administrator-written pattern against user input: bounded length of both, so a pattern with bad backtracking cannot hold the server
         const text = String(fieldValue);
         if (validator.pattern.length > 200 || text.length > 1000) return { valid: false, error: `Field '${validator.field}' is too long to check against its pattern` };
-        const regex = new RegExp(validator.pattern);
+        const regex = compileUserPattern(validator.pattern);
+        if (!regex) return { valid: false, error: `The pattern of field '${validator.field}' is not supported` };
         if (!regex.test(text)) {
           return { valid: false, error: `Field '${validator.field}' does not match pattern` };
         }

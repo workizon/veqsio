@@ -1,12 +1,12 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
 import { useI18n } from '@/hooks/use-i18n'
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { AppLayout } from '@/components/app-layout'
-import { Spinner } from '@/components/spinner'
 import {
   useDeleteCalendar, useDesks, usePreviewCalendar, useSaveCalendar, useSlaCalendars,
   type Holiday, type SlaCalendar, type WorkingHours,
@@ -78,7 +78,7 @@ export default function CalendarsPage() {
           {tr('Calendars define when SLA clocks run: working hours per weekday, a time zone and holidays. Each SLA goal can use its own calendar.')} </p>
 
         {!desks.isLoading && !isAdmin && <div role="alert" className="text-[var(--error)]">{tr('Only service desk administrators can manage calendars.')}</div>}
-        {cals.isLoading && <Spinner />}
+        {cals.isLoading && <ListSkeleton />}
         {cals.error && isAdmin && <div role="alert" className="text-[var(--error)]">{cals.error.message}</div>}
 
         {isAdmin && (

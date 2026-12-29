@@ -1,15 +1,15 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
+import { PageHeader } from '@/components/page-header'
 import { useI18n } from '@/hooks/use-i18n'
 import { useState } from 'react'
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { AppLayout } from '@/components/app-layout'
-import { Breadcrumb } from '@/components/breadcrumb'
 import { ProgressBar } from '@/components/progress-bar'
-import { Spinner } from '@/components/spinner'
 import { StatusUpdateBadge } from '@/components/status-update-badge'
 import { StatusUpdatesPanel } from '@/components/status-updates-panel'
 import { toast } from '@/components/toast'
@@ -71,28 +71,26 @@ export default function InitiativePage() {
 
   return (
     <AppLayout>
-      <div className="space-y-6 max-w-4xl">
-        <Breadcrumb items={[{ label: tr('Initiatives'), href: '/initiatives' }, { label: i?.name ?? '…' }]} />
-        {q.isLoading && <Spinner />}
+      <div className="space-y-6">
+        {q.isLoading && <ListSkeleton />}
         {q.error && <p role="alert" className="text-[var(--error)]">{(q.error as Error).message === 'Not Found' || (q.error as Error).message === 'Not found' ? tr('Initiative not found') : (q.error as Error).message}</p>}
 
         {i && badge && strip && (
           <>
-            <header className="space-y-3">
-              <div className="flex flex-wrap items-center gap-3">
-                <h1 className="text-heading-1 text-[var(--text-primary)]">{i.name}</h1>
+            <PageHeader
+              title={i.name}
+              breadcrumb={[{ label: tr('Initiatives'), href: '/initiatives' }, { label: i.name }]}
+              meta={<>
                 <span className="rounded-full px-2 py-0.5 text-xs font-medium" style={{ background: `${badge.color}1f`, color: badge.color }}>{badge.label}</span>
                 {i.health && <StatusUpdateBadge state={i.health.state} title={tr('Latest health update')} />}
-                {i.canManage && (
-                  <span className="ml-auto flex gap-2">
-                    <button type="button" className="veqsio-btn-secondary" onClick={startEdit}>{tr('Edit')}</button>
-                    <button type="button" className="veqsio-btn-secondary text-[var(--error)]" onClick={remove}>{tr('Delete')}</button>
-                  </span>
-                )}
-              </div>
-              <p className="text-sm text-[var(--text-secondary)]">{i.owner ? `Owner: ${i.owner.displayName} · ` : ''}{dateRangeText(i.startDate, i.targetDate)}</p>
-              {i.description && <p className="text-sm text-[var(--text-primary)] whitespace-pre-wrap break-words">{i.description}</p>}
-            </header>
+              </>}
+              description={<>{i.owner ? `Owner: ${i.owner.displayName} · ` : ''}{dateRangeText(i.startDate, i.targetDate)}</>}
+              actions={i.canManage && (<>
+                <button type="button" className="veqsio-btn-secondary" onClick={startEdit}>{tr('Edit')}</button>
+                <button type="button" className="veqsio-btn-secondary text-[var(--error)]" onClick={remove}>{tr('Delete')}</button>
+              </>)}
+            />
+            {i.description && <p className="text-sm text-[var(--text-primary)] whitespace-pre-wrap break-words">{i.description}</p>}
 
             {editing && (
               <form onSubmit={save} className="veqsio-card space-y-3" aria-label={tr('Edit initiative')}>

@@ -16,7 +16,7 @@ export function PageHeader({ title, description, breadcrumb, actions, meta }: {
 }) {
   return (
     <header className="mb-6">
-      {breadcrumb && breadcrumb.length > 0 && <div className="mb-2"><Breadcrumb items={breadcrumb} /></div>}
+      {breadcrumb && breadcrumb.length > 1 && <div className="mb-2"><Breadcrumb items={breadcrumb} /></div>}
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-3">

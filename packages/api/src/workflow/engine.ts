@@ -5,7 +5,8 @@ import { evaluateConditions } from './conditions';
 import { evaluateValidators } from './validators';
 import { approvalRequiredSatisfied } from '../approvals/service';
 import { executePostFunctions } from './post-functions';
-import { runTransitionCheck } from '../modules/hooks';
+import { runTransitionCheck, runDoneChecks } from '../modules/hooks';
+import { checklistBlocker } from '../checklists/gate';
 import { getWorkflowForIssueType, getTransitions } from './scheme';
 import { buildTransitionMeta, normalizeCategory, parseResolutionInput, TransitionValidationError } from './transition-meta';
 import { removeResolutionLabelsIfResolved } from '../labels/service';
@@ -94,6 +95,18 @@ export async function doTransition(
         fromStatusId: issue.statusId, toStatusId: transition.toStatusId, toStatusName: toStatus?.name ?? '', tx,
       });
       if (msg) errors.push(msg);
+    }
+    // Required checklist items keep the issue out of done statuses; like module checks this holds for system actors too.
+    const unchecked = await checklistBlocker(tx, issueId, issue.statusId, transition.toStatusId, issue.projectId);
+    if (unchecked) errors.push(unchecked);
+    // Module checks for entering a done status (e.g. required forms).
+    {
+      const [from] = await tx.select({ c: schema.statuses.category }).from(schema.statuses).where(eq(schema.statuses.id, issue.statusId)).limit(1);
+      const [to] = await tx.select({ c: schema.statuses.category }).from(schema.statuses).where(eq(schema.statuses.id, transition.toStatusId)).limit(1);
+      if (normalizeCategory(to?.c) === 'done' && normalizeCategory(from?.c) !== 'done') {
+        const msg = await runDoneChecks({ issueId, tx });
+        if (msg) errors.push(msg);
+      }
     }
     // Transition screen: validate the fields the screen asks for BEFORE anything is written, so a failure changes nothing.
     // System actors (approval auto-transitions) have nobody to ask and skip the screen.

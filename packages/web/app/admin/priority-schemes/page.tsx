@@ -1,13 +1,13 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
 import { useI18n } from '@/hooks/use-i18n'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AppLayout } from '@/components/app-layout'
 import { PageHeader } from '@/components/page-header'
 import { Breadcrumb } from '@/components/breadcrumb'
-import { Spinner } from '@/components/spinner'
 import { toast } from '@/components/toast'
 import { usePriorities, useProjectsList } from '@/hooks/use-issues'
 import { confirmDialog } from '@/components/dialogs'
@@ -95,7 +95,7 @@ export default function PrioritySchemesPage() {
       <div className=" space-y-4">
         <PageHeader breadcrumb={[{ label: tr('Administration'), href: '/admin' }, { label: tr('Priority schemes') }]} title={tr('Priority schemes')} actions={<>{!editing && <button className="veqsio-btn-primary" onClick={() => setEditing('new')}>{tr('New scheme')}</button>}</>} />
         {editing && <Editor key={editing === 'new' ? 'new' : editing.id} scheme={editing === 'new' ? null : editing} onDone={refresh} />}
-        {list.isLoading && <Spinner />}
+        {list.isLoading && <ListSkeleton />}
         {list.data?.length === 0 && !editing && <p className="text-sm text-[var(--text-secondary)]">{tr('No schemes yet: every project offers every priority.')}</p>}
         {list.data?.map((s) => (
           <div key={s.id} className="veqsio-card p-4 flex items-start justify-between gap-4">

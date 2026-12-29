@@ -21,7 +21,8 @@ export type EventType =
   | 'issue.transitioned'
   | 'comment.added'
   | 'sprint.updated'
-  | 'board.updated';
+  | 'board.updated'
+  | 'poker.updated';
 
 export interface RealtimeEvent {
   type: EventType;
@@ -58,7 +59,8 @@ export type Authorizer = (userId: number, projectId: number) => Promise<boolean>
 export const LIMITS = {
   maxMessageBytes: 8 * 1024,
   maxSubscriptions: 50,
-  maxConnectionsPerUser: 10,
+  // raised where many people share one login (public demo)
+  maxConnectionsPerUser: Number(process.env.REALTIME_MAX_CONNECTIONS_PER_USER) || 10,
   rateLimitMessages: 30,
   rateLimitWindowMs: 10_000,
   typingTtlMs: 5_000,
@@ -72,16 +74,16 @@ export function colorForUser(id: number): string {
   return COLORS[Math.abs(id) % COLORS.length];
 }
 
-const CHANNEL_RE = /^(?:(project|board):(\d{1,10})|issue:([A-Za-z][A-Za-z0-9_]{0,30}-\d{1,10}))$/;
+const CHANNEL_RE = /^(?:(project|board|poker):(\d{1,10})|issue:([A-Za-z][A-Za-z0-9_]{0,30}-\d{1,10}))$/;
 export type ParsedChannel =
-  | { kind: 'project' | 'board'; id: number; channel: string }
+  | { kind: 'project' | 'board' | 'poker'; id: number; channel: string }
   | { kind: 'issue'; key: string; channel: string };
 
 export function parseChannel(channel: unknown): ParsedChannel | null {
   if (typeof channel !== 'string' || channel.length > 64) return null;
   const m = CHANNEL_RE.exec(channel);
   if (!m) return null;
-  if (m[1]) return { kind: m[1] as 'project' | 'board', id: Number(m[2]), channel };
+  if (m[1]) return { kind: m[1] as 'project' | 'board' | 'poker', id: Number(m[2]), channel };
   return { kind: 'issue', key: m[3], channel };
 }
 
@@ -255,9 +257,11 @@ export class Hub {
     const add = (channel: string) => {
       for (const id of this.byChannel.get(channel) ?? []) if (!targets.has(id)) targets.set(id, channel);
     };
-    add(`project:${event.projectId}`);
+    // planning poker stays on its own channel: a vote must not make boards and backlogs refetch
+    if (event.type === 'poker.updated') add(`poker:${event.key}`);
+    else add(`project:${event.projectId}`);
     if (event.type.startsWith('issue.') || event.type === 'comment.added') add(`issue:${event.key}`);
-    for (const boardChannel of this.boardsByProject.get(event.projectId) ?? []) add(boardChannel);
+    if (event.type !== 'poker.updated') for (const boardChannel of this.boardsByProject.get(event.projectId) ?? []) add(boardChannel);
     const payload = { type: 'event', event };
     for (const [connId, channel] of targets) {
       const st = this.conns.get(connId);
@@ -466,7 +470,7 @@ function sanitizeUser(u: any): PresenceUser | null {
 }
 
 function hasPresence(channel: string) {
-  return channel.startsWith('issue:') || channel.startsWith('board:');
+  return channel.startsWith('issue:') || channel.startsWith('board:') || channel.startsWith('poker:');
 }
 
 /* ------------------------------ default singleton ------------------------------ */

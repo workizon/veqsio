@@ -60,7 +60,7 @@ export function PublicAccessPanel({ projectKey, isPublic, publicIndexing = 'inhe
   }
 
   return (
-    <section aria-labelledby="public-heading" className="max-w-xl rounded-lg border border-[var(--surface-3)] bg-[var(--surface-0)] p-5 space-y-3">
+    <section aria-labelledby="public-heading" className="rounded-lg border border-[var(--surface-3)] bg-[var(--surface-0)] p-5 space-y-3">
       <h2 id="public-heading" className="text-heading-3">{tr('Public access')}</h2>
       <label className="flex items-start gap-3 text-body">
         <input type="checkbox" className="mt-1" checked={value} disabled={busy} onChange={(e) => void change(e.target.checked)} />

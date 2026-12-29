@@ -15,6 +15,31 @@ module.exports = {
       sample: { id: 1, name: 'Task' },
     },
   },
+  priority: {
+    key: 'priority',
+    noun: 'Priority',
+    display: { label: 'New Priority', description: 'Lists priorities (dropdown helper).', hidden: true },
+    operation: {
+      perform: async (z, bundle) => {
+        const response = await z.request({ url: api(bundle, '/priority') });
+        return response.data.map((p) => ({ id: Number(p.id), name: p.name }));
+      },
+      sample: { id: 3, name: 'Medium' },
+    },
+  },
+  user: {
+    key: 'user',
+    noun: 'User',
+    display: { label: 'New User', description: 'Lists users (dropdown helper).', hidden: true },
+    operation: {
+      // empty when the token owner may not read the user directory; a user id can still be mapped by hand
+      perform: async (z, bundle) => {
+        const response = await z.request({ url: api(bundle, '/user/search') });
+        return response.data.filter((u) => u.active !== false).map((u) => ({ id: Number(u.id), name: u.name }));
+      },
+      sample: { id: 1, name: 'Alex Example' },
+    },
+  },
   issueTransition: {
     key: 'issue_transition',
     noun: 'Transition',

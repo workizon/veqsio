@@ -1,6 +1,7 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
 import { useI18n } from '@/hooks/use-i18n'
 import Link from 'next/link'
 import { useState } from 'react'
@@ -8,7 +9,6 @@ import { useRouter } from 'next/navigation'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { AppLayout } from '@/components/app-layout'
 import { PageHeader } from '@/components/page-header'
-import { Spinner } from '@/components/spinner'
 import { toast } from '@/components/toast'
 import { Modal } from '@/components/modal'
 
@@ -37,7 +37,7 @@ export default function TeamspacesPage() {
     <AppLayout>
       <div className="space-y-4">
         <PageHeader breadcrumb={[{ label: tr('Teamspaces') }]} title={tr('Teamspaces')} description={tr('A teamspace brings a team and the projects it works in together, with one view of its open work.')} actions={<button className="veqsio-btn-primary" onClick={() => setOpen(true)}>{tr('New teamspace')}</button>} />
-        {list.isLoading ? <Spinner /> : list.error ? <p role="alert" className="text-sm text-[var(--error)]">{(list.error as Error).message}</p> : (
+        {list.isLoading ? <ListSkeleton /> : list.error ? <p role="alert" className="text-sm text-[var(--error)]">{(list.error as Error).message}</p> : (
           <ul className="grid gap-3 sm:grid-cols-2">
             {(list.data ?? []).map((t) => (
               <li key={t.id}>

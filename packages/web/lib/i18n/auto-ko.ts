@@ -3886,7 +3886,6 @@ export const autoKo: Record<string, string> = {
   "Slack commands": "Slack 명령",
   "Slack commands are off": "Slack 명령을 껐습니다",
   "Slack commands are on": "Slack 명령을 켰습니다",
-  "Slash commands and interactive Slack apps are not supported; these are one-way incoming webhooks.": "슬래시 명령과 대화형 Slack 앱은 지원되지 않습니다. 단방향 수신 웹훅입니다.",
   "Slides": "슬라이드",
   "Slowest queries": "가장 느린 쿼리",
   "Slug (cannot be changed later)": "슬러그 (나중에 변경할 수 없음)",
@@ -5339,4 +5338,9 @@ export const autoKo: Record<string, string> = {
   "Powered by AI · only shows issues you can see": "AI 기반 · 볼 수 있는 이슈만 표시",
   'Backlog insights and sprint suggestions': '백로그 분석 및 스프린트 제안',
   'Ask Veqsio: natural-language issue search': 'Ask Veqsio: 자연어 이슈 검색',
+  "Email rules": "메일 규칙",
+  "What happens to inbound email": "수신 메일 처리 방식",
+  "Ordered processing rules for inbound email: route, set fields, comment or ignore, with a dry run and a processing log.": "수신 메일을 순서대로 처리하는 규칙: 분배, 필드 설정, 댓글 또는 무시, 시험 실행과 처리 기록 제공.",
+  "Channels and content": "채널 및 콘텐츠",
+  "Service levels": "서비스 수준",
 }

@@ -4,6 +4,43 @@ All notable changes to Veqsio (community edition). The format follows [Keep a Ch
 version numbers follow [Semantic Versioning](https://semver.org/). Every `## [x.y.z]` section is published as the notes of the GitHub
 release `vx.y.z` (see `scripts/release.sh`). The enterprise edition (`veqsio-ee`) uses the same version numbers.
 
+## [1.8.0] - 2026-12-29
+
+### Added
+
+- **Pages:** visual editor with slash commands and live co-editing, page templates, file attachments, drag and drop in the tree, comments anchored to text, watching and @mention notifications, publishing read-only on public projects, and import from Confluence.
+- **Planning poker:** estimate a sprint or the backlog together with hidden cards and save the result to story points.
+- **Checklists and draw.io diagrams on issues.**
+- **Forms** (Enterprise module): reusable form templates with conditional fields, attached by hand or automatically, optionally required before an issue is done.
+- **Email rules** (Enterprise module): ordered rules for inbound mail with a dry run, a processing log and hourly limits.
+- **Two-way Slack and Microsoft Teams apps** you install in your own workspace; source for Zapier, n8n and Make connectors in `examples/connectors`.
+- **Template import:** create the missing project roles and groups, or leave the items out, in one click.
+- Names of the people who liked a comment, shown on hover.
+
+Planning poker, checklists, diagrams, chat apps and the new modules each have their own switch under Administration → Features and modules.
+
+### Changed
+
+- The same page headers and loading placeholders across the app, flatter sidebars, full-width settings forms.
+
+### Fixed
+
+- The Helm chart (`deploy/helm/veqsio`) could not be read by Helm. It now passes `helm lint` and was installed once on a single-node test cluster (kind). The migration job now creates the administrator account from `admin.password` and `admin.email`, and pods restart when the secret changes.
+- Pausing, resuming and reading the status and logs of a Jira backup migration always answered "Invalid session ID".
+- The preview of a template from the catalog appeared far below the button, so it looked as if nothing happened.
+- Tooltips on dashboard charts were hidden behind neighbouring gadgets.
+- Issue history showed "Unknown" as the author of some changes.
+- Image thumbnails were missing in the Docker image because the image library was not installed correctly.
+- Automation rule lists showed wrong counts.
+- Creating an issue with a `{key}` project reference through the API now works.
+- Several screens overflowed on narrow phones.
+- The demo seed script now fails loudly instead of reporting success.
+
+### Security
+
+- Patterns in form fields and workflow validators now run on RE2, so a crafted pattern can no longer stall the server. Look-ahead, look-behind and back-references are no longer supported.
+- The public demo refuses changes to instance settings, two-step sign-in setup and wiki uploads and publishing.
+
 ## [1.7.1] - 2026-12-28
 
 ### Fixed

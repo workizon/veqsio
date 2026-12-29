@@ -20,6 +20,15 @@ describe('demo mode', () => {
       ['POST', '/rest/api/2/project/OPS/repositories'], ['DELETE', '/rest/api/2/admin/license'],
     ] as const) expect(isBlockedInDemo(m, p, q())).toBe(true);
   });
+  test('a visitor cannot lock out others or publish through the shared account', () => {
+    for (const [m, p] of [
+      ['PUT', '/rest/api/2/admin/settings'], ['POST', '/rest/auth/1/mfa/setup'], ['POST', '/rest/auth/1/mfa/enable'],
+      ['POST', '/rest/api/2/pages/3/attachments'], ['POST', '/rest/api/2/pages/3/images'], ['PUT', '/rest/api/2/pages/3/public'],
+    ] as const) expect(isBlockedInDemo(m, p, q())).toBe(true);
+    expect(isBlockedInDemo('POST', '/rest/auth/1/session/mfa', q())).toBe(false);
+    expect(isBlockedInDemo('GET', '/rest/api/2/admin/settings', q())).toBe(false);
+    expect(isBlockedInDemo('PUT', '/rest/api/2/pages/3', q())).toBe(false);
+  });
   test('ordinary work is allowed', () => {
     for (const [m, p] of [['POST', '/rest/api/2/issue'], ['PUT', '/rest/api/2/issue/DEMO-1'], ['POST', '/rest/api/2/issue/DEMO-1/comment'], ['POST', '/rest/api/2/project'], ['POST', '/rest/api/2/csv-import/preview']] as const) {
       expect(isBlockedInDemo(m, p, q())).toBe(false);

@@ -20,7 +20,7 @@ export function SlackCommandsAdminPanel() {
     <div className="space-y-3" data-testid="slack-commands-admin">
       <p className="text-body-sm text-[var(--text-secondary)]">{tr('Create a Slack app with a slash command /veqsio and this request URL, then paste the app’s signing secret. People link their Slack account from their profile.')} <code className="break-all">{data.commandUrl}</code></p>
       <label className="text-body-sm block">{tr('Signing secret')} {data.hasSecret && <span className="text-[var(--text-tertiary)]">({tr('saved, enter a new one to replace it')})</span>}
-        <input className="veqsio-input mt-1" type="password" autoComplete="off" value={secret} onChange={(e) => setSecret(e.target.value)} />
+        <input className="veqsio-input mt-1 block w-full max-w-md" type="password" autoComplete="off" value={secret} onChange={(e) => setSecret(e.target.value)} />
       </label>
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" className="veqsio-btn-secondary text-sm" disabled={!secret || save.isPending} onClick={() => run({ signingSecret: secret }, tr('Signing secret saved'))}>{tr('Save secret')}</button>

@@ -494,7 +494,7 @@ app.get('/rest/agile/1.0/sprint/:id/issue', requireAuth, async (c) => {
   return c.json({ startAt, maxResults, total: n, issues: await loadRows(ids, viewer) })
 })
 
-function backlogWhere(projectId: number, q: string | undefined, includeDone: boolean, viewerId?: number | null) {
+export function backlogWhere(projectId: number, q: string | undefined, includeDone: boolean, viewerId?: number | null) {
   const si = schema.sprintIssues
   const sp = schema.sprints
   const conds = [
@@ -510,7 +510,7 @@ function backlogWhere(projectId: number, q: string | undefined, includeDone: boo
   return and(...conds)
 }
 
-const BACKLOG_ORDER = [
+export const BACKLOG_ORDER = [
   sql`${schema.issues.backlogRank} ASC NULLS LAST`,
   sql`${schema.priorities.sortOrder} ASC NULLS LAST`,
   desc(schema.issues.createdAt),

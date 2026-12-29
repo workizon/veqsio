@@ -1,0 +1,17 @@
+{
+  "display_information": { "name": "Veqsio", "description": "Create, find and update Veqsio issues from Slack", "background_color": "#1f2937" },
+  "features": {
+    "bot_user": { "display_name": "Veqsio", "always_online": false },
+    "slash_commands": [
+      { "command": "/veqsio", "url": "https://veqsio.example.com/rest/api/2/integrations/slack/command", "description": "Work with Veqsio issues", "usage_hint": "help | create PROJ summary | PROJ-123 | comment | assign | transition | search", "should_escape": true }
+    ],
+    "unfurl_domains": ["veqsio.example.com"]
+  },
+  "oauth_config": { "scopes": { "bot": ["commands", "links:read", "links:write"] } },
+  "settings": {
+    "event_subscriptions": { "request_url": "https://veqsio.example.com/rest/api/2/integrations/slack/events", "bot_events": ["link_shared"] },
+    "org_deploy_enabled": false,
+    "socket_mode_enabled": false,
+    "token_rotation_enabled": false
+  }
+}

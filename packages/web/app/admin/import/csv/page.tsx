@@ -1,9 +1,9 @@
 'use client'
 
 
+import { PageHeader } from '@/components/page-header'
 import { useI18n } from '@/hooks/use-i18n'
 import { useState } from 'react'
-import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { AppLayout } from '@/components/app-layout'
 import { Spinner } from '@/components/spinner'
@@ -79,11 +79,11 @@ export default function CsvImportPage() {
   return (
     <AppLayout>
       <div className="space-y-5">
-        <div>
-          <Link href="/admin/migration" className="text-sm text-[var(--brand-500)]">{tr('← Import from other tools')}</Link>
-          <h1 className="text-heading-1 text-[var(--text-primary)]">{tr('CSV import')}</h1>
-          <p className="text-[var(--text-secondary)]">{tr('Works with Jira CSV exports and with CSV exports of Asana, ClickUp, Linear and spreadsheets: columns are matched by name and you can change every mapping. Check the column mapping, run a validation first, then import.')}</p>
-        </div>
+        <PageHeader
+          title={tr('CSV import')}
+          breadcrumb={[{ label: tr('Import and migration'), href: '/admin/migration' }, { label: tr('CSV import') }]}
+          description={tr('Works with Jira CSV exports and with CSV exports of Asana, ClickUp, Linear and spreadsheets: columns are matched by name and you can change every mapping. Check the column mapping, run a validation first, then import.')}
+        />
         {error && <div role="alert" className="rounded border border-red-300 bg-red-50 text-red-800 p-3 text-sm">{error}</div>}
 
         <section className="veqsio-card p-5 space-y-3">

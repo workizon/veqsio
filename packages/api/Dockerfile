@@ -20,7 +20,8 @@ COPY packages/shared ./packages/shared
 COPY packages/sdk ./packages/sdk
 WORKDIR /app/packages/api
 # --define keeps NODE_ENV a runtime read: without it bun inlines "development" and Secure cookies, SAML/LDAP/OIDC production checks are off.
-RUN bun build src/index.ts --outdir dist --target bun --define process.env.NODE_ENV=process.env.NODE_ENV \
+# sharp stays outside the bundle: it loads its native binary relative to its own package, which a bundle breaks (no thumbnails).
+RUN bun build src/index.ts --outdir dist --target bun --external sharp --define process.env.NODE_ENV=process.env.NODE_ENV \
  && grep -q "process.env.NODE_ENV" dist/index.js
 
 # Production stage — minimal image with only the bundled artifact
@@ -38,6 +39,8 @@ COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/packages ./packages
 COPY --from=builder /app/modules ./modules
 COPY --from=builder /app/ee ./ee
+RUN ln -s ../packages/api/node_modules/sharp node_modules/sharp \
+ && bun -e "await import('sharp')"
 # Licence texts travel with the image: the AGPL, the notices of the third-party packages (MIT/Apache/BSD require them in binary distributions) and, when present, the Enterprise licence in /app/ee.
 COPY LICENSE NOTICE THIRD-PARTY-NOTICES.md /licenses/
 COPY licenses/ /licenses/

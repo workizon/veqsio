@@ -14,7 +14,7 @@
 export type RealtimeStatus = 'idle' | 'connecting' | 'connected' | 'reconnecting' | 'disconnected' | 'paused' | 'unsupported'
 
 export interface RealtimeEventPayload {
-  type: 'issue.created' | 'issue.updated' | 'issue.deleted' | 'issue.transitioned' | 'comment.added' | 'sprint.updated' | 'board.updated'
+  type: 'issue.created' | 'issue.updated' | 'issue.deleted' | 'issue.transitioned' | 'comment.added' | 'sprint.updated' | 'board.updated' | 'poker.updated'
   key: string
   projectId: number
   actorId: number | null

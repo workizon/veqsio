@@ -28,6 +28,14 @@ ingress:
 # DATABASE_URL, REDIS_URL, SECRETS_ENCRYPTION_KEY and (optionally) STORAGE_ACCESS_KEY_ID, STORAGE_SECRET_ACCESS_KEY,
 # SMTP_PASS, METRICS_TOKEN, VEQSIO_LICENSE_KEY.
 existingSecret: ""
+
+# First administrator (user name "admin"). Required for the first install on an empty database: the migration Job then
+# creates the base data, a DEMO project and this account. Ignored once the database is initialised.
+# With existingSecret, put ADMIN_PASSWORD (and optionally ADMIN_EMAIL) into that Secret instead.
+admin:
+  password: ""                        # at least 12 characters; "admin123" is refused
+  email: ""                           # default admin@veqsio.local
+
 secrets:
   databaseUrl: ""                     # postgresql://user:pass@host:5432/veqsio  (required)
   redisUrl: ""                        # redis://host:6379                          (required)
@@ -40,7 +48,9 @@ secrets:
   metricsToken: ""
   licenseKey: ""
 
-storage:                              # attachments; "mock" (local disk) is not allowed with several replicas
+# Attachments. "mock" (local disk) does not work with several replicas. Downloads are redirects to signed URLs on
+# `endpoint`, so that address must be reachable by the users' browsers, not only by the pods.
+storage:
   type: s3                            # s3 | r2
   endpoint: ""
   bucket: veqsio-attachments
@@ -98,8 +108,9 @@ web:
   affinity: {}
 
 migrations:
-  enabled: true                       # Helm hook Job: runs `bun packages/db/migrate.ts` once before install/upgrade
+  enabled: true                       # Helm hook Job: migrations (and first-admin setup) before install/upgrade
   backoffLimit: 1
+  activeDeadlineSeconds: 600
 
 securityContext:                      # both images run as their default user; these settings drop privileges
   allowPrivilegeEscalation: false

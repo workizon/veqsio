@@ -1,0 +1,32 @@
+{
+  "label": "Transition an issue",
+  "parameters": [
+    {
+      "name": "issueKey",
+      "label": "Issue key",
+      "type": "text",
+      "required": true
+    },
+    {
+      "name": "transitionId",
+      "label": "Transition ID",
+      "type": "text",
+      "required": true,
+      "help": "GET /rest/api/2/issue/{key}/transitions lists them"
+    }
+  ],
+  "communication": {
+    "url": "/issue/{{parameters.issueKey}}/transitions",
+    "method": "POST",
+    "body": {
+      "transition": {
+        "id": "{{parameters.transitionId}}"
+      }
+    },
+    "response": {
+      "output": {
+        "issueKey": "{{parameters.issueKey}}"
+      }
+    }
+  }
+}

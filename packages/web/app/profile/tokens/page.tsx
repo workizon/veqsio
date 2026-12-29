@@ -1,6 +1,7 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
 import { getIntlLocale } from '@/lib/i18n'
 import { useI18n } from '@/hooks/use-i18n'
 import { useState } from 'react'
@@ -166,9 +167,7 @@ export default function TokensPage() {
         )}
 
         {isLoading ? (
-          <div className="flex items-center justify-center py-12">
-            <Spinner size="lg" />
-          </div>
+          <ListSkeleton />
         ) : !tokens?.length ? (
           <div className="text-center py-12">
             <Key className="w-12 h-12 text-[var(--text-tertiary)] mx-auto mb-3" />

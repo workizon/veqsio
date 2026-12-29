@@ -21,6 +21,8 @@ export const ENTERPRISE_FEATURES = [
   'oncall',               // reserved: on-call schedules are free in every edition
   'module_timesheets',  // Tempo-like timesheets module
   'module_plans',       // Plans / advanced roadmaps module
+  'module_forms',       // Forms on issues
+  'module_mailrules',   // inbound e-mail processing rules module
   'branding',           // hide the "Powered by Veqsio" credit (custom logo, name and colours stay free)
   'priority_support',
 ] as const
@@ -32,7 +34,7 @@ export type Plan = 'community' | 'team' | 'enterprise'
 /** Features granted by a plan on top of the explicit `features` list in the key. */
 export const PLAN_FEATURES: Record<Plan, readonly string[]> = {
   community: [],
-  team: ['audit_export', 'issue_security', 'module_timesheets'],
+  team: ['audit_export', 'issue_security', 'module_timesheets', 'module_mailrules', 'module_forms'],
   enterprise: ENTERPRISE_FEATURES,
 }
 
@@ -63,6 +65,8 @@ export const FEATURE_LABELS: Record<EnterpriseFeature, string> = {
   oncall: 'On-call schedules',
   module_timesheets: 'Timesheets module',
   module_plans: 'Plans module',
+  module_forms: 'Forms module',
+  module_mailrules: 'Email rules module',
   branding: 'White-label branding (hide the Powered by Veqsio credit)',
   priority_support: 'Priority support',
 }

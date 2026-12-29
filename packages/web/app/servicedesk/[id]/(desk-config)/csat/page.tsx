@@ -1,6 +1,7 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
 import { getIntlLocale } from '@/lib/i18n'
 import { useI18n } from '@/hooks/use-i18n'
 import { useState } from 'react'
@@ -9,7 +10,6 @@ import { useParams } from 'next/navigation'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AppLayout } from '@/components/app-layout'
 import { LineChart } from '@/components/line-chart'
-import { Spinner } from '@/components/spinner'
 import { toast } from '@/components/toast'
 import { SortableTh } from '@/components/sortable-th'
 import { useMultiSort } from '@/lib/table-sort'
@@ -73,7 +73,7 @@ export default function CsatReportPage() {
             <Link href={`/servicedesk/${id}`} className="veqsio-btn-secondary">{tr('Back to service desk')}</Link>
           </div>
         </div>
-        {report.isLoading && <Spinner />}
+        {report.isLoading && <ListSkeleton />}
         {report.error && <p role="alert" className="text-[var(--error)]">{(report.error as Error).message}</p>}
         {r && (
           <>

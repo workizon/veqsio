@@ -1,12 +1,13 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
+import { PageHeader } from '@/components/page-header'
 import { useI18n } from '@/hooks/use-i18n'
 import { useState } from 'react'
 import Link from 'next/link'
 import { Plus, Trash2, Users, Star, ShieldCheck, X } from 'lucide-react'
 import { Modal } from '@/components/modal'
-import { Spinner } from '@/components/spinner'
 import { EmptyState } from '@/components/empty-state'
 import { toast } from '@/components/toast'
 import { UserPicker, type PickedUser } from '@/components/admin/user-picker'
@@ -34,17 +35,14 @@ export function IssueSecurityEditor() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-heading-1 text-[var(--text-primary)]">{tr('Issue security')}</h1>
-          <p className="text-body text-[var(--text-secondary)] max-w-3xl">
-            {tr('An issue with a security level is visible only to the members of that level, in every list, search, board and report. Project and system administrators see it only if they are members too.')} </p>
-        </div>
-        <button type="button" className="veqsio-btn-primary flex items-center gap-2" onClick={() => setCreating(true)}>
-          <Plus className="w-4 h-4" aria-hidden /> {tr('New scheme')} </button>
-      </div>
+      <PageHeader
+        title={tr('Issue security')}
+        description={tr('An issue with a security level is visible only to the members of that level, in every list, search, board and report. Project and system administrators see it only if they are members too.')}
+        actions={<button type="button" className="veqsio-btn-primary flex items-center gap-2" onClick={() => setCreating(true)}>
+          <Plus className="w-4 h-4" aria-hidden /> {tr('New scheme')} </button>}
+      />
 
-      {isLoading && <div className="py-10 flex justify-center"><Spinner /></div>}
+      {isLoading && <ListSkeleton />}
       {isError && <p role="alert" className="text-[var(--error)]">{tr('Could not load the issue security schemes. System administrator rights are required.')}</p>}
       {!isLoading && !isError && schemes.length === 0 && (
         <EmptyState icon={ShieldCheck} title={tr('No issue security scheme yet')} description={tr('Create a scheme, add levels and members, then assign it to a project. Issues of that project can then be restricted.')} />
@@ -105,10 +103,10 @@ function SchemeCard({ scheme }: { scheme: SecurityScheme }) {
           <h2 className="text-heading-3 text-[var(--text-primary)] flex items-center gap-2"><ShieldCheck className="w-5 h-5 text-[var(--brand-500)]" aria-hidden /> {scheme.name}</h2>
           {scheme.description && <p className="text-body-sm text-[var(--text-secondary)]">{scheme.description}</p>}
         </div>
-        <div className="flex items-center gap-3">
-          <label className="flex items-center gap-2 text-caption text-[var(--text-secondary)]">
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="flex min-w-0 max-w-full items-center gap-2 text-caption text-[var(--text-secondary)]">
             {tr('Default level')} <select
-              className="veqsio-input text-sm"
+              className="veqsio-input min-w-0 text-sm"
               value={scheme.defaultLevelId ?? ''}
               aria-label={tr('Default level of {name}', { name: scheme.name })}
               onChange={async (e) => { try { await updateScheme.mutateAsync({ id: scheme.id, defaultLevelId: e.target.value ? Number(e.target.value) : null }) } catch (err) { fail(err, tr('Could not set the default')) } }}
@@ -128,7 +126,7 @@ function SchemeCard({ scheme }: { scheme: SecurityScheme }) {
         </div>
       </div>
 
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-full text-body-sm">
           <caption className="sr-only">{tr('Levels of')} {scheme.name}</caption>
           <thead>

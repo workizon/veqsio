@@ -1,0 +1,48 @@
+{
+  "label": "Create an issue",
+  "parameters": [
+    {
+      "name": "projectId",
+      "label": "Project ID",
+      "type": "uinteger",
+      "required": true
+    },
+    {
+      "name": "issueTypeId",
+      "label": "Issue type ID",
+      "type": "uinteger",
+      "required": true
+    },
+    {
+      "name": "summary",
+      "label": "Summary",
+      "type": "text",
+      "required": true
+    },
+    {
+      "name": "description",
+      "label": "Description",
+      "type": "text",
+      "required": false
+    }
+  ],
+  "communication": {
+    "url": "/issue",
+    "method": "POST",
+    "body": {
+      "fields": {
+        "project": {
+          "id": "{{parameters.projectId}}"
+        },
+        "issuetype": {
+          "id": "{{parameters.issueTypeId}}"
+        },
+        "summary": "{{parameters.summary}}",
+        "description": "{{parameters.description}}"
+      }
+    },
+    "response": {
+      "output": "{{body}}"
+    }
+  }
+}

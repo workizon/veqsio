@@ -1,6 +1,7 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
 import { getIntlLocale } from '@/lib/i18n'
 import { useI18n } from '@/hooks/use-i18n'
 import { useState } from 'react'
@@ -8,7 +9,6 @@ import { useQuery } from '@tanstack/react-query'
 import { Download } from 'lucide-react'
 import { AppLayout } from '@/components/app-layout'
 import { PageHeader } from '@/components/page-header'
-import { Spinner } from '@/components/spinner'
 import { Modal } from '@/components/modal'
 
 type Severity = 'high' | 'medium' | 'low' | 'info'
@@ -61,7 +61,7 @@ export default function PermissionReviewPage() {
           {list.data && <span className="text-sm text-[var(--text-tertiary)] sm:ml-auto">{tr('Generated')} {new Date(list.data.generatedAt).toLocaleString(getIntlLocale())}</span>}
         </div>
 
-        {list.isLoading ? <div className="flex justify-center py-12"><Spinner /></div> : list.error ? <p role="alert" className="text-[var(--error)]">{(list.error as Error).message}</p> : (
+        {list.isLoading ? <ListSkeleton /> : list.error ? <p role="alert" className="text-[var(--error)]">{(list.error as Error).message}</p> : (
           <div className="rounded-lg border border-[var(--surface-3)] overflow-x-auto">
             <table className="w-full text-sm">
               <caption className="sr-only">{tr('Permission review by project')}</caption>
@@ -107,7 +107,7 @@ function ProjectDetail({ projectKey, onClose }: { projectKey: string | null; onC
   const people = (data?.people ?? []).filter((p) => `${p.displayName} ${p.username} ${p.email}`.toLowerCase().includes(q.trim().toLowerCase()))
   return (
     <Modal isOpen={!!projectKey} onClose={onClose} title={data ? `${data.project.name} (${data.project.key})` : tr('Project')} size="xl">
-      {!data ? <div className="flex justify-center py-10"><Spinner /></div> : (
+      {!data ? <ListSkeleton /> : (
         <div className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-[var(--text-secondary)]">
             <span>{tr('Scheme:')} <strong>{data.scheme?.name ?? tr('none')}</strong>{data.project.lead ? tr(' · Lead: {name}', { name: data.project.lead }) : ''}</span>

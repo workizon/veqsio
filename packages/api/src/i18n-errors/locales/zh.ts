@@ -374,4 +374,7 @@ export const zh: Record<string, string> = {
   'Only the author, project administrators and administrators can change page restrictions': '只有作者、项目管理员和管理员可以更改页面限制',
   'Unknown user or group in the list': '列表中有未知的用户或组',
   'You would lose access to this page. Add yourself or one of your groups first.': '您将失去对此页面的访问权限。请先添加您自己或您所在的某个组。',
+  'Required checklist items are not done ({n}). Complete them before moving the issue to a done status.': '清单中仍有必填项未完成（{n}）。请先完成，再将事务移至完成状态。',
+  'This person cannot be assigned: they cannot see the issue': '无法指派给此人：此人看不到该事务',
+  'The checklist changed meanwhile: reload and try again': '清单已发生变化：请刷新后重试',
 };

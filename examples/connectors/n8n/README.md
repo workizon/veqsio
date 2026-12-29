@@ -8,9 +8,9 @@ n8n community nodes for Veqsio. Source only: not published to npm, not reviewed 
 
 ## Status, honestly
 
-* `npm install && npm run build` (TypeScript 5, `n8n-workflow` 3.x) compiles without errors. The signature helper was run against known inputs.
-* **Not loaded into a running n8n and not run against a Veqsio instance.** The request bodies follow the Veqsio code and tests, but nobody has clicked through the nodes yet. Treat it as a first draft and test each operation.
-* No linter (`@n8n/scan-community-package`, `eslint-plugin-n8n-nodes-base`) was run. n8n's verification for the community-nodes list has its own rules (for instance a verified node may not have runtime dependencies, which this one does not).
+* `npm install && npm test` builds and runs the unit tests of both nodes. `eslint-plugin-n8n-nodes-base` (credentials, nodes, community rules) reports nothing.
+* `packages/api/tests/integration/connectors.api.ts` runs every operation and the trigger registration against the real Veqsio API, with a stand-in for n8n.
+* **Not loaded into a running n8n**; `@n8n/scan-community-package` needs a published package and was not run.
 
 ## Install (self-hosted n8n)
 
@@ -43,6 +43,8 @@ The trigger output is `{event, timestamp, payload, deliveryId}`; `payload` is de
 * `issue.deleted` is not offered: Veqsio does not deliver it.
 
 ## Publish (owner steps)
+
+Full checklist: [../PUBLISHING.md](../PUBLISHING.md).
 
 1. Pick the final package name and the author fields in `package.json`; `npm login`; `npm publish` (the `prepublishOnly` script builds). For n8n's verified list publish with provenance from GitHub Actions and follow n8n's current community-node guidelines, which change; read them first.
 2. Test on a real n8n, including activate and deactivate of the trigger and a token with too few rights.

@@ -142,7 +142,7 @@ describe('Service desk creation and request form builder', () => {
     expect((await bad([{ key: 'a', label: 'A', type: 'text', visibleWhen: { field: 'zz', value: 1 } }])).status).toBe(400);
     expect((await bad([{ key: 'a', label: 'A', type: 'text', mapping: { target: 'summary', evil: 1 } }])).status).toBe(400);
     expect((await bad([{ key: 'a', label: 'A', type: 'text', isAdmin: true }])).status).toBe(400);
-    expect((await bad([{ key: 'a', label: 'A', type: 'text', validation: { pattern: '(a+)+$' } }])).status).toBe(400);
+    expect((await bad([{ key: 'a', label: 'A', type: 'text', validation: { pattern: '(?=a)' } }])).status).toBe(400);
     res = await bad([{ key: 'a', label: 'A', type: 'text', mapping: { target: 'customField', customFieldId: 99999 } }]);
     expect(res.status).toBe(400);
     expect((await res.json()).errorMessages.join()).toContain('unknown custom field');

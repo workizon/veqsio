@@ -37,7 +37,7 @@ export function GitAccountsSettings() {
       </h2>
       <p className="text-body-sm text-[var(--text-secondary)] mt-1">{tr('Connect your own account to create branches as yourself. Without one, the project token is used.')}</p>
 
-      <ul className="mt-3 divide-y divide-[var(--border-subtle)] text-body-sm">
+      <ul className="mt-3 divide-y divide-[var(--surface-3)] text-body-sm">
         {data.accounts.map((a) => (
           <li key={a.id} className="flex items-center gap-3 py-2">
             <span className="font-medium">{LABEL[a.provider] ?? a.provider}</span>

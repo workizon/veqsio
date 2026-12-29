@@ -1,13 +1,13 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
 import { getIntlLocale } from '@/lib/i18n'
 import { useI18n } from '@/hooks/use-i18n'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AppLayout } from '@/components/app-layout'
 import { PageHeader } from '@/components/page-header'
-import { Spinner } from '@/components/spinner'
 import { toast } from '@/components/toast'
 
 type Level = 'debug' | 'info' | 'warn' | 'error'
@@ -83,7 +83,7 @@ function Logs() {
           </label>
           <button type="button" className="veqsio-btn-secondary" onClick={() => void refetch()} disabled={isFetching}>{tr('Refresh')}</button>
         </div>
-        {isLoading && <Spinner />}
+        {isLoading && <ListSkeleton />}
         {error && <p role="alert" className="text-sm text-[var(--error)]">{(error as Error).message}</p>}
         {data && (
           <>
@@ -117,7 +117,7 @@ function SlowQueries() {
   return (
     <section className="veqsio-card p-4 space-y-3" aria-labelledby="slow-h">
       <h2 id="slow-h" className="text-heading-3">{tr('Slowest queries')}</h2>
-      {isLoading && <Spinner />}
+      {isLoading && <ListSkeleton />}
       {error && <p role="alert" className="text-sm text-[var(--error)]">{(error as Error).message}</p>}
       {data && !data.enabled && (
         <div className="space-y-2 text-sm">

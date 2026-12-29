@@ -1,6 +1,7 @@
 'use client'
 
 
+import { PageSkeleton } from '@/components/skeleton'
 import { useI18n } from '@/hooks/use-i18n'
 import { ProjectPermissionsPanel } from '@/components/project-permissions-panel'
 import { ProjectRolesTable } from '@/components/project/project-roles-table'
@@ -12,7 +13,6 @@ import { useCallback, useState } from 'react'
 import { Tabs } from '@/components/tabs'
 import { AppLayout } from '@/components/app-layout'
 import { Breadcrumb } from '@/components/breadcrumb'
-import { Spinner } from '@/components/spinner'
 import { toast } from '@/components/toast'
 import { Modal } from '@/components/modal'
 import { ProjectSettingsForm } from '@/components/project-settings-form'
@@ -194,9 +194,7 @@ export default function ProjectSettingsPage() {
   if (projectLoading || !project) {
     return (
       <AppLayout>
-        <div className="flex items-center justify-center h-[60vh]">
-          <Spinner className="w-8 h-8" />
-        </div>
+        <PageSkeleton />
       </AppLayout>
     )
   }
@@ -210,7 +208,7 @@ export default function ProjectSettingsPage() {
       id: 'details',
       label: tr('Details'),
       content: (
-        <div className="max-w-xl space-y-6">
+        <div className="space-y-6">
           <ProjectSettingsForm
             project={project}
             users={userList}
@@ -277,7 +275,7 @@ export default function ProjectSettingsPage() {
       ? [{ id: 'intake', label: tr('Intake'), content: <IntakeSettingsPanel projectKey={key} /> }]
       : []),
     { id: 'people', label: tr('Users and roles'), content: <ProjectRolesTable projectKey={key} /> },
-    { id: 'security', label: tr('Issue security'), content: <div className="max-w-xl"><ProjectSecurityPanel projectId={Number((project as { id: number | string }).id)} projectKey={key} /></div> },
+    { id: 'security', label: tr('Issue security'), content: <div><ProjectSecurityPanel projectId={Number((project as { id: number | string }).id)} projectKey={key} /></div> },
     { id: 'notifications', label: tr('Notifications'), content: <ProjectNotificationsPanel projectKey={key} /> },
     { id: 'audit', label: tr('Audit log'), content: <ProjectAuditPanel projectKey={key} /> },
     { id: 'reindex', label: tr('Re-index'), content: <ProjectMaintenancePanel projectKey={key} /> },

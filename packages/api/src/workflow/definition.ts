@@ -9,6 +9,7 @@
  * update_field, fire_event) are deliberately NOT offered: accepting them would
  * let an admin configure something that silently does nothing.
  */
+import { compileUserPattern } from '../lib/safe-regex';
 
 export type ParamType = 'string' | 'text' | 'number' | 'enum' | 'role' | 'group' | 'resolution' | 'permission' | 'user'
 export type ItemKind = 'condition' | 'validator' | 'postFunction'
@@ -177,7 +178,7 @@ export function validateItems(kind: ItemKind, items: unknown): ItemError[] {
           if (typeof v !== 'string') fail(`'${p.name}' must be text`)
           else if (v.length > (p.maxLength ?? 1000)) fail(`'${p.name}' is longer than ${p.maxLength ?? 1000} characters`)
           else if (def.type === 'field_regex' && p.name === 'pattern') {
-            try { new RegExp(v) } catch { fail('pattern is not a valid regular expression') }
+            if (!compileUserPattern(v)) fail('pattern is not a valid regular expression (look-ahead and back-references are not supported)')
           } else if (p.name === 'field' && !/^[A-Za-z0-9_.-]+$/.test(v)) fail(`'field' may only contain letters, digits, _ . -`)
       }
     }

@@ -51,7 +51,7 @@ export function AdminSidebar() {
   return (
     <>
       <aside className="hidden lg:block w-60 shrink-0 self-start sticky top-[calc(var(--header-height,56px)+1.5rem)] max-h-[calc(100vh-6rem)] overflow-y-auto pr-2">{nav}</aside>
-      <details className="lg:hidden mb-4 rounded-lg border border-[var(--surface-3)] bg-[var(--surface-0)] p-3">
+      <details key={pathname} className="lg:hidden mb-4 rounded-lg border border-[var(--surface-3)] bg-[var(--surface-0)] p-3">
         <summary className="cursor-pointer text-sm font-medium">{tr('Administration menu')}</summary>
         <div className="mt-3">{nav}</div>
       </details>

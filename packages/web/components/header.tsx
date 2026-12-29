@@ -6,7 +6,7 @@ import { LanguageSwitcher } from '@/components/language-switcher'
 import { useI18n } from '@/hooks/use-i18n'
 import { useState, useEffect, useMemo, useRef } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { useRealtimeStatus } from '@/hooks/use-realtime'
 import {
   Search,
@@ -72,6 +72,8 @@ function NotificationBell() {
 
   const router = useRouter()
   const [open, setOpen] = useState(false)
+  const pathname = usePathname()
+  useEffect(() => { setOpen(false) }, [pathname])
   const { data: inbox } = useInbox()
   const markRead = useMarkInboxRead()
   const notifications = inbox?.items ?? []
@@ -177,6 +179,8 @@ export function Header({ onMenuToggle }: { onMenuToggle?: () => void }) {
   const router = useRouter()
   const [userMenuOpen, setUserMenuOpen] = useState(false)
   const { data: me } = useMyself()
+  const pathname = usePathname()
+  useEffect(() => { setUserMenuOpen(false) }, [pathname])
   const { createOpen, setCreateOpen, askOpen, setAskOpen } = useUIStore()
   const { t } = useTerm()
   const liveStatus = useRealtimeStatus()
@@ -316,8 +320,8 @@ export function Header({ onMenuToggle }: { onMenuToggle?: () => void }) {
         </div>
       </div>
 
-      <CreateIssueDialog isOpen={createOpen} onClose={() => setCreateOpen(false)} />
-      {askOpen && <AskVeqsioModal onClose={() => setAskOpen(false)} />}
+      <CreateIssueDialog key={pathname} isOpen={createOpen} onClose={() => setCreateOpen(false)} />
+      {askOpen && <AskVeqsioModal key={pathname} onClose={() => setAskOpen(false)} />}
     </header>
   )
 }

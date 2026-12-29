@@ -374,4 +374,7 @@ export const ko: Record<string, string> = {
   'Only the author, project administrators and administrators can change page restrictions': '페이지 제한은 작성자, 프로젝트 관리자, 관리자만 변경할 수 있습니다',
   'Unknown user or group in the list': '목록에 알 수 없는 사용자 또는 그룹이 있습니다',
   'You would lose access to this page. Add yourself or one of your groups first.': '이 페이지에 대한 액세스 권한을 잃게 됩니다. 먼저 본인 또는 본인이 속한 그룹을 추가하세요.',
+  'Required checklist items are not done ({n}). Complete them before moving the issue to a done status.': '필수 체크리스트 항목이 완료되지 않았습니다({n}). 이슈를 완료 상태로 옮기기 전에 완료하세요.',
+  'This person cannot be assigned: they cannot see the issue': '이 사용자는 지정할 수 없습니다: 이슈를 볼 수 없습니다',
+  'The checklist changed meanwhile: reload and try again': '그사이에 체크리스트가 변경되었습니다. 새로 고친 후 다시 시도하세요',
 };

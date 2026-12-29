@@ -1,6 +1,7 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
 import { getIntlLocale } from '@/lib/i18n'
 import { useI18n } from '@/hooks/use-i18n'
 import { useState } from 'react'
@@ -8,7 +9,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AppLayout } from '@/components/app-layout'
 import { PageHeader } from '@/components/page-header'
 import { Breadcrumb } from '@/components/breadcrumb'
-import { Spinner } from '@/components/spinner'
 import { toast } from '@/components/toast'
 import { useUsers } from '@/hooks/use-users'
 import { confirmDialog } from '@/components/dialogs'
@@ -116,7 +116,7 @@ function Alerts({ scheduleId }: { scheduleId: number }) {
   return (
     <div>
       <h3 className="text-sm font-medium mb-1">{tr('Open alerts')}</h3>
-      {q.isLoading ? <Spinner /> : (
+      {q.isLoading ? <ListSkeleton /> : (
         <ul className="text-sm divide-y divide-[var(--surface-3)] mb-2">
           {(q.data ?? []).map((a) => (
             <li key={a.id} className="py-1.5 flex items-center gap-3">
@@ -164,7 +164,7 @@ function Details({ s, refresh }: { s: Schedule; refresh: () => void }) {
       <Alerts scheduleId={s.id} />
       <div>
         <h3 className="text-sm font-medium mb-1">{tr('Next shifts (30 days)')}</h3>
-        {shifts.isLoading ? <Spinner /> : (
+        {shifts.isLoading ? <ListSkeleton /> : (
           <ul className="text-sm divide-y divide-[var(--surface-3)]">
             {(shifts.data ?? []).slice(0, 20).map((x, i) => (
               <li key={i} className="py-1 flex gap-3"><span className="w-40">{x.user.displayName}{x.override ? ' (override)' : ''}</span><span className="text-[var(--text-secondary)]">{fmt(x.from)} – {fmt(x.to)}</span></li>
@@ -214,7 +214,7 @@ export default function OnCallPage() {
         <PageHeader breadcrumb={[{ label: tr('Administration'), href: '/admin' }, { label: tr('On-call schedules') }]} title={tr('On-call schedules')} actions={<>{!editing && <button className="veqsio-btn-primary" onClick={() => setEditing('new')}>{tr('New schedule')}</button>}</>} />
         <p className="text-sm text-[var(--text-secondary)]">{tr('People take turns in shifts of a fixed length. An override puts someone else on call for a time window, for example during leave.')}</p>
         {editing && <Editor schedule={editing === 'new' ? null : editing} others={list.data ?? []} onDone={refresh} />}
-        {list.isLoading ? <Spinner /> : list.error ? <p role="alert" className="text-sm text-[var(--error)]">{(list.error as Error).message}</p> : (
+        {list.isLoading ? <ListSkeleton /> : list.error ? <p role="alert" className="text-sm text-[var(--error)]">{(list.error as Error).message}</p> : (
           <ul className="space-y-3">
             {(list.data ?? []).map((s) => (
               <li key={s.id} className="veqsio-card p-4">

@@ -255,6 +255,8 @@ app.delete('/rest/api/2/project/:key', requireAuth, requireGlobalPermission('ADM
     // Collect the stored files first: the rows disappear with the issues, the files in storage would not.
     const files = await db.select({ k: schema.attachments.storageKey }).from(schema.attachments)
       .innerJoin(schema.issues, eq(schema.issues.id, schema.attachments.issueId)).where(eq(schema.issues.projectId, p.id));
+    files.push(...await db.select({ k: schema.pageAttachments.storageKey }).from(schema.pageAttachments)
+      .innerJoin(schema.pages, eq(schema.pages.id, schema.pageAttachments.pageId)).where(eq(schema.pages.projectId, p.id)));
     await db.transaction(async (tx) => {
       // These two references to projects have no ON DELETE CASCADE, so they are removed explicitly (children cascade).
       await tx.delete(schema.automationRules).where(eq(schema.automationRules.projectId, p.id));

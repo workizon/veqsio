@@ -45,6 +45,8 @@ interface FieldPropsProps {
   ctx?: FormContext
   problems?: string[]
   readOnly?: boolean
+  /** Leave out what only the help center uses: customer visibility and issue field mapping (forms on issues). */
+  plain?: boolean
   onChange: (patch: Partial<FieldDef>) => void
   onRelabel: (label: string) => void
   onRekey: (key: string) => void
@@ -53,7 +55,7 @@ interface FieldPropsProps {
 const TEXTUAL = ['text', 'textarea', 'url', 'email', 'user']
 const num = (v: string): number | undefined => (v.trim() === '' || Number.isNaN(Number(v)) ? undefined : Number(v))
 
-export function FieldProperties({ fields, index, ctx, problems, readOnly, onChange, onRelabel, onRekey }: FieldPropsProps) {
+export function FieldProperties({ fields, index, ctx, problems, readOnly, plain, onChange, onRelabel, onRekey }: FieldPropsProps) {
   const { tr } = useI18n();
 
   const f = fields[index]
@@ -101,7 +103,7 @@ export function FieldProperties({ fields, index, ctx, problems, readOnly, onChan
           {f.type !== 'checkbox' && (
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!f.required && !f.internal} disabled={f.internal} onChange={(e) => onChange({ required: e.target.checked || undefined })} />{tr('Required')}</label>
           )}
-          {valueField && (
+          {valueField && !plain && (
             <label className="flex items-start gap-2 text-sm">
               <input type="checkbox" className="mt-1" checked={!f.internal} onChange={(e) => onChange({ internal: e.target.checked ? undefined : true, ...(e.target.checked ? {} : { required: undefined }) })} />
               <span>{tr('Visible to customers')}<span className="block text-xs text-[var(--text-tertiary)]">{tr('Untick to keep this an internal field. Customers never see it and cannot fill it in; its default is applied.')}</span></span>
@@ -173,7 +175,7 @@ export function FieldProperties({ fields, index, ctx, problems, readOnly, onChan
       </div>
 
       {/* mapping */}
-      {!layout && f.type !== 'attachment' && (
+      {!layout && !plain && f.type !== 'attachment' && (
         <div className="space-y-2">
           <h4 className="text-sm font-medium">{tr('Issue field mapping')}</h4>
           <Row id={`${idp}-map`} label={tr('Save the answer to')}>

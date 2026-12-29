@@ -3885,7 +3885,6 @@ export const autoZh: Record<string, string> = {
   "Slack commands": "Slack 命令",
   "Slack commands are off": "Slack 命令已关闭",
   "Slack commands are on": "Slack 命令已开启",
-  "Slash commands and interactive Slack apps are not supported; these are one-way incoming webhooks.": "不支持斜杠命令和交互式 Slack 应用；这些是单向传入 Webhook。",
   "Slides": "幻灯片",
   "Slowest queries": "最慢的查询",
   "Slug (cannot be changed later)": "标识符（之后无法更改）",
@@ -5336,4 +5335,9 @@ export const autoZh: Record<string, string> = {
   "Powered by AI · only shows issues you can see": "AI驱动 · 仅显示您可以看到的问题",
   'Backlog insights and sprint suggestions': '待办分析和冲刺建议',
   'Ask Veqsio: natural-language issue search': 'Ask Veqsio：自然语言问题搜索',
+  "Email rules": "邮件规则",
+  "What happens to inbound email": "收到的邮件如何处理",
+  "Ordered processing rules for inbound email: route, set fields, comment or ignore, with a dry run and a processing log.": "按顺序处理收到的邮件：分派、填写字段、添加评论或忽略，支持试运行和处理日志。",
+  "Channels and content": "渠道与内容",
+  "Service levels": "服务级别",
 }

@@ -229,7 +229,7 @@ export interface CommentItem {
   internal?: boolean
   /** Id of the comment this one replies to (null for top-level comments). */
   parentId?: string | null
-  reactions?: Array<{ emoji: string; count: number; me: boolean }>
+  reactions?: Array<{ emoji: string; count: number; me: boolean; users?: string[] }>
   created: string
   updated: string
 }
@@ -290,6 +290,8 @@ export function useIssues(jql = '', enabled = true) {
     queryKey: ['issues', 'search', jql],
     queryFn: () => fetchJson<SearchResponse>(`/rest/api/2/search?jql=${encodeURIComponent(jql)}`),
     enabled,
+    // A query the server rejects (bad JQL) stays rejected: show the reason at once instead of retrying behind a skeleton.
+    retry: (count, err) => !/^4/.test(String((err as { status?: number }).status)) && count < 3,
     select,
   })
 }

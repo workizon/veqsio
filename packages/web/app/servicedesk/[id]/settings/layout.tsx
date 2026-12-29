@@ -1,12 +1,12 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
 import { useI18n } from '@/hooks/use-i18n'
 import Link from 'next/link'
 import { useParams, usePathname } from 'next/navigation'
 import { ArrowLeft } from 'lucide-react'
 import { AppLayout } from '@/components/app-layout'
-import { Spinner } from '@/components/spinner'
 import { useDesk } from '@/hooks/use-servicedesk-admin'
 
 interface NavItem { label: string; href: string; match: 'exact' | 'prefix' }
@@ -72,7 +72,7 @@ export default function DeskSettingsLayout({ children }: { children: React.React
           </div>
         </div>
 
-        {desk.isLoading && <div className="flex justify-center py-16"><Spinner size="lg" /></div>}
+        {desk.isLoading && <ListSkeleton />}
         {desk.error && <div role="alert" className="text-[var(--error)]">{desk.error.message}</div>}
 
         {desk.data && (
@@ -81,7 +81,7 @@ export default function DeskSettingsLayout({ children }: { children: React.React
               <Link href={`${base}/settings/request-types`} className="inline-flex items-center gap-1 text-sm text-[var(--brand-500)] hover:underline">
                 <ArrowLeft className="w-4 h-4" aria-hidden /> {tr('All request types')} </Link>
             ) : (
-              <nav aria-label={tr('Service desk settings')} className="veqsio-card p-2 h-fit space-y-3">
+              <nav aria-label={tr('Service desk settings')} className="h-fit space-y-3 self-start border-r border-[var(--surface-3)] pr-3">
                 {navItems(base).map((group) => (
                   <div key={group.heading}>
                     <div className="px-3 pt-1 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">{tr(group.heading)}</div>

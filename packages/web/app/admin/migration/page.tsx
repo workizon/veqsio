@@ -18,6 +18,7 @@ const SOURCES: Source[] = [
   { id: 'clickup', name: 'ClickUp', href: '/admin/migration/clickup', kind: 'Live connection (token)', description: 'Spaces, folders, lists, tasks, subtasks, comments, tags and time estimates.' },
   { id: 'redmine', name: 'Redmine', href: '/admin/migration/redmine', kind: 'Live connection (API key)', description: 'Projects, issues, comments, history, attachments, time entries, versions, relations, groups and wikis (Textile or Markdown).' },
   { id: 'csv', name: 'CSV file', href: '/admin/import/csv', kind: 'File upload (CSV)', description: 'Jira, Asana, ClickUp, Linear or spreadsheet exports with a column mapping step and a validation run.' },
+  { id: 'confluence', name: 'Confluence (Pages)', href: '/admin/migration/confluence', kind: 'File upload (ZIP) or live connection', description: 'A space export or Confluence Cloud with an API token: page tree, formatting, links, pictures and attachments; repeatable without duplicates.' },
   { id: 'wiki', name: 'Wiki import: Confluence, XWiki, MediaWiki, DokuWiki, Markdown (Pages)', href: '/admin/migration/wiki', kind: 'File upload (ZIP / XAR / XML)', description: 'Wiki pages with hierarchy, formatting, tables, code, panels and pictures; a preview shows what cannot be converted.' },
   { id: 'json', name: 'JSON file', href: '/admin/migration/json', kind: 'File upload (JSON)', description: 'A documented simple schema for scripts and tools without their own importer.' },
 ]

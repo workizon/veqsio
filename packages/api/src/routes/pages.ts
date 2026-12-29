@@ -24,7 +24,11 @@ import { canEditInherited, canLockPage, canManageInherited, canManageRestriction
 import { PAGE_IMAGE_MAX_BYTES, imageNameFromKey, pageImageScope, pageImageKey, pageImageUrl, parsePageImageName } from '../pages/images';
 import { sniff } from '../migration/rest/avatars';
 import { getSignedDownloadUrl, uploadFile } from '../storage/service';
+import { pageAccessChanged, pageWritten } from '../pages/collab-events';
 import { descendantIds, nextPosition, reorderSiblings, wouldCreateCycle } from '../pages/tree';
+import { unpublishHidden } from '../pages/publish';
+import { onPageComment, onPageCommentEdited, onPageCreated, onPageEdited } from '../pages/notify';
+import { registerPageWatchRoutes } from './page-watch';
 
 type User = typeof schema.users.$inferSelect;
 type PageRow = typeof schema.pages.$inferSelect;
@@ -42,7 +46,7 @@ const badRequest = (e: z.ZodError) => ({ errorMessages: e.issues.map((i) => `${i
 
 /* ------------------------------ access ------------------------------ */
 
-interface Loaded {
+export interface Loaded {
   row: PageRow;
   projectKey: string | null;
   projectName: string | null;
@@ -127,7 +131,7 @@ async function projectOf(key: string) {
 }
 
 /** Loads a page and the caller's rights on it; null when it does not exist or the caller may not see it. */
-async function loadPage(user: User, id: number): Promise<Loaded | null> {
+export async function loadPage(user: User, id: number): Promise<Loaded | null> {
   const [r] = await db
     .select({ row: schema.pages, projectKey: schema.projects.projectKey, projectName: schema.projects.name, authorName: schema.users.displayName })
     .from(schema.pages)
@@ -165,7 +169,9 @@ async function loadPage(user: User, id: number): Promise<Loaded | null> {
   };
 }
 
-const idOf = (v: string) => { const n = Number(v); return Number.isInteger(n) && n > 0 && n < 2147483647 ? n : null; };
+export const idOf = (v: string) => { const n = Number(v); return Number.isInteger(n) && n > 0 && n < 2147483647 ? n : null; };
+
+registerPageWatchRoutes(app, async (user, param) => { const id = idOf(param); return id && (await loadPage(user, id)) ? id : null; });
 
 const scopeWhere = (projectId: number | null) => (projectId === null ? isNull(schema.pages.projectId) : eq(schema.pages.projectId, projectId));
 
@@ -325,6 +331,7 @@ app.post('/rest/api/2/pages', requireAuth, async (c) => {
     await tx.insert(schema.pageVersions).values({ pageId: row.id, version: 1, title: row.title, body, authorId: user.id, addedLines: diffSummary('', body).added, removedLines: 0 });
     return row;
   });
+  await onPageCreated(created, user);
   return c.json({ id: created.id, version: created.version }, 201);
 });
 
@@ -442,6 +449,8 @@ app.put('/rest/api/2/pages/:id/restrictions', requireAuth, async (c) => {
     ];
     if (values.length) await tx.insert(schema.pageRestrictions).values(values);
   });
+  await unpublishHidden(page.row.id);
+  await pageAccessChanged();
   return c.json({ view, edit, restricted: { view: view.length > 0, edit: edit.length > 0 } });
 });
 
@@ -455,7 +464,7 @@ const updateBody = z.object({
 
 /** Writes a new version (page row plus history row) atomically; returns null when the page changed in the meantime. */
 async function writeVersion(page: PageRow, user: User, next: { title: string; body: string }, restoredFrom?: number) {
-  return db.transaction(async (tx) => {
+  const saved = await db.transaction(async (tx) => {
     const version = page.version + 1;
     const [row] = await tx.update(schema.pages)
       .set({ title: next.title, body: next.body, version, updatedBy: user.id, updatedAt: new Date() })
@@ -468,9 +477,11 @@ async function writeVersion(page: PageRow, user: User, next: { title: string; bo
     });
     return row;
   });
+  if (saved) await onPageEdited(page, saved, user);
+  return saved;
 }
 
-const conflict = (current: number) => ({ errorMessages: ['The page was changed by someone else. Reload it before saving.'], currentVersion: current });
+const conflict= (current: number) => ({ errorMessages: ['The page was changed by someone else. Reload it before saving.'], currentVersion: current });
 
 app.put('/rest/api/2/pages/:id', requireAuth, async (c) => {
   const user = c.get('user')!;
@@ -497,7 +508,9 @@ app.put('/rest/api/2/pages/:id', requireAuth, async (c) => {
     const row = await writeVersion(current, user, { title: b.title ?? current.title, body: b.body ?? current.body });
     if (!row) return c.json(conflict((await loadPage(user, current.id))?.row.version ?? current.version), 409);
     current = row;
+    await pageWritten({ pageId: current.id, version: current.version, title: current.title, userId: user.id, epoch: c.req.header('X-Collab-Epoch')?.slice(0, 100) || null });
   }
+  if (b.locked !== undefined && b.locked !== page.row.locked) await pageAccessChanged();
   return c.json({ id: current.id, version: current.version, locked: current.locked, changed: contentChange });
 });
 
@@ -506,6 +519,8 @@ app.put('/rest/api/2/pages/:id', requireAuth, async (c) => {
 const moveBody = z.object({
   parentId: z.number().int().positive().nullable(),
   index: z.number().int().min(0).max(100000).optional(),
+  /** drag and drop: put the page before this sibling (wins over index; siblings the caller cannot see do not shift it) */
+  beforeId: z.number().int().positive().optional(),
 }).strict();
 
 app.post('/rest/api/2/pages/:id/move', requireAuth, async (c) => {
@@ -517,7 +532,7 @@ app.post('/rest/api/2/pages/:id/move', requireAuth, async (c) => {
   if (page.row.archivedAt) return c.json({ errorMessages: ['The page is archived; restore it first'] }, 409);
   const parsed = moveBody.safeParse(await c.req.json().catch(() => null));
   if (!parsed.success) return c.json(badRequest(parsed.error), 400);
-  const { parentId, index } = parsed.data;
+  const { parentId, index, beforeId } = parsed.data;
 
   const scope = await db.select({ id: schema.pages.id, parentId: schema.pages.parentId, position: schema.pages.position, title: schema.pages.title, archivedAt: schema.pages.archivedAt })
     .from(schema.pages).where(scopeWhere(page.row.projectId));
@@ -532,7 +547,8 @@ app.post('/rest/api/2/pages/:id/move', requireAuth, async (c) => {
   if (wouldCreateCycle(live, page.row.id, parentId)) return c.json({ errorMessages: ['A page cannot be moved below itself'] }, 400);
 
   const siblings = live.filter((p) => p.parentId === parentId);
-  const order = reorderSiblings(siblings, page.row.id, index ?? siblings.length);
+  const before = beforeId === undefined ? -1 : reorderSiblings(siblings, page.row.id, siblings.length).filter((x) => x !== page.row.id).indexOf(beforeId);
+  const order = reorderSiblings(siblings, page.row.id, before >= 0 ? before : index ?? siblings.length);
   await db.transaction(async (tx) => {
     for (let i = 0; i < order.length; i++) {
       const pid = order[i];
@@ -542,6 +558,8 @@ app.post('/rest/api/2/pages/:id/move', requireAuth, async (c) => {
       await tx.update(schema.pages).set(patch).where(eq(schema.pages.id, pid));
     }
   });
+  await unpublishHidden(page.row.id);
+  await pageAccessChanged();
   return c.json({ id: page.row.id, parentId, position: order.indexOf(page.row.id) });
 });
 
@@ -557,6 +575,8 @@ app.post('/rest/api/2/pages/:id/archive', requireAuth, async (c) => {
   const ids = [page.row.id, ...descendantIds(scope, page.row.id).filter((d) => !scope.find((s) => s.id === d)?.archivedAt)];
   const at = new Date();
   await db.update(schema.pages).set({ archivedAt: at }).where(inArray(schema.pages.id, ids));
+  await unpublishHidden(page.row.id);
+  await pageAccessChanged();
   return c.json({ id: page.row.id, archived: true, count: ids.length });
 });
 
@@ -653,6 +673,7 @@ app.post('/rest/api/2/pages/:id/versions/:versionId/restore', requireAuth, async
   if (v.title === page.row.title && v.body === page.row.body) return c.json({ id: page.row.id, version: page.row.version, changed: false });
   const row = await writeVersion(page.row, user, { title: v.title, body: v.body }, v.version);
   if (!row) return c.json(conflict(page.row.version), 409);
+  await pageWritten({ pageId: row.id, version: row.version, title: row.title, userId: user.id, epoch: null });
   return c.json({ id: row.id, version: row.version, changed: true });
 });
 
@@ -662,6 +683,9 @@ const commentBody = z.object({
   body: z.string().trim().min(1).max(20_000),
   parentId: z.number().int().positive().nullable().optional(),
   quote: z.string().trim().max(2_000).nullable().optional(),
+  /** text right before and after the quote, to find the same place again */
+  anchorPrefix: z.string().max(200).nullable().optional(),
+  anchorSuffix: z.string().max(200).nullable().optional(),
 }).strict();
 const commentEdit = z.object({ body: z.string().trim().min(1).max(20_000) }).strict();
 
@@ -679,7 +703,7 @@ app.get('/rest/api/2/pages/:id/comments', requireAuth, async (c) => {
     .limit(1000);
   return c.json({
     comments: rows.map((r) => ({
-      id: r.c.id, parentId: r.c.parentId, body: r.c.body, quote: r.c.quote, createdAt: r.c.createdAt, updatedAt: r.c.updatedAt,
+      id: r.c.id, parentId: r.c.parentId, body: r.c.body, quote: r.c.quote, anchorPrefix: r.c.anchorPrefix, anchorSuffix: r.c.anchorSuffix, resolvedAt: r.c.resolvedAt, createdAt: r.c.createdAt, updatedAt: r.c.updatedAt,
       author: r.c.authorId ? { id: r.c.authorId, displayName: r.authorName } : null,
       canEdit: r.c.authorId === user.id, canDelete: r.c.authorId === user.id || page.canModerate,
     })),
@@ -700,7 +724,9 @@ app.post('/rest/api/2/pages/:id/comments', requireAuth, async (c) => {
     if (!parent) return c.json({ errorMessages: ['Parent comment not found'] }, 400);
     if (parent.parentId) return c.json({ errorMessages: ['Replies can only be added to top-level comments'] }, 400);
   }
-  const [row] = await db.insert(schema.pageComments).values({ pageId: page.row.id, parentId: b.parentId ?? null, authorId: user.id, body: b.body, quote: b.quote || null }).returning();
+  const [row] = await db.insert(schema.pageComments).values({ pageId: page.row.id, parentId: b.parentId ?? null, authorId: user.id, body: b.body, quote: b.quote || null,
+    anchorPrefix: b.quote ? b.anchorPrefix || null : null, anchorSuffix: b.quote ? b.anchorSuffix || null : null }).returning();
+  await onPageComment(page.row, row, user);
   return c.json({ id: row.id }, 201);
 });
 
@@ -720,6 +746,7 @@ app.put('/rest/api/2/pages/:id/comments/:commentId', requireAuth, async (c) => {
   const parsed = commentEdit.safeParse(await c.req.json().catch(() => null));
   if (!parsed.success) return c.json(badRequest(parsed.error), 400);
   await db.update(schema.pageComments).set({ body: parsed.data.body, updatedAt: new Date() }).where(eq(schema.pageComments.id, comment.id));
+  await onPageCommentEdited(page.row, comment, parsed.data.body, user);
   return c.json({ id: comment.id });
 });
 

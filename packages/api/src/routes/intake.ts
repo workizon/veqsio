@@ -8,6 +8,8 @@
  *  - Public form (/rest/public/intake/:slug): anonymous, unguessable slug, honeypot + per-IP and per-slug limits + size limits.
  *  - Email webhook (POST /rest/api/2/intake/:slug/email): shared secret, reuses the service desk email helpers.
  */
+import { runInboundMailHooks } from '../modules/hooks'
+import { recipientAddresses } from '../servicedesk/email-routing'
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { and, asc, desc, eq, ilike, or, sql } from 'drizzle-orm'
@@ -360,6 +362,14 @@ app.post('/rest/api/2/intake/:slug/email', async (c) => {
   const subject = sanitizeSubject(msg.subject)
   // Auto-replies and bulk mail would create noise (and loops with the requester notifications).
   if (detectAutoReply(msg.headers, subject)) return c.json({ status: 'rejected' })
+
+  // Inbound mail rules (a module). Without a matching rule the mail goes to the triage queue as before.
+  const headers = Object.fromEntries(Object.entries(msg.headers ?? {}).map(([k, v]) => [k.toLowerCase(), v]))
+  const decision = await runInboundMailHooks({
+    channel: 'intake', projectId: s.projectId, from, fromRaw: msg.from, recipients: recipientAddresses(headers), subject, text: cleanBody(msg.text),
+    headers, messageId: msg.messageId, attachments: [], replyToKey: null, senderAllowed: true,
+  })
+  if (decision?.kind === 'handled') return c.json({ status: decision.status }, decision.status === 'created' ? 201 : 200)
 
   const name = /^\s*"?([^"<]{1,100}?)"?\s*</.exec(msg.from)?.[1]?.trim() ?? ''
   const v = validateSubmission(

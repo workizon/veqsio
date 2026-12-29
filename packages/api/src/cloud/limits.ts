@@ -49,7 +49,8 @@ export function invalidateStorageUsage() { storageCache = null; }
 export async function storageUsage(): Promise<{ bytes: number; files: number }> {
   if (storageCache && Date.now() - storageCache.at < 30_000) return storageCache;
   const [r] = await db.select({ bytes: sql<string>`coalesce(sum(${schema.attachments.filesize}), 0)::bigint`, files: sql<number>`count(*)::int` }).from(schema.attachments);
-  storageCache = { at: Date.now(), bytes: Number(r?.bytes ?? 0), files: r?.files ?? 0 };
+  const [p] = await db.select({ bytes: sql<string>`coalesce(sum(${schema.pageAttachments.size}), 0)::bigint`, files: sql<number>`count(*)::int` }).from(schema.pageAttachments);
+  storageCache = { at: Date.now(), bytes: Number(r?.bytes ?? 0) + Number(p?.bytes ?? 0), files: (r?.files ?? 0) + (p?.files ?? 0) };
   return storageCache;
 }
 

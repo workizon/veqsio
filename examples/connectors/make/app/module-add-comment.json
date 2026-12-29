@@ -1,0 +1,27 @@
+{
+  "label": "Add a comment",
+  "parameters": [
+    {
+      "name": "issueKey",
+      "label": "Issue key",
+      "type": "text",
+      "required": true
+    },
+    {
+      "name": "body",
+      "label": "Comment",
+      "type": "text",
+      "required": true
+    }
+  ],
+  "communication": {
+    "url": "/issue/{{parameters.issueKey}}/comment",
+    "method": "POST",
+    "body": {
+      "body": "{{parameters.body}}"
+    },
+    "response": {
+      "output": "{{body}}"
+    }
+  }
+}

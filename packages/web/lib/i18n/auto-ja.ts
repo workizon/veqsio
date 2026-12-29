@@ -3886,7 +3886,6 @@ export const autoJa: Record<string, string> = {
   "Slack commands": "Slack コマンド",
   "Slack commands are off": "Slack コマンドを無効にしました",
   "Slack commands are on": "Slack コマンドを有効にしました",
-  "Slash commands and interactive Slack apps are not supported; these are one-way incoming webhooks.": "スラッシュコマンドとインタラクティブな Slack アプリはサポートされていません。これらは一方向の受信 Webhook です。",
   "Slides": "スライド",
   "Slowest queries": "最も遅いクエリ",
   "Slug (cannot be changed later)": "スラッグ (後から変更できません)",
@@ -5339,4 +5338,9 @@ export const autoJa: Record<string, string> = {
   "Powered by AI · only shows issues you can see": "AI搭載・閲覧権限のある課題のみ表示",
   'Backlog insights and sprint suggestions': 'バックログ分析とスプリント提案',
   'Ask Veqsio: natural-language issue search': 'Ask Veqsio：自然な言葉での課題検索',
+  "Email rules": "メールルール",
+  "What happens to inbound email": "受信メールの扱い",
+  "Ordered processing rules for inbound email: route, set fields, comment or ignore, with a dry run and a processing log.": "受信メールを順序付きルールで処理します。振り分け、項目設定、コメント、無視に対応し、テスト実行と処理ログを備えます。",
+  "Channels and content": "チャネルとコンテンツ",
+  "Service levels": "サービスレベル",
 }

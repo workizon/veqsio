@@ -1,12 +1,12 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
 import { useI18n } from '@/hooks/use-i18n'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { AppLayout } from '@/components/app-layout'
 import { Breadcrumb } from '@/components/breadcrumb'
-import { Spinner } from '@/components/spinner'
 import { IntakeQueue } from '@/components/intake/intake-queue'
 import { useFeatures } from '@/hooks/use-features'
 import { useIntakeInfo } from '@/hooks/use-intake'
@@ -29,7 +29,7 @@ export default function ProjectIntakePage() {
           <p className="text-sm text-[var(--text-secondary)] mt-1">{tr('Requests and ideas waiting for triage. A submission becomes an issue only when you accept it.')}</p>
         </div>
         {features.loaded && !features.isEnabled('intake') && <p role="alert" className="veqsio-card p-6">{tr('Intake is switched off on this instance.')}</p>}
-        {info.isLoading && <div className="flex justify-center py-12"><Spinner size="lg" /></div>}
+        {info.isLoading && <ListSkeleton />}
         {info.error && <p role="alert" className="veqsio-card p-6 text-[var(--text-secondary)]">{tr('This project was not found, or you may not view it.')}</p>}
         {info.data && !info.data.enabled && (
           <div className="veqsio-card p-6 space-y-2">

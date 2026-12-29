@@ -36,7 +36,8 @@ export function isSafeImageUrl(raw: string): boolean {
   return /^https?:\/\/[^\s]/i.test(url) || /^\/(?!\/)/.test(url);
 }
 
-function createRenderer(): MD {
+/** Also used by the visual page editor (lib/editor/markdown.ts), so that both read a text the same way. */
+export function createRenderer(): MD {
   const md = new MarkdownIt({ html: false, linkify: true, breaks: true, typographer: false });
   md.validateLink = isSafeLinkUrl;
   const esc = md.utils.escapeHtml;

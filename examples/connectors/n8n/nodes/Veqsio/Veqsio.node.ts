@@ -152,7 +152,7 @@ export class Veqsio implements INodeType {
 				displayName: 'Limit',
 				name: 'limit',
 				type: 'number',
-				typeOptions: { minValue: 1, maxValue: 1000 },
+				typeOptions: { minValue: 1 },
 				default: 50,
 				description: 'Max number of results to return',
 				displayOptions: { show: { resource: ['issue'], operation: ['search'], returnAll: [false] } },

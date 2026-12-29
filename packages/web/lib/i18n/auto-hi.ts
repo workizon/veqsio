@@ -3886,7 +3886,6 @@ export const autoHi: Record<string, string> = {
   "Slack commands": "Slack कमांड",
   "Slack commands are off": "Slack कमांड बंद हैं",
   "Slack commands are on": "Slack कमांड चालू हैं",
-  "Slash commands and interactive Slack apps are not supported; these are one-way incoming webhooks.": "स्लैश कमांड और इंटरैक्टिव Slack ऐप समर्थित नहीं हैं; ये एकतरफ़ा इनकमिंग वेबहुक हैं।",
   "Slides": "स्लाइड",
   "Slowest queries": "सबसे धीमी क्वेरी",
   "Slug (cannot be changed later)": "स्लग (बाद में बदला नहीं जा सकता)",
@@ -5339,4 +5338,9 @@ export const autoHi: Record<string, string> = {
   "Powered by AI · only shows issues you can see": "AI संचालित · केवल वे मुद्दे दिखाता है जो आप देख सकते हैं",
   'Backlog insights and sprint suggestions': 'बैकलॉग विश्लेषण और स्प्रिंट सुझाव',
   'Ask Veqsio: natural-language issue search': 'Ask Veqsio: सामान्य भाषा में issue खोज',
+  "Email rules": "ईमेल नियम",
+  "What happens to inbound email": "आने वाली मेल का क्या हो",
+  "Ordered processing rules for inbound email: route, set fields, comment or ignore, with a dry run and a processing log.": "आने वाली मेल के क्रमबद्ध नियम: भेजना, फ़ील्ड भरना, टिप्पणी या अनदेखा करना, ट्रायल रन और प्रोसेसिंग लॉग के साथ।",
+  "Channels and content": "चैनल और सामग्री",
+  "Service levels": "सेवा स्तर",
 }

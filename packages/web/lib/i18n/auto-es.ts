@@ -3864,7 +3864,6 @@ export const autoEs: Record<string, string> = {
   "Slack commands": "Comandos de Slack",
   "Slack commands are off": "Los comandos de Slack están desactivados",
   "Slack commands are on": "Los comandos de Slack están activados",
-  "Slash commands and interactive Slack apps are not supported; these are one-way incoming webhooks.": "Los comandos con barra y las aplicaciones interactivas de Slack no son compatibles; son webhooks entrantes unidireccionales.",
   "Slowest queries": "Consultas más lentas",
   "Slug (cannot be changed later)": "Slug (no se puede cambiar después)",
   "Slug: 3-40 lowercase letters, digits or dashes": "Slug: de 3 a 40 letras minúsculas, dígitos o guiones",
@@ -5270,4 +5269,9 @@ export const autoEs: Record<string, string> = {
   "” does not exist in the target workflow. New status": "» no existe en el flujo de trabajo de destino. Nuevo estado",
   "” to “": "» a «",
   "← Import from other tools": "← Importar desde otras herramientas",
+  "Email rules": "Reglas de correo",
+  "What happens to inbound email": "Qué ocurre con el correo entrante",
+  "Ordered processing rules for inbound email: route, set fields, comment or ignore, with a dry run and a processing log.": "Reglas ordenadas para el correo entrante: dirigir, rellenar campos, comentar o ignorar, con prueba en seco y registro de procesamiento.",
+  "Channels and content": "Canales y contenido",
+  "Service levels": "Niveles de servicio",
 }

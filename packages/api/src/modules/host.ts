@@ -23,7 +23,7 @@ import { hasFeature, getLicenseInfo } from '../license'
 import { hasGlobalPermission, hasProjectPermission } from '../rbac/service'
 import { requireAuth, type AppContext } from '../auth/middleware'
 import { runModuleMigrations } from './migrations'
-import { registerWorklogGuard, registerTransitionCheck, registerRequestCreatedHook, registerCalendarSource, unregisterHooks } from './hooks'
+import { registerWorklogGuard, registerTransitionCheck, registerRequestCreatedHook, registerCalendarSource, registerInboundMailHook, registerDoneCheck, unregisterHooks } from './hooks'
 import { coreServices } from './core-services'
 import { registerDeskTemplate } from '../servicedesk/template-registry'
 
@@ -142,6 +142,22 @@ async function discover(): Promise<void> {
             if (!(await isServing(manifest.id))) return
             await ensureReady(e)
             await afterRequest(info as never, ctx)
+          })
+        }
+        const inbound = def.hooks?.inboundMail
+        if (inbound) {
+          registerInboundMailHook(manifest.id, async (info) => {
+            if (!(await isServing(manifest.id))) return null
+            await ensureReady(e)
+            return inbound(info, ctx)
+          })
+        }
+        const done = def.hooks?.beforeIssueDone
+        if (done) {
+          registerDoneCheck(manifest.id, async (input) => {
+            if (!(await isServing(manifest.id))) return null
+            await ensureReady(e)
+            return done(input as never, ctx)
           })
         }
         const calendar = def.hooks?.calendarEvents

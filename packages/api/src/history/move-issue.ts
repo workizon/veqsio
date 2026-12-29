@@ -13,6 +13,7 @@
  *
  * `planMove` only reads (the preview); `applyMove` runs the same plan and writes it.
  */
+import { checklistBlocker } from '../checklists/gate';
 import { and, eq, inArray } from 'drizzle-orm';
 import * as schema from '@veqsio/db';
 import { db } from '../db';
@@ -185,8 +186,14 @@ export async function planMove(issueKey: string, input: MoveInput): Promise<Move
     const becomes = kept ? st.name : (wf!.rows.find((r) => r.id === wf!.initialId)?.name ?? st.name);
     if (allowedIds && !allowedIds.has(s.issueTypeId)) blockers.push(`The sub-task ${s.issueKey} has a type that ${toProject.name} does not offer.`);
     subtasks.push({ key: s.issueKey, summary: s.summary, status: st.name, becomes });
+    const subBlocked = !kept && wf!.initialId ? await checklistBlocker(db, s.id, s.statusId, wf!.initialId, toProject.id) : null;
+    if (subBlocked) blockers.push(`${s.issueKey}: ${subBlocked}`);
   }
   if (subtasks.length) warnings.push(`${subtasks.length} sub-task(s) move with the issue${subtasks.some((x) => x.status !== x.becomes) ? '; those whose status is not in their new workflow start in its initial status' : ''}.`);
+
+  // a status mapping must not carry the issue into Done past its checklist
+  const unchecked = target ? await checklistBlocker(db, issue.id, issue.statusId, target.id, toProject.id) : null;
+  if (unchecked) blockers.push(unchecked);
 
   return {
     issueId: issue.id, issueKey: issue.issueKey,

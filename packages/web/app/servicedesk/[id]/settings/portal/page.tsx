@@ -1,12 +1,12 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
 import { useI18n } from '@/hooks/use-i18n'
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
-import { Spinner } from '@/components/spinner'
 import { toast } from '@/components/toast'
 import { useDesk, useDeskAdmin, usePortalSettings, useRemovePortalImage, useSavePortalSettings, useUpdateDesk, useUploadPortalImage, type PortalImageSlot } from '@/hooks/use-servicedesk-admin'
 
@@ -64,10 +64,10 @@ export default function PortalSettingsPage() {
     } catch (err) { setError((err as Error).message) }
   }
 
-  if (!desk.data || !settings.data) return <Spinner />
+  if (!desk.data || !settings.data) return <ListSkeleton />
   return (
-    <div className="space-y-6 max-w-2xl">
-      <section className="veqsio-card p-5 space-y-3" aria-labelledby="avail">
+    <div className="divide-y divide-[var(--surface-3)] [&>*]:py-6 [&>*:first-child]:pt-0">
+      <section className="space-y-3" aria-labelledby="avail">
         <h2 id="avail" className="text-heading-2">{tr('Availability')}</h2>
         <label className="flex items-start gap-2 text-sm">
           <input type="checkbox" className="mt-1" disabled={!isAdmin || updateDesk.isPending} checked={desk.data.enabled} onChange={(e) => updateDesk.mutate({ enabled: e.target.checked }, { onError: (er) => toast(er.message, 'error') })} />
@@ -80,7 +80,7 @@ export default function PortalSettingsPage() {
         <p className="text-sm">{tr('Portal address:')} <Link className="text-[var(--brand-500)] hover:underline font-mono" href={`/portal/${desk.data.slug}`}>/portal/{desk.data.slug}</Link></p>
       </section>
 
-      <section className="veqsio-card p-5 space-y-4" aria-labelledby="pictures">
+      <section className="space-y-4" aria-labelledby="pictures">
         <h2 id="pictures" className="text-heading-2">{tr('Logo and banner')}</h2>
         <p className="text-xs text-[var(--text-tertiary)]">{tr('PNG, JPEG, GIF or WebP, up to 2 MB. The logo appears in the portal header, the banner across the top of the portal home page.')}</p>
         {([
@@ -107,7 +107,7 @@ export default function PortalSettingsPage() {
         ))}
       </section>
 
-      <form onSubmit={onSave} className="veqsio-card p-5 space-y-4" aria-label={tr('Portal content')}>
+      <form onSubmit={onSave} className="space-y-4" aria-label={tr('Portal content')}>
         <h2 className="text-heading-2">{tr('Portal content')}</h2>
         <fieldset disabled={!isAdmin} className="space-y-4">
           <label className="block space-y-1">

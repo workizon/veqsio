@@ -134,7 +134,7 @@ describe('definition validation', () => {
       { key: 'sel', label: 'Sel', type: 'select' },
       { key: 'b', label: 'B', type: 'text', visibleWhen: { field: 'later', value: 'x' } },
       { key: 'later', label: 'Later', type: 'text' },
-      { key: 'p', label: 'P', type: 'text', validation: { pattern: '(a+)+$' } },
+      { key: 'p', label: 'P', type: 'text', validation: { pattern: '(?=a)' } },
       { key: 'n', label: 'N', type: 'text', validation: { min: 1 } },
     ])
     expect(p.join('|')).toContain('duplicate field key')
@@ -168,7 +168,11 @@ describe('definition validation', () => {
     expect(isSafeFieldKey('__proto__')).toBe(false)
     expect(isSafeFieldKey('toString')).toBe(false)
     expect(isSafeFieldKey('orderNo')).toBe(true)
-    expect(safePattern('^[a-z]+$')).toBeInstanceOf(RegExp)
+    expect(safePattern('^[a-z]+$')!.test('abc')).toBe(true)
+    // a pattern that would hang a backtracking engine answers at once
+    expect(safePattern('^a*a*a*a*a*a*a*a*b$')!.test('a'.repeat(5000) + '!')).toBe(false)
+    expect(safePattern('^((a|a))+$')!.test('a'.repeat(5000) + '!')).toBe(false)
+    expect(safePattern('(?=a)')).toBeNull()
     expect(safePattern('[')).toBeNull()
     expect(safePattern('x'.repeat(201))).toBeNull()
   })

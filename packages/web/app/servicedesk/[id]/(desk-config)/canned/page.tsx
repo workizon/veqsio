@@ -1,6 +1,7 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
 import { useI18n } from '@/hooks/use-i18n'
 import { RichTextEditor } from '@/components/rich-text-editor'
 import { useState } from 'react'
@@ -8,7 +9,6 @@ import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { AppLayout } from '@/components/app-layout'
 import { PageHeader } from '@/components/page-header'
-import { Spinner } from '@/components/spinner'
 import { uploadCannedImage, useCannedResponses, useDeleteCanned, useDesks, useSaveCanned } from '@/hooks/use-servicedesk'
 import { RichText } from '@/components/rich-text'
 import { confirmDialog } from '@/components/dialogs'
@@ -37,7 +37,7 @@ export default function CannedResponsesPage() {
           {tr('Reusable replies for agents. Placeholders:')} <code>{'{{customer.name}}'}</code>, <code>{'{{issue.key}}'}</code>.
         </p>
 
-        {canned.isLoading && <Spinner />}
+        {canned.isLoading && <ListSkeleton />}
         {canned.error && <div role="alert" className="text-[var(--error)]">{canned.error.message}</div>}
 
         <ul className="space-y-2">

@@ -3863,7 +3863,6 @@ export const autoDe: Record<string, string> = {
   "Slack commands": "Slack-Befehle",
   "Slack commands are off": "Slack-Befehle sind deaktiviert",
   "Slack commands are on": "Slack-Befehle sind aktiviert",
-  "Slash commands and interactive Slack apps are not supported; these are one-way incoming webhooks.": "Slash-Befehle und interaktive Slack-Apps werden nicht unterstützt; dies sind einseitige eingehende Webhooks.",
   "Slowest queries": "Langsamste Abfragen",
   "Slug (cannot be changed later)": "Slug (später nicht änderbar)",
   "Slug: 3-40 lowercase letters, digits or dashes": "Slug: 3–40 Kleinbuchstaben, Ziffern oder Bindestriche",
@@ -5271,4 +5270,9 @@ export const autoDe: Record<string, string> = {
   "” does not exist in the target workflow. New status": "“ existiert im Ziel-Workflow nicht. Neuer Status",
   "” to “": "“ zu „",
   "← Import from other tools": "← Import aus anderen Tools",
+  "Email rules": "E-Mail-Regeln",
+  "What happens to inbound email": "Was mit eingehenden E-Mails passiert",
+  "Ordered processing rules for inbound email: route, set fields, comment or ignore, with a dry run and a processing log.": "Geordnete Verarbeitungsregeln für eingehende E-Mails: zuweisen, Felder setzen, kommentieren oder ignorieren, mit Testlauf und Verarbeitungsprotokoll.",
+  "Channels and content": "Kanäle und Inhalte",
+  "Service levels": "Service-Levels",
 }

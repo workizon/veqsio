@@ -1,14 +1,14 @@
 'use client'
 
 
+import { PageSkeleton } from '@/components/skeleton'
+import { PageHeader } from '@/components/page-header'
 import { useI18n } from '@/hooks/use-i18n'
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AppLayout } from '@/components/app-layout'
-import { Breadcrumb } from '@/components/breadcrumb'
-import { Spinner } from '@/components/spinner'
 import { toast } from '@/components/toast'
 import { confirmDialog } from '@/components/dialogs'
 
@@ -47,14 +47,13 @@ export default function CustomerPage() {
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['customers'] }); router.push('/customers') },
     onError: (e: Error) => toast(e.message, 'error'),
   })
-  if (q.isLoading) return <AppLayout><Spinner /></AppLayout>
+  if (q.isLoading) return <AppLayout><PageSkeleton /></AppLayout>
   if (q.error || !q.data) return <AppLayout><p role="alert" className="p-6 text-sm text-[var(--error)]">{(q.error as Error)?.message ?? tr('Not found')}</p></AppLayout>
   const d = q.data
   const open = d.issues.filter((i) => i.statusCategory !== 'done')
   return (
     <AppLayout>
       <div className="space-y-5">
-        <Breadcrumb items={[{ label: tr('Customers'), href: '/customers' }, { label: d.name }]} />
         {editing ? (
           <div className="veqsio-card p-4 space-y-3">
             <input className="veqsio-input w-full" aria-label={tr('Name')} value={name} onChange={(e) => setName(e.target.value)} maxLength={200} />
@@ -67,14 +66,13 @@ export default function CustomerPage() {
             <div className="flex gap-2"><button className="veqsio-btn-primary" disabled={!name.trim() || save.isPending} onClick={() => save.mutate()}>{tr('Save')}</button><button className="veqsio-btn-ghost" onClick={() => setEditing(false)}>{tr('Cancel')}</button></div>
           </div>
         ) : (
-          <div className="flex items-start gap-3">
-            <div className="flex-1 min-w-0">
-              <h1 className="text-heading-1 text-[var(--text-primary)]">{d.name}</h1>
-              <p className="text-sm mt-1"><span className="text-[var(--warning)]" aria-label={tr('Importance {n} of 5', { n: d.importance })}>{'★'.repeat(d.importance)}{'☆'.repeat(5 - d.importance)}</span> · {d.annualRevenue === null ? tr('Revenue not set') : tr('{amount} per year', { amount: new Intl.NumberFormat(undefined, { style: 'currency', currency: d.currency, maximumFractionDigits: 0 }).format(d.annualRevenue) })}</p>
-              {d.description && <p className="text-sm text-[var(--text-secondary)] mt-1">{d.description}</p>}
-            </div>
-            {d.canEdit && <><button className="veqsio-btn-secondary" onClick={() => start(d)}>{tr('Edit')}</button><button className="veqsio-btn-ghost" onClick={async () => { if ((await confirmDialog(tr('Delete customer "{name}"? The issues stay.', { name: d.name })))) remove.mutate() }}>{tr('Delete')}</button></>}
-          </div>
+          <PageHeader
+            title={d.name}
+            breadcrumb={[{ label: tr('Customers'), href: '/customers' }, { label: d.name }]}
+            description={<><span className="block"><span className="text-[var(--warning)]" aria-label={tr('Importance {n} of 5', { n: d.importance })}>{'★'.repeat(d.importance)}{'☆'.repeat(5 - d.importance)}</span> · {d.annualRevenue === null ? tr('Revenue not set') : tr('{amount} per year', { amount: new Intl.NumberFormat(undefined, { style: 'currency', currency: d.currency, maximumFractionDigits: 0 }).format(d.annualRevenue) })}</span>
+              {d.description && <span className="block">{d.description}</span>}</>}
+            actions={<>{d.canEdit && <><button className="veqsio-btn-secondary" onClick={() => start(d)}>{tr('Edit')}</button><button className="veqsio-btn-ghost" onClick={async () => { if ((await confirmDialog(tr('Delete customer "{name}"? The issues stay.', { name: d.name })))) remove.mutate() }}>{tr('Delete')}</button></>}</>}
+          />
         )}
         <section aria-label={tr('Linked issues')}>
           <h2 className="text-sm font-medium mb-2">{tr('Linked issues (')}{open.length} {tr('open,')} {d.issues.length - open.length} {tr('done)')}</h2>

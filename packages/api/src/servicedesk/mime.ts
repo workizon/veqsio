@@ -20,6 +20,8 @@ export interface NormalizedMail {
   inReplyTo: string[]
   references: string[]
   attachments: InboundAttachment[]
+  /** Every header (lowercased name), capped; only for matching in inbound mail rules. */
+  allHeaders?: Record<string, string>
 }
 
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' }
@@ -76,6 +78,8 @@ export function normalizeParsed(p: ParsedMail, raw?: Uint8Array): NormalizedMail
   for (const k of KEPT_HEADERS) {
     if (p.headers.has(k)) headers[k] = flattenHeader(p.headers.get(k)).slice(0, 2000)
   }
+  const allHeaders: Record<string, string> = {}
+  for (const [k, v] of [...p.headers].slice(0, 200)) allHeaders[k.slice(0, 200)] = flattenHeader(v).slice(0, 2000)
   const text = (typeof p.text === 'string' && p.text.trim() ? p.text : typeof p.html === 'string' ? htmlToText(p.html) : '')
   const from = p.from?.value?.[0]
     ? (p.from.value[0].name ? `${p.from.value[0].name} <${p.from.value[0].address ?? ''}>` : p.from.value[0].address ?? '')
@@ -87,6 +91,7 @@ export function normalizeParsed(p: ParsedMail, raw?: Uint8Array): NormalizedMail
     subject: p.subject ?? '',
     text,
     headers,
+    allHeaders,
     inReplyTo: parseMessageIds(p.inReplyTo),
     references: parseMessageIds(p.references),
     attachments: (p.attachments ?? [])

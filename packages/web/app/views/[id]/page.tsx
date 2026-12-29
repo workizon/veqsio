@@ -1,6 +1,9 @@
 'use client'
 
 
+import { PageSkeleton } from '@/components/skeleton'
+import { ListSkeleton } from '@/components/skeleton'
+import { PageHeader } from '@/components/page-header'
 import { useI18n } from '@/hooks/use-i18n'
 import { useDismiss } from '@/hooks/use-dismiss'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -8,7 +11,6 @@ import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 import { ArrowDown, ArrowLeft, ArrowUp, Columns, Copy, Download, Pencil, Share2, Star, Trash2 } from 'lucide-react'
 import { AppLayout } from '@/components/app-layout'
-import { Spinner } from '@/components/spinner'
 import { Modal } from '@/components/modal'
 import { JqlInput } from '@/components/jql-input'
 import { ShareDialog } from '@/components/share-dialog'
@@ -77,13 +79,13 @@ export default function ViewPage() {
   const dirty = useMemo(() => !!(config && base && !configEquals(config, base)), [config, base])
   const patch = (p: Partial<ViewConfig>) => { setConfig((c) => (c ? { ...c, ...p } : c)); setPage(0) }
 
-  if (view.isLoading) return <AppLayout><Spinner /></AppLayout>
+  if (view.isLoading) return <AppLayout><PageSkeleton /></AppLayout>
   if (view.error || !view.data || !config) {
     return (
       <AppLayout>
         <div className="space-y-3">
           <Link href="/views" className="inline-flex items-center gap-1 text-sm text-[var(--brand-500)] hover:underline"><ArrowLeft className="h-4 w-4" aria-hidden /> {tr('All views')}</Link>
-          {view.error ? <p role="alert" className="text-[var(--error)]">{(view.error as Error).message === 'View not found' ? tr('This view does not exist or is not shared with you.') : (view.error as Error).message}</p> : <Spinner />}
+          {view.error ? <p role="alert" className="text-[var(--error)]">{(view.error as Error).message === 'View not found' ? tr('This view does not exist or is not shared with you.') : (view.error as Error).message}</p> : <ListSkeleton />}
         </div>
       </AppLayout>
     )
@@ -99,13 +101,11 @@ export default function ViewPage() {
   return (
     <AppLayout>
       <div className="space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <Link href="/views" className="inline-flex items-center gap-1 text-sm text-[var(--brand-500)] hover:underline"><ArrowLeft className="h-4 w-4" aria-hidden /> {tr('All views')}</Link>
-            <h1 className="text-heading-1 text-[var(--text-primary)] mt-1">{v.name}</h1>
-            {v.description && <p className="text-body text-[var(--text-secondary)]">{v.description}</p>}
-          </div>
-          <div className="flex flex-wrap items-center gap-1">
+        <PageHeader
+          title={v.name}
+          description={v.description || undefined}
+          breadcrumb={[{ label: tr('Views'), href: '/views' }, { label: v.name }]}
+          actions={<>
             <button className="veqsio-btn-ghost p-2" aria-pressed={v.favourite} aria-label={v.favourite ? tr('Remove from favourites') : tr('Add to favourites')} onClick={() => fav.mutate({ id, favourite: !v.favourite }, { onSuccess: () => view.refetch(), onError })}>
               <Star className={`h-4 w-4 ${v.favourite ? 'fill-[var(--warning)] text-[var(--warning)]' : ''}`} />
             </button>
@@ -127,8 +127,8 @@ export default function ViewPage() {
                 </ul>
               )}
             </div>
-          </div>
-        </div>
+          </>}
+        />
 
         {/* Query */}
         <form className="space-y-1" onSubmit={(e) => { e.preventDefault(); patch({ query: { ...config.query, jql: jqlText } }) }}>
@@ -142,7 +142,7 @@ export default function ViewPage() {
 
         {/* Controls */}
         <div className="flex flex-wrap items-end gap-4 rounded-lg border border-[var(--surface-3)] bg-[var(--surface-1)] p-3 text-sm">
-          <div role="group" aria-label={tr('Layout')} className="flex gap-1">
+          <div role="group" aria-label={tr('Layout')} className="flex flex-wrap gap-1">
             {LAYOUTS.map((l: Layout) => (
               <button key={l} aria-pressed={config.layout === l} className={config.layout === l ? 'veqsio-btn-primary' : 'veqsio-btn-secondary'} onClick={() => patch({ layout: l })}>{tr(LAYOUT_LABELS[l])}</button>
             ))}
@@ -203,7 +203,7 @@ export default function ViewPage() {
 
         {/* Result */}
         {result.error && <p role="alert" className="text-[var(--error)]">{(result.error as Error).message}</p>}
-        {result.isLoading && <Spinner />}
+        {result.isLoading && <ListSkeleton />}
         {result.data && (
           <div className={result.isFetching ? 'opacity-70 transition-opacity' : ''}>
             <ViewLayout issues={result.data.issues} groups={result.data.groups} config={config} onSort={(field) => patch({ sort: nextSort(config.sort, field) })} />

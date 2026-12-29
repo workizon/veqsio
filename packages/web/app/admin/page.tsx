@@ -264,7 +264,7 @@ function AdminPageInner() {
   return (
     <AppLayout>
       <div className="space-y-6">
-        <h1 className="text-heading-1 text-[var(--text-primary)]">{current?.label ?? tr('Administration')}</h1>
+        <PageHeader title={current?.label ?? tr('Administration')} />
         {current ? current.content : <p className="text-[var(--text-secondary)]">{tr('This page does not exist.')} <Link className="text-[var(--brand-600)] hover:underline" href="/admin">{tr('Back to administration')}</Link></p>}
       </div>
     </AppLayout>

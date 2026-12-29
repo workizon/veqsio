@@ -10,6 +10,7 @@ metadata:
     helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
 spec:
   backoffLimit: {{ .Values.migrations.backoffLimit }}
+  activeDeadlineSeconds: {{ .Values.migrations.activeDeadlineSeconds }}
   template:
     metadata:
       labels:
@@ -25,8 +26,24 @@ spec:
         - name: migrate
           image: {{ include "veqsio.image" (dict "Values" .Values "repo" .Values.image.api) }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
-          workingDir: /app
-          command: ["bun", "packages/db/migrate.ts"]
+          workingDir: /app/packages/db
+          command: ["sh", "-ec"]
+          args:
+            - |
+              bun migrate.ts
+              # Empty database: create the base data and the first administrator (seed.ts skips an initialised one).
+              if [ -n "${ADMIN_PASSWORD:-}" ]; then timeout 300 bun seed.ts; fi
+              # seed.ts exits 0 even when it fails, so check the result: without a user nobody can sign in.
+              bun -e '
+                import postgres from "postgres";
+                const sql = postgres(process.env.DATABASE_URL, { max: 1 });
+                const [{ n }] = await sql`select count(*)::int as n from users`;
+                await sql.end();
+                if (n === 0) {
+                  console.error("No users in the database: set admin.password (or ADMIN_PASSWORD in existingSecret) and install again.");
+                  process.exit(1);
+                }
+              '
           env:
             - name: NODE_ENV
               value: production
@@ -35,5 +52,13 @@ spec:
                 secretKeyRef:
                   name: {{ include "veqsio.secretName" . }}
                   key: DATABASE_URL
+            {{- range $k := list "ADMIN_PASSWORD" "ADMIN_EMAIL" }}
+            - name: {{ $k }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "veqsio.secretName" $ }}
+                  key: {{ $k }}
+                  optional: true
+            {{- end }}
           securityContext: {{ toYaml .Values.securityContext | nindent 12 }}
 {{- end }}

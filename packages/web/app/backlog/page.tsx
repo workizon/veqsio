@@ -26,6 +26,8 @@ import {
   CompleteSprintModal, CreateBoardModal, DeleteSprintModal, SprintFormModal, StartSprintModal,
 } from '@/components/backlog/sprint-dialogs'
 import { useBoards } from '@/hooks/use-boards'
+import { useFeatures } from '@/hooks/use-features'
+import { usePokerBoard } from '@/hooks/use-poker'
 import { useMyself, useProjectsList } from '@/hooks/use-issues'
 import {
   useCompleteSprint, useCreatePlanIssue, useCreateSprint, useDeleteSprint, useLoadMoreBacklog,
@@ -126,6 +128,9 @@ export default function BacklogPage() {
   }
 
   const planningQ = usePlanning(boardId)
+  const features = useFeatures()
+  // the request fails when planning poker is switched off for this project: then there is no link
+  const poker = usePokerBoard(boardId, features.loaded && features.isEnabled('poker'))
   // Live updates: other people moving issues or starting/completing sprints refresh this board's planning view
   useLiveInvalidation(boardId ? `board:${boardId}` : null, { queryKeys: [planningKey(boardId)], toastOthers: true })
   const data = planningQ.data
@@ -293,6 +298,7 @@ export default function BacklogPage() {
           ) : (
             <span className="text-body-sm text-[var(--text-secondary)] inline-flex items-center gap-1.5"><Layout className="w-4 h-4" aria-hidden="true" />{data.board.name}</span>
           )}
+          {poker.data && <Link href={`/backlog/poker?board=${boardId}`} className="veqsio-btn-secondary inline-flex items-center gap-2">{tr('Planning poker')}</Link>}
           <button type="button" onClick={() => setAutomationOpen(true)} className="veqsio-btn-secondary inline-flex items-center gap-2" title={tr('Create the next sprint automatically')}>{tr('Automation')}</button>
           <button type="button" onClick={() => setDialog({ kind: 'create-sprint' })} className="veqsio-btn-primary inline-flex items-center gap-2">
             <Plus className="w-4 h-4" aria-hidden="true" /> {tr('Create sprint')} </button>
@@ -329,8 +335,8 @@ export default function BacklogPage() {
     body = (
       <DndContext sensors={sensors} collisionDetection={collisions} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setDragKey(null)}>
         {/* Filters */}
-        <div role="search" className="flex flex-wrap items-center gap-2 p-3 bg-[var(--surface-0)] rounded-lg border border-[var(--surface-3)]">
-          <div className="flex items-center gap-2 flex-1 min-w-[200px]">
+        <div role="search" className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2 flex-1 min-w-[200px] rounded-lg border border-[var(--surface-3)] bg-[var(--surface-0)] px-3 py-1.5 focus-within:ring-2 focus-within:ring-[var(--brand-200)]">
             <Search className="w-4 h-4 text-[var(--text-tertiary)]" aria-hidden="true" />
             <input
               type="search"

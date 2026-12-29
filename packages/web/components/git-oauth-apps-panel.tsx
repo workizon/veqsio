@@ -26,7 +26,7 @@ export function GitOauthAppsPanel() {
   return (
     <div className="space-y-3" data-testid="git-oauth-apps">
       <p className="text-body-sm text-[var(--text-secondary)]">{tr('Register an OAuth application at your Git provider with this callback address, then enter its client id and secret here.')} <code className="break-all">{data.redirectUri}</code></p>
-      <ul className="divide-y divide-[var(--border-subtle)] text-body-sm">
+      <ul className="divide-y divide-[var(--surface-3)] text-body-sm">
         {data.apps.map((a) => (
           <li key={a.id} className="flex items-center gap-3 py-2">
             <span className="font-medium">{LABEL[a.provider]}</span>
@@ -37,17 +37,17 @@ export function GitOauthAppsPanel() {
       </ul>
       <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
         <label className="text-body-sm">{tr('Provider')}
-          <select className="veqsio-input mt-1" value={provider} onChange={(e) => setProvider(e.target.value as OAuthProvider)}>
+          <select className="veqsio-input mt-1 block w-full max-w-md" value={provider} onChange={(e) => setProvider(e.target.value as OAuthProvider)}>
             {(Object.keys(LABEL) as OAuthProvider[]).map((p) => <option key={p} value={p}>{LABEL[p]}</option>)}
           </select>
         </label>
         {provider !== 'bitbucket' && (
           <label className="text-body-sm">{tr('Server URL')} {provider === 'gitea' ? tr('(required)') : tr('(self-hosted only)')}
-            <input className="veqsio-input mt-1" type="url" required={provider === 'gitea'} value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} placeholder="https://git.example.com" />
+            <input className="veqsio-input mt-1 block w-full max-w-md" type="url" required={provider === 'gitea'} value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} placeholder="https://git.example.com" />
           </label>
         )}
-        <label className="text-body-sm">{tr('Client id')}<input className="veqsio-input mt-1" required value={clientId} onChange={(e) => setClientId(e.target.value)} /></label>
-        <label className="text-body-sm">{tr('Client secret')}<input className="veqsio-input mt-1" type="password" autoComplete="off" required value={secret} onChange={(e) => setSecret(e.target.value)} /></label>
+        <label className="text-body-sm">{tr('Client id')}<input className="veqsio-input mt-1 block w-full max-w-md" required value={clientId} onChange={(e) => setClientId(e.target.value)} /></label>
+        <label className="text-body-sm">{tr('Client secret')}<input className="veqsio-input mt-1 block w-full max-w-md" type="password" autoComplete="off" required value={secret} onChange={(e) => setSecret(e.target.value)} /></label>
         <div className="sm:col-span-2"><button type="submit" className="veqsio-btn-primary text-sm" disabled={save.isPending}>{tr('Save')}</button></div>
       </form>
     </div>

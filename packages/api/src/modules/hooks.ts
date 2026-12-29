@@ -2,7 +2,7 @@
  * Core extension point: veto hooks that modules register for core operations (currently worklogs).
  * Core services call `runWorklogGuards` before they write. A guard that throws vetoes the change (fail closed).
  */
-import type { WorklogChange, WorklogVeto, CalendarFeedInput, CalendarFeedEvent } from '@veqsio/sdk'
+import type { WorklogChange, WorklogVeto, CalendarFeedInput, CalendarFeedEvent, InboundMailInfo, InboundMailDecision } from '@veqsio/sdk'
 import { unregisterDeskTemplates } from '../servicedesk/template-registry'
 
 export type WorklogGuard = (change: WorklogChange) => void | WorklogVeto | Promise<void | WorklogVeto>
@@ -17,10 +17,12 @@ export function registerWorklogGuard(owner: string, guard: WorklogGuard): () => 
 
 export function unregisterHooks(owner: string): void {
   worklogGuards.delete(owner)
+  doneChecks.delete(owner)
   unregisterTransitionChecks(owner)
   unregisterRequestCreatedHook(owner)
   unregisterCalendarSource(owner)
   unregisterDeskTemplates(owner)
+  inboundMailHooks.delete(owner)
 }
 
 export function worklogGuardCount(): number {
@@ -90,6 +92,31 @@ export async function runTransitionCheck(name: string, input: TransitionCheckInp
 }
 
 /* ------------------------------------------------------------------ */
+/*  Done checks: asked whenever an issue enters a done status          */
+/* ------------------------------------------------------------------ */
+
+export type DoneCheck = (input: { issueId: number; tx: unknown }) => string | null | undefined | Promise<string | null | undefined>
+const doneChecks = new Map<string, DoneCheck>()
+
+export function registerDoneCheck(owner: string, check: DoneCheck): void {
+  doneChecks.set(owner, check)
+}
+
+/** The first refusal, or null. A check that throws refuses (fail closed). */
+export async function runDoneChecks(input: { issueId: number; tx: unknown }): Promise<string | null> {
+  for (const [owner, check] of doneChecks) {
+    try {
+      const msg = await check(input)
+      if (msg) return msg
+    } catch (err) {
+      console.error(`[modules] done check of ${owner} failed:`, err)
+      return 'The issue could not be checked and was not closed. Try again later.'
+    }
+  }
+  return null
+}
+
+/* ------------------------------------------------------------------ */
 /*  Service request created                                            */
 /* ------------------------------------------------------------------ */
 
@@ -141,4 +168,30 @@ export async function runCalendarSources(input: CalendarFeedInput): Promise<Cale
     try { out.push(...(await source(input))) } catch (err) { console.error(`[modules] calendar source of ${owner} failed:`, err) }
   }
   return out
+}
+
+/* ------------------------------------------------------------------ */
+/*  Inbound e-mail: a module may decide what happens to a message      */
+/* ------------------------------------------------------------------ */
+
+export type InboundMailHook = (info: InboundMailInfo) => InboundMailDecision | null | Promise<InboundMailDecision | null>
+const inboundMailHooks = new Map<string, InboundMailHook>()
+
+export function registerInboundMailHook(owner: string, hook: InboundMailHook): void {
+  inboundMailHooks.set(owner, hook)
+}
+
+export function hasInboundMailHooks(): boolean {
+  return inboundMailHooks.size > 0
+}
+
+/** First decision wins. A failing hook is logged and skipped: mail is then handled as without the module. */
+export async function runInboundMailHooks(info: InboundMailInfo): Promise<InboundMailDecision | null> {
+  for (const [owner, hook] of inboundMailHooks) {
+    try {
+      const d = await hook(info)
+      if (d) return d
+    } catch (err) { console.error(`[modules] inbound mail hook of ${owner} failed:`, (err as Error)?.message) }
+  }
+  return null
 }

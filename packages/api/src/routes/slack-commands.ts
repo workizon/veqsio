@@ -1,4 +1,6 @@
+import { createHash } from 'crypto';
 import { Hono } from 'hono';
+import { readCapped } from '../lib/read-capped';
 import { z } from 'zod';
 import { eq } from 'drizzle-orm';
 import * as schema from '@veqsio/db';
@@ -6,6 +8,8 @@ import { db } from '../db';
 import { requireAuth, type AppContext } from '../auth/middleware';
 import { requireGlobalPermission } from '../rbac/middleware';
 import { secretsConfigured } from '../auth/secrets';
+import { redis } from '../services/cache';
+import { forwardedHeaders } from '../integrations/chat-ops';
 import { createLinkCode, getSlackCommandSettings, handleSlackCommand, loadSigningSecret, saveSlackCommandSettings, verifySlackSignature } from '../integrations/slack-commands';
 
 /** Two-way Slack (slash command). Covered by the `integrations` switch; off until an administrator enables it and enters the signing secret. */
@@ -16,10 +20,12 @@ const publicBase = (c: any) => (process.env.PUBLIC_URL || process.env.BASE_URL |
 app.post('/rest/api/2/integrations/slack/command', async (c) => {
   const settings = await getSlackCommandSettings();
   const secret = settings.enabled ? await loadSigningSecret() : null;
-  const raw = await c.req.text();
-  if (!secret || raw.length > 20_000 || !verifySlackSignature(secret, c.req.header('x-slack-request-timestamp'), raw, c.req.header('x-slack-signature'))) return c.json({ errorMessages: ['Unauthorized'] }, 401);
+  const raw = secret ? await readCapped(c, 20_000) : null;
+  if (!secret || raw === null || !verifySlackSignature(secret, c.req.header('x-slack-request-timestamp'), raw, c.req.header('x-slack-signature'))) return c.json({ errorMessages: ['Unauthorized'] }, 401);
   const form = Object.fromEntries(new URLSearchParams(raw)) as Record<string, string>;
-  try { return c.json(await handleSlackCommand(form)); } catch (e) { console.error('[slack] command failed', e); return c.json({ response_type: 'ephemeral', text: 'Something went wrong. Try again later.' }); }
+  // a captured request cannot be sent again within the signature's time window (trigger_id is unique per real command)
+  if (form.trigger_id && !(await redis.set(`veqsio:chat:slacksig:${createHash('sha256').update(`${c.req.header('x-slack-request-timestamp')}:${raw}`).digest('hex')}`, '1', 'EX', 600, 'NX'))) return c.json({ errorMessages: ['Unauthorized'] }, 401);
+  try { return c.json(await handleSlackCommand(form, forwardedHeaders((n) => c.req.header(n)))); } catch (e) { console.error('[slack] command failed', e); return c.json({ response_type: 'ephemeral', text: 'Something went wrong. Try again later.' }); }
 });
 
 const admin = [requireAuth, requireGlobalPermission('SYSTEM_ADMIN')] as const;

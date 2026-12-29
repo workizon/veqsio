@@ -131,7 +131,7 @@ export function ProjectSettingsForm({
             aria-pressed={!project.avatarUrl}
             disabled={isUpdating || isUploading}
             onClick={() => onUpdate({ avatarUrl: '' })}
-            className="relative rounded-xl p-1.5 border border-[var(--surface-3)] hover:border-[var(--brand-400)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-500)] disabled:opacity-50"
+            className="relative flex justify-center rounded-xl p-1.5 border border-[var(--surface-3)] hover:border-[var(--brand-400)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-500)] disabled:opacity-50"
           >
             <ProjectAvatar projectKey={project.key} name={project.name} size={42} />
             {!project.avatarUrl && <Check className="absolute -right-1 -top-1 h-4 w-4 rounded-full bg-[var(--brand-600)] p-0.5 text-white" aria-hidden />}
@@ -148,7 +148,7 @@ export function ProjectSettingsForm({
                 aria-pressed={selected}
                 disabled={isUpdating || isUploading}
                 onClick={() => onUpdate({ avatarUrl: url })}
-                className="relative rounded-xl p-1.5 border border-[var(--surface-3)] hover:border-[var(--brand-400)] hover:-translate-y-0.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-500)] disabled:opacity-50"
+                className="relative flex justify-center rounded-xl p-1.5 border border-[var(--surface-3)] hover:border-[var(--brand-400)] hover:-translate-y-0.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-500)] disabled:opacity-50"
               >
                 <ProjectAvatar projectKey={project.key} name={preset.label} src={url} size={42} />
                 {selected && <Check className="absolute -right-1 -top-1 h-4 w-4 rounded-full bg-[var(--brand-600)] p-0.5 text-white" aria-hidden />}

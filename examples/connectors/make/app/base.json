@@ -1,0 +1,16 @@
+{
+  "baseUrl": "{{connection.url}}/rest/api/2",
+  "headers": {
+    "Authorization": "Bearer {{connection.token}}"
+  },
+  "response": {
+    "error": {
+      "message": "[{{statusCode}}] {{join(body.errorMessages, ' ')}}"
+    }
+  },
+  "log": {
+    "sanitize": [
+      "request.headers.authorization"
+    ]
+  }
+}

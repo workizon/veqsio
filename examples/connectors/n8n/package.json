@@ -2,21 +2,37 @@
   "name": "n8n-nodes-veqsio",
   "version": "0.1.0",
   "description": "n8n community nodes for Veqsio: an issue node and a webhook trigger.",
-  "keywords": ["n8n-community-node-package", "veqsio", "issue tracker"],
+  "keywords": [
+    "n8n-community-node-package",
+    "veqsio",
+    "issue tracker"
+  ],
   "license": "MIT",
   "homepage": "https://veqsio.com",
-  "author": { "name": "Veqsio" },
+  "author": {
+    "name": "Veqsio"
+  },
   "main": "index.js",
   "scripts": {
     "build": "tsc && node copy-assets.js",
     "dev": "tsc --watch",
-    "prepublishOnly": "npm run build"
+    "prepublishOnly": "npm test",
+    "test": "npm run build && node --test test/nodes.test.js"
   },
-  "files": ["dist", "README.md"],
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
   "n8n": {
     "n8nNodesApiVersion": 1,
-    "credentials": ["dist/credentials/VeqsioApi.credentials.js"],
-    "nodes": ["dist/nodes/Veqsio/Veqsio.node.js", "dist/nodes/VeqsioTrigger/VeqsioTrigger.node.js"]
+    "credentials": [
+      "dist/credentials/VeqsioApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/Veqsio/Veqsio.node.js",
+      "dist/nodes/VeqsioTrigger/VeqsioTrigger.node.js"
+    ]
   },
   "devDependencies": {
     "@types/node": "^20.0.0",
@@ -25,5 +41,11 @@
   },
   "peerDependencies": {
     "n8n-workflow": "*"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

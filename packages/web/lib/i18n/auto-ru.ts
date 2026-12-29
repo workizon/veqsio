@@ -3864,7 +3864,6 @@ export const autoRu: Record<string, string> = {
   "Slack commands": "Команды Slack",
   "Slack commands are off": "Команды Slack отключены",
   "Slack commands are on": "Команды Slack включены",
-  "Slash commands and interactive Slack apps are not supported; these are one-way incoming webhooks.": "Слэш-команды и интерактивные приложения Slack не поддерживаются; это односторонние входящие вебхуки.",
   "Slowest queries": "Самые медленные запросы",
   "Slug (cannot be changed later)": "Короткое имя (нельзя изменить позже)",
   "Slug: 3-40 lowercase letters, digits or dashes": "Slug: 3–40 строчных букв, цифр или дефисов",
@@ -5272,4 +5271,9 @@ export const autoRu: Record<string, string> = {
   "” does not exist in the target workflow. New status": "» нет в целевом процессе. Новый статус",
   "” to “": "» в «",
   "← Import from other tools": "← Импорт из других инструментов",
+  "Email rules": "Правила почты",
+  "What happens to inbound email": "Что происходит с входящей почтой",
+  "Ordered processing rules for inbound email: route, set fields, comment or ignore, with a dry run and a processing log.": "Упорядоченные правила обработки входящей почты: маршрутизация, поля, комментарии или игнорирование, с пробным запуском и журналом обработки.",
+  "Channels and content": "Каналы и контент",
+  "Service levels": "Уровни обслуживания",
 }

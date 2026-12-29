@@ -1,6 +1,7 @@
 'use client'
 
 
+import { PageHeader } from '@/components/page-header'
 import { getIntlLocale, relativeIntl } from '@/lib/i18n'
 import { useI18n } from '@/hooks/use-i18n'
 import { useQuery } from '@tanstack/react-query'
@@ -173,18 +174,14 @@ export default function YourWorkPage() {
   return (
     <AppLayout>
       <div className="space-y-5">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h1 className="text-heading-1 text-[var(--text-primary)]">
-              {tr(greeting())}{name ? `, ${name}` : ''}
-            </h1>
-            <p className="text-body text-[var(--text-secondary)] mt-0.5">
-              {new Date().toLocaleDateString(getIntlLocale(), { weekday: 'long', month: 'long', day: 'numeric' })}
-              {mine.data ? ` · ${tr(mine.data.total === 1 ? '{n} open issue assigned to you' : '{n} open issues assigned to you', { n: mine.data.total })}` : ''}
-            </p>
-          </div>
-          <button onClick={() => setCreateOpen(true)} className="veqsio-btn-primary"><Plus className="w-4 h-4" />{tr('Create issue')}</button>
-        </div>
+        <PageHeader
+          title={<>{tr(greeting())}{name ? `, ${name}` : ''}</>}
+          description={<>
+            {new Date().toLocaleDateString(getIntlLocale(), { weekday: 'long', month: 'long', day: 'numeric' })}
+            {mine.data ? ` · ${tr(mine.data.total === 1 ? '{n} open issue assigned to you' : '{n} open issues assigned to you', { n: mine.data.total })}` : ''}
+          </>}
+          actions={<button onClick={() => setCreateOpen(true)} className="veqsio-btn-primary"><Plus className="w-4 h-4" />{tr('Create issue')}</button>}
+        />
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <StatTile label={tr('Open issues')} value={open.data?.total} loading={open.isLoading} icon={CircleDot} tone="var(--text-secondary)" href={q(OPEN)} />

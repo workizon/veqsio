@@ -5,6 +5,9 @@ import { Providers } from './providers'
 import './globals.css'
 import { fetchBranding } from '@/lib/branding-server'
 import { accentCss } from '@/lib/branding'
+import { cookies } from 'next/headers'
+import { AppShellRoot } from '@/components/app-layout'
+import { readShellState } from '@/lib/shell'
 
 export const dynamic = 'force-dynamic'
 
@@ -39,6 +42,8 @@ export default async function RootLayout({
 }) {
   const branding = await fetchBranding()
   const css = accentCss(branding.accentColor)
+  const jar = await cookies()
+  const shell = readShellState((name) => jar.get(name)?.value)
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
@@ -48,7 +53,7 @@ export default async function RootLayout({
       <body className={`${geistSans.variable} ${geistMono.variable} font-sans antialiased`}>
         <ThemeProvider>
           <Providers branding={branding}>
-            {children}
+            <AppShellRoot initial={shell}>{children}</AppShellRoot>
           </Providers>
         </ThemeProvider>
       </body>

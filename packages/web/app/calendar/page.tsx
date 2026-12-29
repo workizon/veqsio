@@ -1,13 +1,13 @@
 'use client'
 
 
+import { BlockSkeleton } from '@/components/skeleton'
 import { getIntlLocale } from '@/lib/i18n'
 import { useI18n } from '@/hooks/use-i18n'
 import { useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { AppLayout } from '@/components/app-layout'
 import { PageHeader } from '@/components/page-header'
-import { Spinner } from '@/components/spinner'
 import { MonthCalendar } from '@/components/month-calendar'
 import { useIssues } from '@/hooks/use-issues'
 import { useProjects } from '@/hooks/use-project-admin'
@@ -51,7 +51,7 @@ export default function CalendarPage() {
           }
         />
         {error && <p role="alert" className="text-[var(--error)]">{error.message}</p>}
-        {isLoading && <Spinner />}
+        {isLoading && <BlockSkeleton />}
         <MonthCalendar weeks={weeks} title={title} byDay={byDay} today={today} />
         {data && data.total > data.issues.length && <p className="text-body-sm text-[var(--text-secondary)]">{tr('Showing the first')} {data.issues.length} {tr('of')} {data.total} {tr('issues in this range; narrow it by choosing a project.')}</p>}
       </div>

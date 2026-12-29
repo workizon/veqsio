@@ -1,6 +1,7 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
 import { useI18n } from '@/hooks/use-i18n'
 import { useState } from 'react'
 import Link from 'next/link'
@@ -8,7 +9,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Bell, Share2, Trash2 } from 'lucide-react'
 import { AppLayout } from '@/components/app-layout'
 import { PageHeader } from '@/components/page-header'
-import { Spinner } from '@/components/spinner'
 import { Modal } from '@/components/modal'
 import { ShareDialog } from '@/components/share-dialog'
 import { JqlInput } from '@/components/jql-input'
@@ -73,7 +73,7 @@ export default function FiltersPage() {
           ))}
         </div>
 
-        {list.isLoading && <Spinner />}
+        {list.isLoading && <ListSkeleton />}
         {list.error && <p role="alert" className="text-[var(--error)]">{(list.error as Error).message}</p>}
         {list.data?.values.length === 0 && <p className="text-[var(--text-tertiary)]">{tab === 'mine' ? tr('You have no saved filters yet.') : tr('Nothing has been shared with you.')}</p>}
         <ul className="space-y-2">

@@ -1,6 +1,7 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
 import { getIntlLocale } from '@/lib/i18n'
 import { useI18n } from '@/hooks/use-i18n'
 import { useState } from 'react'
@@ -8,7 +9,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, CheckCircle2, Lock } from 'lucide-react'
 import { AppLayout } from '@/components/app-layout'
 import { PageHeader } from '@/components/page-header'
-import { Spinner } from '@/components/spinner'
 import { toast } from '@/components/toast'
 import { confirmDialog } from '@/components/dialogs'
 import { UpgradePanel } from '@/components/admin/upgrade-panel'
@@ -94,7 +94,7 @@ export default function LicensePage() {
     <AppLayout>
       <div className="space-y-4">
         <PageHeader title={tr('Licence')} />
-        {view.isLoading && <Spinner />}
+        {view.isLoading && <ListSkeleton />}
         {view.error && <p role="alert" className="text-[var(--error)]">{tr((view.error as Error).message)}</p>}
 
         {v && (

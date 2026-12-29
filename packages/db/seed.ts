@@ -182,4 +182,4 @@ async function seed() {
   await sql.end();
 }
 
-seed().catch(console.error);
+seed().catch((e) => { console.error(e); process.exit(1); });

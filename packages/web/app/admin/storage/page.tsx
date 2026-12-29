@@ -1,13 +1,13 @@
 'use client'
 
 
+import { BlockSkeleton } from '@/components/skeleton'
 import { useI18n } from '@/hooks/use-i18n'
 import { useState } from 'react'
 import Link from 'next/link'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AppLayout } from '@/components/app-layout'
 import { PageHeader } from '@/components/page-header'
-import { Spinner } from '@/components/spinner'
 import { toast } from '@/components/toast'
 
 interface Row { key: string; name: string; files: number; bytes: number; quotaMb: number; ownQuota: boolean }
@@ -54,7 +54,7 @@ export default function StoragePage() {
     <AppLayout>
       <PageHeader title={tr('Storage')} breadcrumb={[{ label: tr('Administration'), href: '/admin' }, { label: tr('Storage') }]} description={tr('How much attachment data each project holds, and a limit per project. An upload that would go over its limit is refused.')} />
       <div className="space-y-4 max-w-4xl">
-        {isLoading && <Spinner />}
+        {isLoading && <BlockSkeleton />}
         {error && <p role="alert" className="text-sm text-[var(--error)]">{(error as Error).message}</p>}
         {data && (
           <>
@@ -64,7 +64,7 @@ export default function StoragePage() {
                 {tr('Limit for every project:')} {data.instanceQuotaMb > 0 ? `${data.instanceQuotaMb} MB` : 'none'}. Change it under <Link className="text-[var(--brand-500)] hover:underline" href="/admin/settings">{tr('Settings → Attachments')}</Link>. A limit set below overrides it for that project; leave the field empty to use the one for every project, enter 0 for no limit at all.
               </p>
             </section>
-            <section className="veqsio-card p-0 overflow-x-auto" aria-label={tr('Storage per project')}>
+            <section className="veqsio-card relative p-0 overflow-x-auto" aria-label={tr('Storage per project')}>
               <table className="w-full text-sm">
                 <caption className="sr-only">{tr('Attachment storage per project')}</caption>
                 <thead><tr className="text-left bg-[var(--surface-1)]"><th scope="col" className="px-4 py-2">{tr('Project')}</th><th scope="col" className="px-4 py-2 text-right">{tr('Files')}</th><th scope="col" className="px-4 py-2 text-right">{tr('Used')}</th><th scope="col" className="px-4 py-2">{tr('Of the limit')}</th><th scope="col" className="px-4 py-2">{tr('Limit (MB)')}</th></tr></thead>

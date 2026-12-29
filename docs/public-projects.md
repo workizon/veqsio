@@ -11,6 +11,12 @@ Public pages: `/p` (projects), `/p/KEY` (issue list with search and paging), `/p
 ## What is exposed (read-only)
 Summary, description, type, status, priority, labels, fix versions, dates, assignee and reporter **display names**, and non-internal comments. Never: email addresses or usernames, internal comments, attachments, custom fields, links, worklogs, history, approvals. Service desk projects can never be public. The data comes from a separate allowlisted API (`/rest/public/*`), not from the signed-in endpoints, so no permission scheme change is involved. Turning the instance switch off (or the project flag) closes everything immediately (answers are cached for up to 60 seconds).
 
+## Wiki pages
+
+A project administrator can publish single [pages](pages.md#publishing) of a public project: `/p/KEY/pages` and
+`/p/KEY/pages/:id` show title, text and pictures only (no authors, comments, history, attachments or linked issues; mentions
+show names). API: `GET /rest/public/projects/:key/pages[/:id]` and `/rest/public/pages/:id/images/:name`, never cached.
+
 ## Search engines, LLMs
 `Instance settings → Search engines and AI crawlers`:
 - **all** — indexable, `robots.txt` allows `/p/`, `/llms.txt` lists the projects for language-model tools.
@@ -19,7 +25,7 @@ Summary, description, type, status, priority, labels, fix versions, dates, assig
 
 Each page has a title, description, canonical URL (set the instance Base URL under System), Open Graph and Twitter tags, `DiscussionForumPosting` JSON-LD with comments, and an alternate Markdown link. `/sitemap.xml` lists public projects and up to 50,000 issues. Search result pages and deep paging are `noindex`. `robots.txt` is advisory: it does not stop a crawler that ignores it, so do not make a project public if the content must stay confidential.
 
-Not built: attachments and images on public pages, per-project indexing choice, public boards/roadmaps, subscribe by email.
+Not built: attachments and images on public issue pages, per-project indexing choice, public boards/roadmaps, subscribe by email.
 
 ## Board, roadmap and indexing per project
 

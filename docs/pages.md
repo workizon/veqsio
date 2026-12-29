@@ -23,10 +23,17 @@ cannot browse a project cannot learn that it exists by trying to create a page i
 
 ## Writing
 
-* The editor is the same Markdown editor as for issues (toolbar, preview, tables, task lists, @mentions).
-  Pasting images is not supported in pages yet (images can be embedded by URL).
-* Pages nest: choose a parent when creating, use **Move** to change parent and position, or the **+** next to a page in the tree.
-  Siblings are ordered by position, then title. A page cannot be moved below itself or into another space.
+* Pages are edited **visually** (the default) or as **Markdown**, one click apart; the text is always stored as Markdown.
+  In the visual editor `/` opens the commands (headings, lists, tables, task lists, panels, Mermaid, pictures, draw.io)
+  and `@` mentions a person. A page the visual editor cannot keep exactly (Jira wiki markup, reference links, mixed line
+  endings) opens in Markdown mode. Blocks you did not touch are saved byte for byte.
+* **Editing together:** people editing visually see each other's changes and cursors. Unsaved text is a shared draft that
+  any of them can save (history names the person who saved). A change from outside the session (API, restore, Markdown
+  mode) ends it; each editor keeps their text and Save answers 409. Only people who may edit can join, and restrictions,
+  lock, archive, permissions and the Pages switch apply to the live channel. It uses `/ws/collab` (covered by the existing
+  `location /ws` of the shipped nginx configuration).
+* Pages nest: choose a parent when creating, drag a page in the tree to reorder or nest it (keyboard users use **Move**),
+  or use the **+** next to a page. A page cannot be moved below itself or into another space.
 * **Table of contents:** the right-hand panel lists the headings of the page and jumps to them.
 * **Issue keys:** `PROJ-123` in the text becomes a link to the issue (only for keys of projects that exist, so `UTF-8` stays text;
   not inside code or existing links). The key is not checked against your permissions; the issue page does that.
@@ -34,6 +41,39 @@ cannot browse a project cannot learn that it exists by trying to create a page i
 * **Archive** hides a page and the pages below it from the tree and from search; they stay readable by direct link and can be
   restored. Archived pages are read-only.
 * **Lock** a page so that only its author and administrators can change it.
+
+## Templates
+
+**New page** offers Meeting notes, Decision record, Runbook, How-to and saved templates. **Save as template** on a page, or
+**Manage templates**, creates them for all spaces or one project; the creator, project administrators and administrators can
+change them. A saved template is a copy of the page text that everyone who can use the template can read, even when the page
+is restricted.
+
+## Attachments
+
+Files of any type except executables are listed in the page details. People who can view the page download them, people who
+can edit it upload and delete them. The instance attachment limits and the project storage quota apply.
+
+## Watching and mentions
+
+**Watch** on a page tells you about edits and new comments; creating or commenting on a page starts watching it. Watchers get
+an inbox entry, a browser push and an e-mail; repeated saves by one person are reported once per 10 minutes. `@username` in a
+page or a comment notifies that person when the mention is newly added. Nobody is told about a page they cannot view.
+
+## Publishing
+
+Project administrators can publish a page of a [public project](public-projects.md) (**Publish**): its title, text and
+pictures appear at `/p/KEY/pages`. Restricted or archived pages (inherited too) are never public, and restricting, archiving
+or moving a page under a restriction withdraws it. Once published, later edits are public at once. Mentions show the person's
+name, not the login.
+
+## Import from Confluence
+
+**Administration > Import and migration > Confluence:** upload a space XML export or connect to Confluence Cloud with an API
+token, and run **Preview** first. Page tree, formatting, links, pictures and attachments are imported; running it again
+updates pages without duplicating them and keeps pages edited in Veqsio. Pages restricted in Confluence are visible only to
+administrators until you set restrictions again. Space permissions, blog posts, comments, history and HTML exports are not
+imported. The live import has so far been tested against recorded formats, not against a real site.
 
 ## Version history
 
@@ -43,12 +83,12 @@ against the previous one or against the current page, and **Restore this version
 (history is append-only, a restore can itself be restored).
 
 Saving from the page sends the version that was edited; if someone else saved in between, the API answers 409 instead of
-overwriting. There is no merge and no real-time co-editing: the second person has to copy their text, reload and apply it again.
+overwriting. There is no merge: the second person has to copy their text, reload and apply it again (people editing visually share one text instead).
 
 ## Comments
 
 Comment on a page, reply (one level), edit your own comments, and quote highlighted text in a comment (**Comment on this**).
-Comments are not versioned and are not attached to a position in the text.
+Comments are not versioned. A comment on selected text stays highlighted there and can be resolved and reopened; when the text is gone the comment says so.
 
 ## Convert highlighted text to an issue
 
@@ -74,22 +114,24 @@ All under `/rest/api/2/pages`, session or token authenticated, JSON bodies valid
 | `POST /pages` `{title, body?, parentId?, projectKey?}` | create (no `projectKey` = workspace page) |
 | `GET /pages/:id` | page with body, ancestors, linked issues and the caller's permissions |
 | `PUT /pages/:id` `{title?, body?, locked?, expectedVersion?}` | save (409 + `currentVersion` when `expectedVersion` is stale) |
-| `POST /pages/:id/move` `{parentId, index?}` | change parent and position |
+| `POST /pages/:id/move` `{parentId, index?, beforeId?}` | change parent and position |
 | `POST /pages/:id/archive`, `/unarchive` | archive or restore the page and the pages archived with it |
 | `GET /pages/:id/versions`, `GET /pages/:id/versions/:n[?compare=current]` | history list; one version with its diff |
 | `POST /pages/:id/versions/:n/restore` | restore version number `n` as a new version |
-| `GET/POST /pages/:id/comments`, `PUT/DELETE /pages/:id/comments/:commentId` | comments |
+| `GET/POST /pages/:id/comments`, `PUT/DELETE /pages/:id/comments/:commentId` | comments (`anchorPrefix`, `anchorSuffix` place a quote) |
+| `POST /pages/:id/comments/:commentId/resolve` `{resolved}` | resolve or reopen a thread |
+| `GET/PUT/DELETE /pages/:id/watch` | watching |
+| `GET/POST /pages/templates[?project=KEY]`, `PUT/DELETE /pages/templates/:id` | templates |
+| `GET/POST /pages/:id/attachments` (multipart `file`), `GET/DELETE /pages/:id/attachments/:attachmentId` | files |
+| `GET/PUT /pages/:id/public` `{public}` | publishing |
 | `POST /pages/:id/convert-to-issue` `{projectKey, text, summary?, issueTypeId?, priorityId?}` | create and link an issue |
 
 Personal access tokens need a `*`, `read:*` or `write:*` scope (pages are not part of the `issues` or `projects` scope families).
 
 ## Not built
 
-* Publishing a page read-only on the public pages (`/p`, see [public-projects.md](public-projects.md)).
-* Real-time co-editing, slash commands, page templates, attachments/pasted images on pages, permanent deletion of pages
-  (archive only), inline comments anchored to a text position, notifications and watchers for pages, drag and drop in the tree
-  (use **Move**), page restrictions for single users or groups beyond the rules above, export, importing Confluence.
-* Mentions in pages are rendered but do not notify anyone.
+Permanent deletion of pages (archive only), import of Confluence comments, history and space permissions, sitemap entries for
+published pages, and co-editing in Markdown mode.
 
 ## Keyboard shortcuts
 On a page (not while typing): **E** edit, **Shift+L** lock or unlock, **Shift+R** archive or restore (archiving asks for confirmation). **Esc** leaves focus mode.

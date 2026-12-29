@@ -29,6 +29,8 @@ export function RichText({
   const [viewer, setViewer] = useState<{ images: LightboxImage[]; index: number } | null>(null)
   useMermaid(ref, html)
   useTableTools(ref, html, { sort: tr('Click to sort'), filter: tr('Filter rows') })
+  // one object per text: a new one on every render rewrites the element and throws away drawn diagrams
+  const inner = useMemo(() => ({ __html: html }), [html])
   if (!html) return null
   // a click on a picture in the text opens it in the viewer, together with the other pictures of the same text
   const onClick = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -45,7 +47,7 @@ export function RichText({
   }
   return (
     <>
-      <div ref={ref} className={`rich-text ${className}`} onClick={onClick} dangerouslySetInnerHTML={{ __html: html }} />
+      <div ref={ref} className={`rich-text ${className}`} onClick={onClick} dangerouslySetInnerHTML={inner} />
       {viewer && <ImageLightbox images={viewer.images} index={viewer.index} onIndex={(i) => setViewer({ ...viewer, index: i })} onClose={() => setViewer(null)} />}
     </>
   )

@@ -25,7 +25,7 @@ Legend: ✅ done · 🟡 partial · ⬜ planned. Status reflects the code on the
 | SSO | SAML / OIDC / SCIM | 🟡 (Microsoft Entra ID ✅; generic OIDC ✅; SCIM 2.0 ✅; SAML ⬜) |
 | REST API | Jira REST v2 compatible endpoints, PATs | ✅ |
 | Migration | From Jira (XML backup, REST, CSV); also from Linear, Asana, ClickUp and JSON | ✅ (workflows in progress) |
-| Rich text | Wiki markup / ADF editor | 🟡 Markdown editor with live preview, Jira wiki markup rendered safely, table/image paste (no ADF) |
+| Rich text | Wiki markup / ADF editor | 🟡 Markdown editor with live preview, Jira wiki markup rendered safely, table/image paste (no ADF); visual editor in Pages |
 | Apps / extensions | Marketplace apps (Connect/Forge) | 🟡 Out-of-process plugins: manifest, signed webhooks, scoped API token, sandboxed iframe panels (`docs/plugins.md`); no marketplace catalog |
 | Mobile | PWA / responsive | 🟡 |
 | AI assist (Atlassian Intelligence) | Summaries, similar issues, triage, release notes | 🟡 optional, bring-your-own or self-hosted model; fake-provider tested only |

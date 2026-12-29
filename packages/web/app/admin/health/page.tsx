@@ -1,6 +1,7 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
 import { getIntlLocale } from '@/lib/i18n'
 import { useI18n } from '@/hooks/use-i18n'
 import Link from 'next/link'
@@ -8,7 +9,6 @@ import { useQuery } from '@tanstack/react-query'
 import { AlertTriangle, CheckCircle2, DatabaseBackup, Info, OctagonAlert, RefreshCw, Timer } from 'lucide-react'
 import { AppLayout } from '@/components/app-layout'
 import { PageHeader } from '@/components/page-header'
-import { Spinner } from '@/components/spinner'
 
 type Severity = 'ok' | 'info' | 'warning' | 'critical'
 interface Check { id: string; severity: Severity; title: string; detail: string; count: number; items: string[]; fix?: { label: string; href: string } }
@@ -56,7 +56,7 @@ function JobsCard() {
   return (
     <section className="veqsio-card p-4 space-y-3" aria-labelledby="jobs-h">
       <h2 id="jobs-h" className="text-heading-3 flex items-center gap-2"><Timer className="w-4 h-4" aria-hidden /> {tr('Background jobs')}</h2>
-      {isLoading && <Spinner />}
+      {isLoading && <ListSkeleton />}
       {error && <p role="alert" className="text-sm text-[var(--error)]">{tr('Could not load job heartbeats.')}</p>}
       {data && data.jobs.length === 0 && (
         <p className="text-sm text-[var(--text-secondary)]">{tr('No job has reported yet. Jobs report after their first run (node role:')} {data.role}).</p>
@@ -106,7 +106,7 @@ function BackupCard() {
   return (
     <section className="veqsio-card p-4 space-y-3" aria-labelledby="backup-h">
       <h2 id="backup-h" className="text-heading-3 flex items-center gap-2"><DatabaseBackup className="w-4 h-4" aria-hidden /> {tr('Last verified backup')}</h2>
-      {isLoading && <Spinner />}
+      {isLoading && <ListSkeleton />}
       {error && <p role="alert" className="text-sm text-[var(--error)]">{tr('Could not load the backup status.')}</p>}
       {data && (
         <>
@@ -159,7 +159,7 @@ export default function HealthCheckPage() {
           actions={<><button className="veqsio-btn-secondary flex items-center gap-2" onClick={() => refetch()} disabled={isFetching}>
             <RefreshCw className={`w-4 h-4 ${isFetching ? 'animate-spin' : ''}`} /> {tr('Re-check')} </button></>} />
 
-        {isLoading && <Spinner />}
+        {isLoading && <ListSkeleton />}
         {error && <p role="alert" className="text-[var(--error)]">{(error as Error).message}</p>}
 
         {data && (

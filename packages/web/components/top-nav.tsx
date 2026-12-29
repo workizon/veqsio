@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { ChevronDown, Settings } from 'lucide-react'
@@ -34,6 +34,7 @@ function Group({ group, pathname }: { group: NavGroup; pathname: string }) {
   const { tr } = useI18n();
 
   const [open, setOpen] = useState(false)
+  useEffect(() => { setOpen(false) }, [pathname])
   const { t } = useTerm()
   const { data: projects = [] } = useProjects()
   const active = group.match.some((m) => pathname === m || pathname.startsWith(m + '/'))
@@ -112,6 +113,8 @@ const QUICK_ADMIN: Array<{ label: string; href: string }> = [
 
 export function AdminMenu() {
   const [open, setOpen] = useState(false)
+  const pathname = usePathname()
+  useEffect(() => { setOpen(false) }, [pathname])
   const { tr } = useI18n()
   return (
     <div className="relative hidden sm:block">

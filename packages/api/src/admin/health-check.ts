@@ -119,7 +119,7 @@ export async function runHealthChecks(): Promise<Check[]> {
   const inactiveCheck = makeCheck({
     id: 'issues-assigned-to-inactive', severity: 'warning', title: 'Open issues assigned to deactivated users',
     detail: 'Nobody will see or act on these. Reassign them.', okDetail: 'No open issues are assigned to deactivated users.',
-    fix: { label: 'People', href: '/people' },
+    fix: { label: 'People', href: '/admin?tab=users' },
   }, inactive.map((r) => r.k))
   inactiveCheck.count = inactiveTotal
   checks.push(inactiveCheck)
@@ -164,7 +164,7 @@ export async function runHealthChecks(): Promise<Check[]> {
   checks.push(makeCheck({
     id: 'default-admin-account', severity: 'critical', title: 'Default "admin" account is active',
     detail: 'The seeded administrator account has a well-known initial password. Change the password or replace the account with named administrators.',
-    okDetail: 'No default administrator account is active.', fix: { label: 'People', href: '/people' },
+    okDetail: 'No default administrator account is active.', fix: { label: 'People', href: '/admin?tab=users' },
   }, admins.length ? ['admin'] : []))
 
   // Failed migrations

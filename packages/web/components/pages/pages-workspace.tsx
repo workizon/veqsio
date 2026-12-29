@@ -1,18 +1,19 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
+import { PageHeader } from '@/components/page-header'
 import { getIntlLocale } from '@/lib/i18n'
 import { useI18n } from '@/hooks/use-i18n'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Archive, ArchiveRestore, Bug, Download, FileText, FolderInput, History, ListTree, Lock, Maximize2, Minimize2, Pencil, Plus, Search, ShieldCheck, Unlock } from 'lucide-react'
+import { Archive, ArchiveRestore, Bug, Download, FileText, FolderInput, History, LayoutTemplate, ListTree, Lock, Maximize2, Minimize2, Pencil, Plus, Search, ShieldCheck, Unlock } from 'lucide-react'
 import { AppLayout } from '@/components/app-layout'
-import { Breadcrumb } from '@/components/breadcrumb'
 import { EmptyState } from '@/components/empty-state'
 import { Modal } from '@/components/modal'
-import { RichTextEditor } from '@/components/rich-text-editor'
-import { Spinner } from '@/components/spinner'
+import { PageEditor } from './page-editor'
+import type { VisualEditorApi } from './visual-editor'
 import { toast } from '@/components/toast'
 import { useMermaid } from '@/hooks/use-mermaid'
 import { useTableTools } from '@/hooks/use-table-tools'
@@ -25,7 +26,13 @@ import { ConvertToIssueDialog } from './convert-issue-dialog'
 import { HistoryDrawer } from './history-drawer'
 import { RestrictionsDialog } from './restrictions-dialog'
 import { PageComments } from './page-comments'
+import { PublishButton } from './publish-button'
+import { describeSelection, type TextAnchor } from '@/lib/page-anchor'
+import { PageWatchButton } from './page-watch-button'
 import { PageTree } from './page-tree'
+import { PageAttachments } from './page-attachments'
+import { TemplatePicker, useTemplateBody } from './template-picker'
+import { SaveTemplateDialog, TemplatesDialog } from './templates-dialog'
 import { Portal } from '@/components/portal'
 import { confirmDialog } from '@/components/dialogs'
 import { DrawioDialog } from './drawio-dialog'
@@ -74,12 +81,13 @@ export function PagesWorkspace({ scopeKey, pageId }: { scopeKey?: string | null;
 
   return (
     <AppLayout>
-      <div className="max-w-[1600px] mx-auto">
+      <div>
         {!focus && (
           <>
-            <Breadcrumb items={[{ label: tr('Pages'), href: '/pages' }, ...(scope ? [{ label: scope, href: `/projects/${scope}/pages` }] : [])]} />
-            <div className="flex flex-wrap items-center gap-3 mb-4">
-              <h1 className="text-heading-1 mr-auto">{tr('Pages')}</h1>
+            <PageHeader
+              title={tr('Pages')}
+              breadcrumb={[{ label: tr('Pages'), href: '/pages' }, ...(scope ? [{ label: scope, href: `/projects/${scope}/pages` }] : [])]}
+              actions={<>
               <label className="flex items-center gap-2 text-sm">
                 <span className="sr-only sm:not-sr-only">{tr('Space')}</span>
                 <select className="veqsio-input" aria-label={tr('Choose workspace or project pages')} value={scope ?? ''} onChange={(e) => switchScope(e.target.value)}>
@@ -88,20 +96,21 @@ export function PagesWorkspace({ scopeKey, pageId }: { scopeKey?: string | null;
                 </select>
               </label>
               <button type="button" className="veqsio-btn-primary" onClick={() => setCreating({ parentId: null })}><Plus className="w-4 h-4" aria-hidden /> {tr('New page')}</button>
-            </div>
+              </>}
+            />
           </>
         )}
 
         <div className={`grid gap-6 ${focus ? 'grid-cols-1' : 'lg:grid-cols-[260px_minmax(0,1fr)]'}`}>
           {!focus && (
-            <nav aria-label={tr('Page navigation')} className="veqsio-card p-3 self-start max-h-[calc(100dvh-12rem)] overflow-y-auto">
+            <nav aria-label={tr('Page navigation')} className="max-h-56 lg:max-h-[calc(100dvh-12rem)] overflow-y-auto self-start border-r border-[var(--surface-3)] pr-3">
               <div className="relative mb-3">
                 <Search className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)]" aria-hidden />
                 <input type="search" className="veqsio-input w-full pl-8" placeholder={tr('Search pages')} aria-label={tr('Search pages')} value={searchText} onChange={(e) => setSearchText(e.target.value)} />
               </div>
               {showSearch ? (
                 <div aria-live="polite">
-                  {search.isLoading && <Spinner />}
+                  {search.isLoading && <ListSkeleton />}
                   {search.isError && <p role="alert" className="text-sm text-red-600">{tr('Search failed.')}</p>}
                   {search.data && search.data.length === 0 && <p className="text-sm text-[var(--text-secondary)] px-1">{tr('No pages match “')}{debounced}{tr('”.')}</p>}
                   <ul className="space-y-2">
@@ -118,7 +127,7 @@ export function PagesWorkspace({ scopeKey, pageId }: { scopeKey?: string | null;
                     ))}
                   </ul>
                 </div>
-              ) : list.isLoading || scope === undefined ? <Spinner />
+              ) : list.isLoading || scope === undefined ? <ListSkeleton />
                 : list.isError ? <p role="alert" className="text-sm text-red-600 px-1">{tr('Could not load the pages.')}</p>
                 : <PageTree pages={list.data ?? []} currentId={pageId} onCreate={(parentId) => setCreating({ parentId })} canCreate={canCreateHere} />}
             </nav>
@@ -127,7 +136,7 @@ export function PagesWorkspace({ scopeKey, pageId }: { scopeKey?: string | null;
           <main className="min-w-0">
             {pageId === null ? (
               <Landing pages={list.data} loading={list.isLoading} scope={scope ?? null} onCreate={() => setCreating({ parentId: null })} />
-            ) : page.isLoading ? <Spinner />
+            ) : page.isLoading ? <ListSkeleton />
               : page.isError ? (
                 <EmptyState icon="inbox" title={tr('Page not found')} description={tr('It does not exist, was removed, or you are not allowed to see it.')} action={<Link className="veqsio-btn-secondary" href="/pages">{tr('Back to Pages')}</Link>} />
               ) : page.data ? (
@@ -153,7 +162,7 @@ export function PagesWorkspace({ scopeKey, pageId }: { scopeKey?: string | null;
 function Landing({ pages, loading, scope, onCreate }: { pages: PageSummary[] | undefined; loading: boolean; scope: string | null; onCreate: () => void }) {
   const { tr } = useI18n();
 
-  if (loading) return <Spinner />
+  if (loading) return <ListSkeleton />
   if (!pages?.length) {
     return <EmptyState icon="archive" title={tr('No pages yet')} description={scope ? tr('Write the first page for project {scope}: documentation, decisions, meeting notes.', { scope }) : tr('Write the first workspace page. Every signed-in user can read it.')} action={<button type="button" className="veqsio-btn-primary" onClick={onCreate}>{tr('Create a page')}</button>} />
   }
@@ -184,11 +193,16 @@ function NewPageDialog({ scope, parentId, pages, onClose, onCreated }: { scope: 
   const create = useCreatePage()
   const [title, setTitle] = useState('')
   const [parent, setParent] = useState<number | null>(parentId)
+  const [template, setTemplate] = useState('')
+  const [managing, setManaging] = useState(false)
+  const templateBody = useTemplateBody(scope, template)
+  // shown instead of this dialog (not inside it): two modals would share Escape and the form submit
+  if (managing) return <TemplatesDialog scope={scope} onClose={() => setManaging(false)} />
   return (
-    <Modal isOpen onClose={onClose} title={`New ${scope ? `${scope} ` : 'workspace '}page`}>
+    <Modal isOpen onClose={onClose} title={scope ? tr('New {scope} page', { scope }) : tr('New workspace page')}>
       <form className="space-y-4" onSubmit={(e) => {
         e.preventDefault()
-        create.mutate({ title, parentId: parent, projectKey: scope }, { onSuccess: (r) => onCreated(r.id), onError: (err) => toast(err.message, 'error') })
+        create.mutate({ title, parentId: parent, projectKey: scope, body: templateBody }, { onSuccess: (r) => onCreated(r.id), onError: (err) => toast(err.message, 'error') })
       }}>
         <div>
           <label htmlFor="np-title" className="block text-sm font-medium mb-1">{tr('Title')}</label>
@@ -201,6 +215,7 @@ function NewPageDialog({ scope, parentId, pages, onClose, onCreated }: { scope: 
             {pages.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
           </select>
         </div>
+        <TemplatePicker scope={scope} value={template} onChange={setTemplate} onManage={() => setManaging(true)} />
         <div className="flex justify-end gap-2">
           <button type="button" className="veqsio-btn-ghost" onClick={onClose}>{tr('Cancel')}</button>
           <button type="submit" className="veqsio-btn-primary" disabled={!title.trim() || create.isPending}>{tr('Create')}</button>
@@ -221,24 +236,39 @@ function PageView({ page, pages, focus, onFocus }: { page: PageDetail; pages: Pa
   const [body, setBody] = useState(page.body)
   const [historyOpen, setHistoryOpen] = useState(false)
   const [restrictionsOpen, setRestrictionsOpen] = useState(false)
+  const [templateOpen, setTemplateOpen] = useState(false)
   // draw.io: a new diagram (appended to the text being edited) or an existing one opened from the page (replaced in place)
   const [diagram, setDiagram] = useState<{ mode: 'new' } | { mode: 'edit'; url: string; png: string } | null>(null)
   const [moveOpen, setMoveOpen] = useState(false)
   const [selection, setSelection] = useState('')
   const [convertText, setConvertText] = useState<string | null>(null)
-  const [quote, setQuote] = useState<string | null>(null)
+  const [quote, setQuote] = useState<TextAnchor | null>(null)
+  const anchorRef = useRef<TextAnchor | null>(null)
   const contentRef = useRef<HTMLDivElement>(null)
 
   const projectKeys = useMemo(() => new Set((projects.data ?? []).map((p) => p.key)), [projects.data])
   const rendered = useMemo(() => renderPage(page.body, projectKeys.size ? projectKeys : undefined), [page.body, projectKeys])
   useMermaid(contentRef, rendered.html)
   useTableTools(contentRef, rendered.html, { sort: tr('Click to sort'), filter: tr('Filter rows') })
+  // Same element while the text is the same: a new innerHTML object on every render would rebuild the page under the
+  // reader's selection (losing clicks, highlights, sorted tables and drawn diagrams).
+  const content = useMemo(() => <div className="rich-text pages-body" dangerouslySetInnerHTML={{ __html: rendered.html }} />, [rendered.html])
   const { canEdit, canLock, canComment } = page.permissions
   const dirty = editing && (title !== page.title || body !== page.body)
 
+  // The editor (visual with live co-editing, or Markdown). A save is checked against the version the edit started from,
+  // not against whatever the page query has fetched since.
+  const editorApi = useRef<VisualEditorApi | null>(null)
+  const baseVersion = useRef(page.version)
+  const baseTitle = useRef(page.title)
+  if (!editing) { baseVersion.current = page.version; baseTitle.current = page.title }
+  const [live, setLive] = useState({ active: false, others: 0 })
+  const onLiveChange = useCallback((next: { active: boolean; others: number }) => setLive((l) => (l.active === next.active && l.others === next.others ? l : next)), [])
+
   // Autosaved draft of an unsaved edit (only while it differs from the saved page). Offered again when the page is opened.
   const { data: me } = useMyself()
-  const draftValue = useMemo(() => ({ title: dirty ? title : '', body: dirty ? body : '' }), [dirty, title, body])
+  // (a live session keeps its own shared draft on the server)
+  const draftValue = useMemo(() => ({ title: dirty && !live.active ? title : '', body: dirty && !live.active ? body : '' }), [dirty, live.active, title, body])
   const saved = useDraft({
     key: me && canEdit && !page.archived ? pageDraftKey(me.id, page.id) : null,
     value: draftValue,
@@ -258,7 +288,7 @@ function PageView({ page, pages, focus, onFocus }: { page: PageDetail; pages: Pa
   // Keyboard shortcuts (ignored while typing): E edit, Shift+L lock / unlock, Shift+R archive / restore.
   useEffect(() => {
     const onKey = async (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || editing || historyOpen || moveOpen || restrictionsOpen) return
+      if (e.ctrlKey || e.metaKey || e.altKey || editing || historyOpen || moveOpen || restrictionsOpen || templateOpen) return
       const t = e.target as HTMLElement | null
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return
       if (e.key === 'e' && !e.shiftKey && canEdit && !page.archived) { e.preventDefault(); setTitle(page.title); setBody(page.body); setEditing(true) }
@@ -270,19 +300,45 @@ function PageView({ page, pages, focus, onFocus }: { page: PageDetail; pages: Pa
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [editing, historyOpen, moveOpen, restrictionsOpen, canEdit, canLock, page, update, archive])
+  }, [editing, historyOpen, moveOpen, restrictionsOpen, templateOpen, canEdit, canLock, page, update, archive])
 
   const readSelection = () => {
     const sel = window.getSelection()
     const text = sel && !sel.isCollapsed ? sel.toString().trim() : ''
     const inside = !!(sel && sel.anchorNode && contentRef.current?.contains(sel.anchorNode))
     setSelection(inside ? text.slice(0, 20000) : '')
+    anchorRef.current = inside && text ? describeSelection(contentRef.current!, sel!.getRangeAt(0)) : null
   }
 
-  const save = () => update.mutate({ title: title.trim(), body, expectedVersion: page.version }, {
-    onSuccess: (r) => { saved.clear(); toast(r.changed ? tr('Page saved') : tr('No changes to save'), 'success'); setEditing(false) },
-    onError: (e: any) => toast(e.status === 409 ? tr('Someone else changed this page. Copy your text, reload the page and apply it again.') : e.message, 'error'),
-  })
+  const save = async (retried?: unknown) => {
+    const api = editorApi.current
+    api?.flush()
+    const session = api?.live() ?? null
+    const expectedVersion = session?.version ?? baseVersion.current
+    // an untouched title follows what others in the live session saved
+    const nextTitle = title === baseTitle.current && session ? undefined : title.trim()
+    try {
+      const r = await update.mutateAsync({ title: nextTitle, body: api?.getBody() ?? body, expectedVersion, collabEpoch: session?.epoch })
+      saved.clear(); toast(r.changed ? tr('Page saved') : tr('No changes to save'), 'success'); setEditing(false)
+    } catch (e: any) {
+      // someone in the same live session saved a moment earlier: the shared text holds both, save it again
+      if (e.status === 409 && session && retried !== true) {
+        await new Promise((r) => setTimeout(r, 800))
+        const now = editorApi.current?.live()
+        if (now && now.version > expectedVersion) return save(true)
+      }
+      toast(e.status === 409 ? tr('Someone else changed this page. Copy your text, reload the page and apply it again.') : e.message, 'error')
+    }
+  }
+  const cancel = async () => {
+    if (live.active && live.others > 0) {
+      if (dirty && !(await confirmDialog(tr('Others are still editing. Your unsaved changes stay in the shared draft. Leave?')))) return
+    } else if (dirty) {
+      if (!(await confirmDialog(tr('Discard your changes?')))) return
+      editorApi.current?.discard()
+    }
+    saved.clear(); setEditing(false); setTitle(page.title); setBody(page.body)
+  }
 
   const [exportOpen, setExportOpen] = useState(false)
   const runExport = async (kind: 'pdf' | 'word' | 'md') => {
@@ -301,7 +357,8 @@ function PageView({ page, pages, focus, onFocus }: { page: PageDetail; pages: Pa
   const pageImagePrefix = `/rest/api/2/pages/${page.id}/images/`
   const saveNewDiagram = async (file: File) => {
     const up = await uploadPageImage(page.id, file)
-    setBody((b) => `${b.replace(/\s+$/, '')}\n\n![${tr('Diagram')}](${up.url})\n`)
+    if (editorApi.current) editorApi.current.insertImage(tr('Diagram'), up.url)
+    else setBody((b) => `${b.replace(/\s+$/, '')}\n\n![${tr('Diagram')}](${up.url})\n`)
     toast(tr('Diagram added'), 'success')
   }
   const saveEditedDiagram = (oldUrl: string) => async (file: File) => {
@@ -344,8 +401,8 @@ function PageView({ page, pages, focus, onFocus }: { page: PageDetail; pages: Pa
           <div className="flex flex-wrap gap-1.5" role="toolbar" aria-label={tr('Page actions')}>
             {editing ? (
               <>
-                <button type="button" className="veqsio-btn-primary" disabled={!title.trim() || update.isPending} onClick={save}>{tr('Save')}</button>
-                <button type="button" className="veqsio-btn-ghost" onClick={async () => { if (!dirty || (await confirmDialog(tr('Discard your changes?')))) { saved.clear(); setEditing(false); setTitle(page.title); setBody(page.body) } }}>{tr('Cancel')}</button>
+                <button type="button" className="veqsio-btn-primary" disabled={!title.trim() || update.isPending} onClick={() => void save()}>{tr('Save')}</button>
+                <button type="button" className="veqsio-btn-ghost" onClick={() => void cancel()}>{tr('Cancel')}</button>
               </>
             ) : (
               <>
@@ -360,7 +417,10 @@ function PageView({ page, pages, focus, onFocus }: { page: PageDetail; pages: Pa
                     </div>
                   )}
                 </div>
+                <PageWatchButton pageId={page.id} />
                 <button type="button" className="veqsio-btn-ghost" onClick={() => setHistoryOpen(true)}><History className="w-4 h-4" aria-hidden /> {tr('History')}</button>
+                <button type="button" className="veqsio-btn-ghost" onClick={() => setTemplateOpen(true)}><LayoutTemplate className="w-4 h-4" aria-hidden /> {tr('Save as template')}</button>
+                <PublishButton pageId={page.id} projectPage={page.projectKey !== null} />
                 {page.permissions.canManageRestrictions && (
                   <button type="button" className="veqsio-btn-ghost" onClick={() => setRestrictionsOpen(true)}>
                     <ShieldCheck className="w-4 h-4" aria-hidden /> {tr('Restrictions')}{(page.restricted?.view || page.restricted?.edit) && <span className="ml-1 rounded bg-[var(--surface-3)] px-1.5 text-xs">{tr('On')}</span>}
@@ -393,22 +453,31 @@ function PageView({ page, pages, focus, onFocus }: { page: PageDetail; pages: Pa
         <DraftNotice savedAt={saved.restored?.savedAt ?? null} onDiscard={saved.discard} className="mb-4" />
 
         {editing ? (
-          <RichTextEditor value={body} onChange={setBody} label={tr('Page content')} rows={22} maxLength={200000} onSubmit={save} uploadImage={(f) => uploadPageImage(page.id, f)} toolbarExtra={<button type="button" className="veqsio-btn-ghost" onClick={() => setDiagram({ mode: 'new' })}>{tr('Diagram')}</button>} />
+          <PageEditor
+            pageId={page.id} body={body} savedBody={page.body} onBody={setBody} onSubmit={() => void save()} onDiagram={() => setDiagram({ mode: 'new' })}
+            apiRef={editorApi} onLiveChange={onLiveChange}
+            onSaved={(version, savedTitle) => {
+              baseVersion.current = version
+              if (savedTitle) { const was = baseTitle.current; baseTitle.current = savedTitle; setTitle((t) => (t === was ? savedTitle : t)) }
+            }}
+            onDetached={(version) => { baseVersion.current = version }}
+            onForbidden={() => { saved.clear(); setEditing(false); setTitle(page.title); setBody(page.body) }}
+          />
         ) : (
           <>
             {selection && (
               <div role="region" aria-label={tr('Selected text')} className="sticky top-16 z-10 mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-[var(--surface-4)] bg-[var(--surface-0)] px-3 py-2 shadow-sm text-sm">
                 <span className="flex-1 min-w-0 truncate text-[var(--text-secondary)]">&ldquo;{selection}&rdquo;</span>
                 <button type="button" className="veqsio-btn-secondary" onClick={() => setConvertText(selection)}><Bug className="w-4 h-4" aria-hidden /> {tr('Create issue')}</button>
-                {canComment && <button type="button" className="veqsio-btn-ghost" onClick={() => { setQuote(selection); document.getElementById('page-comments-heading')?.scrollIntoView({ behavior: 'smooth' }) }}>{tr('Comment on this')}</button>}
+                {canComment && <button type="button" className="veqsio-btn-ghost" onClick={() => { setQuote(anchorRef.current); document.getElementById('page-comments-heading')?.scrollIntoView({ behavior: 'smooth' }) }}>{tr('Comment on this')}</button>}
               </div>
             )}
             <div ref={contentRef} onMouseUp={readSelection} onKeyUp={readSelection} onClick={onBodyClick}>
               {rendered.html
-                ? <div className="rich-text pages-body" dangerouslySetInnerHTML={{ __html: rendered.html }} />
+                ? content
                 : <p className="text-[var(--text-secondary)]">{tr('This page is empty.')}{canEdit ? tr(' Choose Edit to write something.') : ''}</p>}
             </div>
-            <PageComments pageId={page.id} canComment={canComment} quote={quote} onClearQuote={() => setQuote(null)} />
+            <PageComments pageId={page.id} canComment={canComment} quote={quote} onClearQuote={() => setQuote(null)} contentRef={contentRef} html={rendered.html} />
           </>
         )}
       </article>
@@ -450,10 +519,12 @@ function PageView({ page, pages, focus, onFocus }: { page: PageDetail; pages: Pa
               <dt>{tr('Version')}</dt><dd>{page.version}</dd>
             </dl>
           </section>
+          <PageAttachments pageId={page.id} canEdit={canEdit && !page.archived} />
         </aside>
       )}
 
       {diagram && <DrawioDialog initialPng={diagram.mode === 'edit' ? diagram.png : undefined} onSave={diagram.mode === 'edit' ? saveEditedDiagram(diagram.url) : saveNewDiagram} onClose={() => setDiagram(null)} />}
+      {templateOpen && <SaveTemplateDialog scope={page.projectKey} title={page.title} body={page.body} restricted={!!page.restricted?.view} onClose={() => setTemplateOpen(false)} />}
       {restrictionsOpen && <RestrictionsDialog pageId={page.id} projectPage={page.projectKey !== null} onClose={() => setRestrictionsOpen(false)} />}
       {historyOpen && <Portal><HistoryDrawer pageId={page.id} canRestore={canEdit && !page.archived} onClose={() => setHistoryOpen(false)} onRestored={() => setHistoryOpen(false)} /></Portal>}
       {moveOpen && <MoveDialog page={page} pages={pages} onClose={() => setMoveOpen(false)} />}
@@ -471,7 +542,7 @@ function MoveDialog({ page, pages, onClose }: { page: PageDetail; pages: PageSum
   // A page cannot go below itself: leave out the page and everything under it.
   const options = pages.filter((p) => p.id !== page.id && !ancestorIds(pages, p.id).includes(page.id))
   return (
-    <Modal isOpen onClose={onClose} title={`Move "${page.title}"`}>
+    <Modal isOpen onClose={onClose} title={tr('Move "{title}"', { title: page.title })}>
       <form className="space-y-4" onSubmit={(e) => {
         e.preventDefault()
         const index = position.trim() ? Math.max(0, Number(position) - 1) : undefined

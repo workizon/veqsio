@@ -12,7 +12,7 @@ import { loadWorkflowLookups, checkConverted, createWorkflowFromPlan } from '../
 import { loadCatalog, loadCatalogBundle, CatalogError, catalogUrl } from '../templates/catalog';
 import { validateAutomationBundle, planAutomationImport, type AutomationBundle, type AutomationLookups } from '../templates/automation-bundle';
 import { validateListBundle, planListImport, type ListBundle, type ListKind } from '../templates/list-bundles';
-import { MAX_BUNDLE_BYTES, validateWorkflowBundle, planWorkflowImport, buildWorkflowBundle, type WorkflowBundle, type ImportLookups, type ImportPlan } from '../templates/workflow-bundle';
+import { MAX_BUNDLE_BYTES, validateWorkflowBundle, planWorkflowImport, missingRolesAndGroups, buildWorkflowBundle, type WorkflowBundle, type ImportLookups, type ImportPlan } from '../templates/workflow-bundle';
 
 /**
  * Template import (SYSTEM_ADMIN only).
@@ -41,6 +41,8 @@ app.post('/rest/api/2/admin/templates/workflow/import', ...guard, zValidator('js
   catalogId: z.string().max(80).optional(),
   dryRun: z.boolean().optional(),
   dropMissing: z.boolean().optional(),
+  /** Create the project roles and groups the bundle names and this instance lacks (empty: nobody is in them yet). */
+  createMissing: z.boolean().optional(),
 }), (r, c) => { if (!r.success) return c.json({ errorMessages: r.error.issues.map((i) => i.message) }, 400); }), async (c) => {
   const input = c.req.valid('json');
   let raw: unknown = input.bundle;
@@ -54,20 +56,44 @@ app.post('/rest/api/2/admin/templates/workflow/import', ...guard, zValidator('js
   if (problems.length) return c.json({ errorMessages: problems }, 400);
   const bundle = raw as WorkflowBundle;
 
-  const plan = planWorkflowImport(bundle, await loadWorkflowLookups(), { dropMissing: input.dropMissing });
+  const lookups = await loadWorkflowLookups();
+  const missing = input.createMissing ? missingRolesAndGroups(bundle, lookups) : { roles: [], groups: [] };
+  // stand-in ids, so that the preview shows the workflow as it will be; the real ones exist only after the import
+  missing.roles.forEach((n, i) => lookups.roles.set(n.toLowerCase(), 2_000_000_000 + i));
+  missing.groups.forEach((n, i) => lookups.groups.set(n.toLowerCase(), 2_000_000_000 + i));
+  let plan = planWorkflowImport(bundle, lookups, { dropMissing: input.dropMissing });
   checkConverted(plan);
+  const willCreate = [
+    ...missing.roles.map((n) => `Project role "${n}" will be created. Nobody has it yet: add people in the projects that use this workflow`),
+    ...missing.groups.map((n) => `Group "${n}" will be created. It has no members yet: add people before the workflow is used`),
+  ];
   const preview = {
     template: { id: bundle.id, name: bundle.name, version: bundle.version, author: bundle.author.name, license: bundle.license },
     workflowName: plan.workflowName,
     statuses: plan.statuses.map((s) => ({ name: s.name, action: s.action, category: s.category })),
     transitions: plan.transitions.map((t) => ({ name: t.name, from: t.from, to: t.to, conditions: t.conditions.length, validators: t.validators.length, postFunctions: t.postFunctions.length })),
     errors: plan.errors,
-    warnings: plan.warnings,
+    warnings: [...willCreate, ...plan.warnings],
   };
   if (input.dryRun !== false) return c.json({ dryRun: true, ...preview });
   if (plan.errors.length) return c.json({ errorMessages: plan.errors }, 409);
 
-  const created = await db.transaction((tx) => createWorkflowFromPlan(tx, plan)).catch((e: Error) => e);
+  // one transaction: when the workflow cannot be created, no role or group is left behind
+  const created = await db.transaction(async (tx) => {
+    for (const name of missing.roles) {
+      const [row] = await tx.insert(schema.projectRoles).values({ name }).returning();
+      lookups.roles.set(name.toLowerCase(), row!.id);
+    }
+    for (const name of missing.groups) {
+      const [row] = await tx.insert(schema.groups).values({ name }).returning();
+      lookups.groups.set(name.toLowerCase(), row!.id);
+    }
+    if (missing.roles.length || missing.groups.length) {
+      plan = planWorkflowImport(bundle, lookups, { dropMissing: input.dropMissing });
+      checkConverted(plan);
+    }
+    return createWorkflowFromPlan(tx, plan);
+  }).catch((e: Error) => e);
   if (created instanceof Error) {
     if (created.message === 'NAME_TAKEN') return c.json({ errorMessages: [`A workflow named "${plan.workflowName}" already exists. Run the preview again`] }, 409);
     throw created;
@@ -77,7 +103,12 @@ app.post('/rest/api/2/admin/templates/workflow/import', ...guard, zValidator('js
     summary: `Workflow imported from template "${bundle.name}" ${bundle.version} by ${bundle.author.name}`,
     details: { templateId: bundle.id, templateVersion: bundle.version, license: bundle.license },
   });
-  return c.json({ dryRun: false, id: created.id, ...preview }, 201);
+  // the notes of the preview speak of the future; after the import they say what happened
+  const done = [
+    ...missing.roles.map((n) => `Project role "${n}" was created. Nobody has it yet: add people in the projects that use this workflow`),
+    ...missing.groups.map((n) => `Group "${n}" was created. It has no members yet: add people before the workflow is used`),
+  ];
+  return c.json({ dryRun: false, id: created.id, ...preview, warnings: [...done, ...plan.warnings] }, 201);
 });
 
 async function loadAutomationLookups(projectId: number | null): Promise<AutomationLookups> {

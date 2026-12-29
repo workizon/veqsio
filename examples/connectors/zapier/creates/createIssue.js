@@ -17,8 +17,8 @@ module.exports = {
       { key: 'summary', label: 'Summary', required: true },
       { key: 'description', label: 'Description' },
       { key: 'labels', label: 'Labels', list: true },
-      { key: 'priorityId', label: 'Priority ID', type: 'integer', helpText: 'Numeric priority id (GET /rest/api/2/priority). Left empty: the project default.' },
-      { key: 'assigneeId', label: 'Assignee ID', type: 'integer', helpText: 'Numeric user id (the id field of GET /rest/api/2/myself shows your own).' },
+      { key: 'priorityId', label: 'Priority', type: 'integer', dynamic: 'priority.id.name', helpText: 'Left empty: the project default.' },
+      { key: 'assigneeId', label: 'Assignee', type: 'integer', dynamic: 'user.id.name' },
     ],
     perform: async (z, bundle) => {
       const d = bundle.inputData;

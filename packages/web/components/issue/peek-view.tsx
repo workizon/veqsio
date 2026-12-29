@@ -11,6 +11,7 @@ import { useIssue, useIssueAttachments } from '@/hooks/use-issues'
 import { PEEK_MODE_STORAGE_KEY, parsePeekMode, type PeekMode } from '@/lib/peek'
 import { ActivitySection } from './activity-section'
 import { DescriptionSection } from './description-section'
+import { ChecklistSection } from './checklist-section'
 import { DetailsPanel } from './details-panel'
 import { InlineSummary } from './issue-header'
 import { IssueTypeIcon, IssueViewSkeleton } from './primitives'
@@ -49,6 +50,7 @@ function PeekBody({ issueKey }: { issueKey: string }) {
         <StatusButton issueKey={issue.key} status={{ name: issue.fields.status.name, category: issue.fields.status.category }} />
       </div>
       <DescriptionSection issueKey={issue.key} description={issue.fields.description} resolveAttachment={resolveAttachment} />
+      <ChecklistSection issueKey={issue.key} projectKey={issue.fields.project?.key || ''} />
       <DetailsPanel issue={issue} />
       <ActivitySection issueKey={issue.key} resolveAttachment={resolveAttachment} />
     </div>

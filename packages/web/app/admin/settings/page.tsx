@@ -1,11 +1,11 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
 import { useI18n } from '@/hooks/use-i18n'
 import { useEffect, useState } from 'react'
 import { AppLayout } from '@/components/app-layout'
 import { PageHeader } from '@/components/page-header'
-import { Spinner } from '@/components/spinner'
 import { toast } from '@/components/toast'
 import { useAdminSettings, useSaveSettings, type SettingDef } from '@/hooks/use-instance-settings'
 
@@ -95,7 +95,7 @@ export default function InstanceSettingsPage() {
     <AppLayout>
       <form onSubmit={submit} className="space-y-8">
         <PageHeader title={tr('Instance settings')} description={<>{tr('Security, attachments and the announcement banner. Changes apply within a few seconds. General settings such as the site name are under')} <a className="text-[var(--brand-500)] hover:underline" href="/admin/system">{tr('System')}</a>{tr('; features and modules under')} <a className="text-[var(--brand-500)] hover:underline" href="/admin/features">{tr('Features and modules')}</a>.</>} />
-        {settings.isLoading ? <Spinner /> : groups.map((g) => (
+        {settings.isLoading ? <ListSkeleton /> : groups.map((g) => (
           <section key={g} aria-labelledby={`g-${g}`} className="space-y-6 rounded-lg border border-[var(--surface-3)] bg-[var(--surface-0)] p-5">
             <h2 id={`g-${g}`} className="text-heading-3">{tr(g)}</h2>
             {(settings.data ?? []).filter((s) => s.group === g).map((s) => <Field key={s.key} def={s} value={draft[s.key] ?? s.value} onChange={(v) => setDraft((d) => ({ ...d, [s.key]: v }))} />)}

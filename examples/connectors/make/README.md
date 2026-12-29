@@ -1,6 +1,6 @@
 # Make (Integromat) recipe for Veqsio
 
-No packaged Make custom app was built. This is the recipe with Make's built-in modules, nothing to install. Not run on a live Make account: module names and options are from Make's documentation, check them in the editor.
+There is no published Make app. This is the recipe with Make's built-in modules, nothing to install; `app/` holds a draft custom app definition (see below). Not run on a live Make account: module names and options are from Make's documentation, check them in the editor.
 
 Background, events and payloads: [docs/automation-platforms.md](../../../docs/automation-platforms.md).
 
@@ -42,6 +42,8 @@ Notes:
 * Search returns `issues[]`; Make shows them as a bundle array, use an **Iterator** or *Array aggregator* as needed. Paging: repeat with `startAt` until `startAt >= total`.
 * Transition ids depend on the project's workflow. Look them up with *List transitions* first when the project is not fixed.
 
-## Publishing a Make app
+## Custom app definition (`app/`)
 
-Not done. A packaged custom app would need Make's app definition (modules, connection, webhook with registration and removal) written in Make's editor or VS Code extension, then submission to Make for review. The recipe above covers the same ground without that.
+A draft of a Make custom app: `base.json`, `connection.json`, `webhook.json` (instant trigger that registers and removes the Veqsio webhook) and four modules (create issue, add comment, transition, search). Each file holds the blocks to paste into the matching tabs of Make's app editor. The block layout was written from knowledge of Make's format and **has never been loaded into Make**; expect to adjust names there. The requests themselves are run against the Veqsio API by `packages/api/tests/integration/connectors.api.ts`.
+
+Limits: ids are typed by hand (no dropdown RPCs), and the webhook trigger does not check `X-Veqsio-Signature`, so the Make hook address is its only protection. Publishing steps: [../PUBLISHING.md](../PUBLISHING.md).

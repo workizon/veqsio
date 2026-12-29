@@ -57,6 +57,8 @@ app.post('/rest/api/2/migration/wiki/import', requireAuth, requireGlobalPermissi
     if (e instanceof ZipError) return c.json({ errorMessages: [e.message] }, 400)
     return c.json({ errorMessages: ['The export could not be read'] }, 400)
   }
+  // Confluence exports have stable ids: the preview says what a repeated import would change
+  if (o.dryRun === 'true' && exp.refSpace) return c.json({ dryRun: true, ...(await importWiki(exp, { userId: user.id, projectId, parentId: o.parentId ?? null, dryRun: true })) })
   if (o.dryRun === 'true') {
     return c.json({
       dryRun: true, source: exp.source, pages: exp.pages.length,

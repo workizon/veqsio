@@ -186,6 +186,13 @@
 
   ::selection { background: var(--brand-200); color: var(--text-primary); }
 
+  /* Keep room for the scrollbar, so content does not shift between short and long pages. */
+  html { scrollbar-gutter: stable; }
+  /* Dialogs lock scrolling and pad the body for the missing scrollbar; the gutter already holds that space. */
+  html body[data-scroll-locked] { margin-right: 0 !important; }
+
+  @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
   /* Quiet, thin scrollbars */
   * { scrollbar-width: thin; scrollbar-color: var(--surface-4) transparent; }
   *::-webkit-scrollbar { width: 10px; height: 10px; }
@@ -215,6 +222,10 @@
     transition: background-color var(--transition-base), color var(--transition-base);
   }
 }
+
+/* Chart tooltips stay above anything drawn over the chart, such as the total in the middle of a donut.
+   Outside the layers: Tailwind drops layered rules for class names it does not see in our sources. */
+.recharts-tooltip-wrapper { z-index: 10; }
 
 @layer components {
   .veqsio-card {
@@ -548,6 +559,9 @@
 .veqsio-pop-in { animation: veqsio-pop-in 140ms cubic-bezier(0.16, 1, 0.3, 1) both; }
 .veqsio-fade-in { animation: veqsio-fade-in 120ms ease-out both; }
 .veqsio-hl { color: var(--brand-600); font-weight: 600; background: transparent; }
+/* text that page comments are anchored to (CSS Custom Highlight API) */
+::highlight(veqsio-anchor) { background-color: rgba(250, 204, 21, 0.32); }
+::highlight(veqsio-anchor-active) { background-color: rgba(250, 204, 21, 0.7); }
 .veqsio-kbd {
   display: inline-flex; align-items: center; justify-content: center; min-width: 22px; padding: 1px 6px;
   border-radius: 6px; border: 1px solid var(--surface-4); border-bottom-width: 2px; background: var(--surface-1);
@@ -644,3 +658,25 @@
 .rich-text th[aria-sort="ascending"]::after { content: " \25B2"; font-size: 0.7em; }
 .rich-text th[aria-sort="descending"]::after { content: " \25BC"; font-size: 0.7em; }
 .rich-text .rt-table-filter { max-width: 18rem; margin: 0.5rem 0 0; }
+
+/* Issue view, right column: one flat list of properties. A thin line separates the blocks instead of a box around
+   each. Styled from the column, so module and plug-in panels follow too. */
+.issue-sidebar section,
+.issue-sidebar .veqsio-card { border: 0; border-top: 1px solid var(--surface-3); border-radius: 0; background: transparent; box-shadow: none; padding: 8px 0; }
+.issue-sidebar section > div { padding-left: 0; padding-right: 0; }
+.issue-sidebar > div > aside > :first-child { border-top: 0; padding-top: 0; }
+
+/* Visual page editor (components/pages/visual-editor.tsx) */
+.pe-content { min-height: 24rem; padding: 0.75rem 1rem; outline: none; white-space: pre-wrap; overflow-x: clip; }
+.pe-content li > div > p { margin: 0; }
+.pe-content table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.pe-content th, .pe-content td { border: 1px solid var(--surface-4); padding: 0.3rem 0.5rem; vertical-align: top; }
+.pe-content th p, .pe-content td p { margin: 0; }
+.pe-content .selectedCell { background: var(--surface-2); }
+.pe-content pre.pe-raw { border-style: dashed; white-space: pre-wrap; }
+.pe-content img.ProseMirror-selectednode, .pe-content .ProseMirror-selectednode { outline: 2px solid var(--brand-500); }
+.pe-panel-head { display: flex; gap: 0.5rem; margin-bottom: 0.25rem; white-space: normal; }
+.pe-panel-head select, .pe-panel-head input { background: transparent; border: 0; font-size: 0.8rem; color: var(--text-secondary); }
+.pe-panel-head input { flex: 1; font-weight: 600; }
+.pe-content .collaboration-carets__caret { border-left: 1px solid; border-right: 1px solid; margin-left: -1px; margin-right: -1px; position: relative; pointer-events: none; word-break: normal; }
+.pe-content .collaboration-carets__label { position: absolute; top: -1.4em; left: -1px; border-radius: 3px 3px 3px 0; padding: 0 0.3rem; font-size: 0.7rem; font-weight: 600; color: #fff; white-space: nowrap; user-select: none; }

@@ -1,11 +1,11 @@
 'use client'
 
 
+import { ListSkeleton } from '@/components/skeleton'
 import { getIntlLocale } from '@/lib/i18n'
 import { useI18n } from '@/hooks/use-i18n'
 import { useEffect, useRef, useState } from 'react'
 import { History, RotateCcw, X } from 'lucide-react'
-import { Spinner } from '@/components/spinner'
 import { toast } from '@/components/toast'
 import { usePageVersion, usePageVersions, useRestoreVersion } from '@/hooks/use-pages'
 import { versionSummary } from '@/lib/pages'
@@ -44,7 +44,7 @@ export function HistoryDrawer({ pageId, canRestore, onClose, onRestored }: { pag
         </header>
         <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-[240px_1fr]">
           <nav aria-label={tr('Versions')} className="border-b md:border-b-0 md:border-r border-[var(--surface-3)] overflow-y-auto max-h-48 md:max-h-none">
-            {versions.isLoading && <div className="p-4"><Spinner /></div>}
+            {versions.isLoading && <ListSkeleton />}
             {versions.isError && <p role="alert" className="p-4 text-sm text-red-600">{tr('Could not load the history.')}</p>}
             <ul>
               {versions.data?.versions.map((v) => (
@@ -70,7 +70,7 @@ export function HistoryDrawer({ pageId, canRestore, onClose, onRestored }: { pag
           </nav>
           <section className="overflow-y-auto p-5 min-w-0" aria-live="polite">
             {selected === null && <p className="text-sm text-[var(--text-secondary)]">{tr('Select a version.')}</p>}
-            {detail.isLoading && selected !== null && <Spinner />}
+            {detail.isLoading && selected !== null && <ListSkeleton />}
             {detail.isError && <p role="alert" className="text-sm text-red-600">{tr('Could not load this version.')}</p>}
             {detail.data && (
               <>
@@ -90,7 +90,7 @@ export function HistoryDrawer({ pageId, canRestore, onClose, onRestored }: { pag
                 <p className="text-sm text-[var(--text-secondary)] mb-2">
                   {tr('Compared with')} {detail.data.compared === 'current' ? tr('the current page (what restoring would change)') : detail.data.compared === 'empty' ? tr('an empty page') : tr('version {n}', { n: detail.data.compared.slice(1) })}:{' '}
                   {versionSummary(detail.data.summary.added, detail.data.summary.removed)}
-                  {detail.data.titleChanged && <> {tr('· title: “')}{detail.data.titleChanged.from}{tr('” to “')}{detail.data.titleChanged.to}{tr('”')}</>}
+                  {detail.data.titleChanged && detail.data.compared !== 'empty' && <> {tr('· title: “')}{detail.data.titleChanged.from}{tr('” to “')}{detail.data.titleChanged.to}{tr('”')}</>}
                 </p>
                 <pre className="text-xs leading-5 border border-[var(--surface-3)] rounded-lg overflow-x-auto" aria-label={tr('Changes')}>
                   {detail.data.diff.length === 0 && <span className="block p-3 text-[var(--text-tertiary)]">{tr('The page is empty.')}</span>}

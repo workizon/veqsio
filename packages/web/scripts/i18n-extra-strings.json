@@ -173,5 +173,8 @@
  "Incomplete",
  "Won't Fix",
  "Share anonymous usage statistics",
- "About once a day this instance tells the Veqsio project that it exists: a random id, the version, the edition, how it is deployed and a rough number of users. No names, e-mail addresses, host names or data. It helps us see which versions are in use. The exact content is shown at /rest/api/2/admin/telemetry and described in docs/telemetry.md. VEQSIO_TELEMETRY=off switches it off for good."
+ "About once a day this instance tells the Veqsio project that it exists: a random id, the version, the edition, how it is deployed and a rough number of users. No names, e-mail addresses, host names or data. It helps us see which versions are in use. The exact content is shown at /rest/api/2/admin/telemetry and described in docs/telemetry.md. VEQSIO_TELEMETRY=off switches it off for good.",
+ "Email rules",
+ "What happens to inbound email",
+ "Ordered processing rules for inbound email: route, set fields, comment or ignore, with a dry run and a processing log."
 ]

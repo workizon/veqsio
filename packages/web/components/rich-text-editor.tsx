@@ -7,6 +7,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 import { useQueryClient } from '@tanstack/react-query'
 import { AtSign, Bold, Code, FileCode, Heading2, Italic, Link2, List, ListChecks, ListOrdered, Quote, Strikethrough } from 'lucide-react'
 import { RichText } from '@/components/rich-text'
+import { EditorDiagrams } from '@/components/issue/editor-diagrams'
 import { htmlHasRichStructure, htmlToMarkdown, tsvToMarkdownTable } from '@/lib/html-to-markdown'
 import { attachmentRef } from '@/lib/rich-text'
 import {
@@ -297,6 +298,9 @@ export function RichTextEditor({
             </button>
           ))}
         </div>
+        {issueKey && !invisible && (
+          <EditorDiagrams issueKey={issueKey} value={value} disabled={disabled} onInsert={(md) => apply(insertBlock(state(), md))} onReplace={onChange} />
+        )}
         {toolbarExtra && <div className="ml-auto">{toolbarExtra}</div>}
       </div>
 

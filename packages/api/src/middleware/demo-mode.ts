@@ -12,7 +12,7 @@ export const DEMO_REFUSAL = 'This function is switched off in the public demo.';
 
 const BLOCKED: RegExp[] = [
   /^\/rest\/api\/2\/admin\/system\/(mail|config|backup|storage)/,
-  /^\/rest\/api\/2\/admin\/(license|ai|ldap|oidc|saml|scim|plugins|notification-channels|config\/import)/,
+  /^\/rest\/api\/2\/admin\/(license|ai|ldap|oidc|saml|scim|plugins|notification-channels|chat-apps|slack-commands|config\/import)/,
   /^\/rest\/api\/2\/plugins(\/|$)/,
   /^\/rest\/api\/2\/webhooks?(\/|$)/,
   /^\/rest\/api\/2\/migration(\/|$)/,
@@ -24,6 +24,12 @@ const BLOCKED: RegExp[] = [
   /^\/rest\/servicedeskapi\/(inbound-email|servicedesk\/[^/]+\/email-channel)/,
   /^\/rest\/webhooks\//,
   /^\/rest\/api\/2\/issue\/import/,
+  // wiki files have no size quota and published pages are readable by anyone: not for a shared public account
+  /^\/rest\/api\/2\/pages\/\d+\/(attachments|images|public)(\/|$)/,
+  // instance settings (maintenance mode, password rules, banner, draw.io address...) and two-step sign-in would lock out or mislead other visitors
+  /^\/rest\/api\/2\/admin\/settings/,
+  /^\/rest\/auth\/1\/mfa(\/|$)/,
+  /^\/rest\/api\/2\/integrations\//,
 ];
 
 /** Reads that hand out bulk data: switched off in the demo as well. */

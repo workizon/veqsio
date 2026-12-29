@@ -1,5 +1,9 @@
 # Importing a wiki into Pages (Confluence, XWiki, MediaWiki, DokuWiki, Markdown)
 
+For Confluence use **Administration → Import and migration → Confluence** (XML space export or a live Confluence Cloud
+connection, attachments, restrictions, re-runnable): see [pages.md](pages.md#import-from-confluence). The page below
+describes the generic file import.
+
 Admin → **Import from other tools → Confluence and XWiki (Pages)**, or `POST /rest/api/2/migration/wiki/import` (multipart, administrators only).
 
 | Field | Meaning |

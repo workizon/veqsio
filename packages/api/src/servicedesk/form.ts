@@ -4,6 +4,8 @@
  * form-resolve.ts. Everything here is additive and backwards compatible with request types stored
  * before the form builder existed (legacy types: text, textarea, select, checkbox, date, number).
  */
+import { compileUserPattern, type SafeRegex } from '../lib/safe-regex'
+
 
 export const LEGACY_FIELD_TYPES = ['text', 'textarea', 'select', 'checkbox', 'date', 'number'] as const
 export const FIELD_TYPES = [
@@ -103,13 +105,9 @@ export function visibleKeys(defs: FieldDef[], values: Record<string, unknown>): 
 const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/
 const MAX_TEXT = 10_000
 
-export function safePattern(pattern: string): RegExp | null {
+export function safePattern(pattern: string): SafeRegex | null {
   if (pattern.length > 200) return null
-  // Reject the classic catastrophic shapes: a quantified group that itself contains a quantifier.
-  if (/\([^)]*[+*][^)]*\)[+*{]/.test(pattern)) return null
-  // alternation inside a repeated group, `(a|aa)+`, is the other classic: refuse repeated groups that contain `|`
-  if (/\([^)]*\|[^)]*\)[+*{]/.test(pattern)) return null
-  try { return new RegExp(pattern) } catch { return null }
+  return compileUserPattern(pattern)
 }
 
 function checkText(f: FieldDef, v: string, errors: string[]): boolean {

@@ -8,6 +8,7 @@
  *
  * `planTypeChange` only reads (preview); `applyTypeChange` runs the same plan and writes it.
  */
+import { checklistBlocker } from '../checklists/gate';
 import { and, eq, inArray } from 'drizzle-orm';
 import * as schema from '@veqsio/db';
 import { db } from '../db';
@@ -213,6 +214,10 @@ export async function planTypeChange(issueKey: string, input: TypeChangeInput): 
       warnings.push(`The issue leaves its parent ${parentKeyBefore} and becomes a standard issue.`);
     }
   }
+
+  // a status mapping must not carry the issue into Done past its checklist
+  const unchecked = target ? await checklistBlocker(db, issue.id, issue.statusId, target.id, issue.projectId) : null;
+  if (unchecked) blockers.push(unchecked);
 
   const canApply = blockers.length === 0;
   return {

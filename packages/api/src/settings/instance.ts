@@ -189,7 +189,9 @@ export async function projectQuotaRefusal(projectId: number, size: number, insta
   if (quotaMb <= 0) return null
   const [{ used }] = await db.select({ used: sql<string>`coalesce(sum(${schema.attachments.filesize}), 0)` }).from(schema.attachments)
     .innerJoin(schema.issues, eq(schema.issues.id, schema.attachments.issueId)).where(eq(schema.issues.projectId, projectId))
-  const usedBytes = Number(used)
+  const [{ pageBytes }] = await db.select({ pageBytes: sql<string>`coalesce(sum(${schema.pageAttachments.size}), 0)` }).from(schema.pageAttachments)
+    .innerJoin(schema.pages, eq(schema.pages.id, schema.pageAttachments.pageId)).where(eq(schema.pages.projectId, projectId))
+  const usedBytes = Number(used) + Number(pageBytes)
   if (usedBytes + size > quotaMb * 1024 * 1024) return `This project has reached its attachment storage limit (${Math.round(usedBytes / 1048576)} of ${quotaMb} MB used)`
   return null
 }

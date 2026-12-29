@@ -1,14 +1,14 @@
 'use client'
 
 
+import { PageSkeleton } from '@/components/skeleton'
+import { ListSkeleton } from '@/components/skeleton'
 import { getIntlLocale } from '@/lib/i18n'
 import { useI18n } from '@/hooks/use-i18n'
 import { useRef, useState } from 'react'
 import Link from 'next/link'
 import { AppLayout } from '@/components/app-layout'
-import { Breadcrumb } from '@/components/breadcrumb'
 import { EmptyState } from '@/components/empty-state'
-import { Spinner } from '@/components/spinner'
 import { useMyIssues } from '@/hooks/use-dashboards'
 import { useMyself, useUpdateMyself, useUploadMyAvatar, useRemoveMyAvatar } from '@/hooks/use-issues'
 import { useActivityStream } from '@/hooks/use-dashboards'
@@ -17,6 +17,7 @@ import { MfaSettings } from '@/components/mfa-settings'
 import { useFeatures } from '@/hooks/use-features'
 import { CalendarFeedSettings } from '@/components/calendar-feed-settings'
 import { SlackLinkSettings } from '@/components/slack-commands-settings'
+import { TeamsLinkSettings } from '@/components/chat-apps-settings'
 import { GitAccountsSettings } from '@/components/git-accounts-settings'
 import { toast } from '@/components/toast'
 import { Camera, Trash2, Edit3, Mail, User, CheckCircle2, Clock, ArrowRight, KeyRound } from 'lucide-react'
@@ -39,9 +40,7 @@ export default function ProfilePage() {
   if (userLoading) {
     return (
       <AppLayout>
-        <div className="flex items-center justify-center h-[60vh]">
-          <Spinner size="lg" />
-        </div>
+        <PageSkeleton />
       </AppLayout>
     )
   }
@@ -85,7 +84,6 @@ export default function ProfilePage() {
   return (
     <AppLayout>
       <div className="space-y-6">
-        <Breadcrumb items={[{ label: tr('Profile') }]} />
 
         {/* Profile card */}
         <div className="veqsio-card flex flex-col sm:flex-row items-start gap-4">
@@ -172,6 +170,8 @@ export default function ProfilePage() {
 
         {features.isEnabled('integrations') && <SlackLinkSettings />}
 
+        {features.isEnabled('integrations') && features.isEnabled('chat-apps') && <TeamsLinkSettings />}
+
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Assigned issues */}
           <div className="lg:col-span-2 space-y-4">
@@ -179,9 +179,7 @@ export default function ProfilePage() {
               <CheckCircle2 className="w-5 h-5 text-[var(--text-tertiary)]" />
               {tr('My Issues')} </h2>
             {issuesLoading ? (
-              <div className="flex items-center justify-center py-8">
-                <Spinner />
-              </div>
+              <ListSkeleton />
             ) : !myIssues?.length ? (
               <EmptyState icon="inbox" title={tr('No assigned issues')} description={tr('Issues assigned to you will appear here.')} />
             ) : (
@@ -209,9 +207,7 @@ export default function ProfilePage() {
               <Clock className="w-5 h-5 text-[var(--text-tertiary)]" />
               {tr('Activity')} </h2>
             {activityLoading ? (
-              <div className="flex items-center justify-center py-8">
-                <Spinner />
-              </div>
+              <ListSkeleton />
             ) : !activity?.length ? (
               <EmptyState icon="history" title={tr('No recent activity')} description={tr('Your actions will appear here.')} />
             ) : (
