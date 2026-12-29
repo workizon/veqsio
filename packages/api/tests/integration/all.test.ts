@@ -109,7 +109,7 @@ await import('./issue-web-links.api');
 await import('./calendar-feed.api');
 await import('./webhook-internal-comments.api');
 await import('./page-templates-files.api');
-import './page-watch.api';
+await import('./page-watch.api');
 await import('./page-extras.api');
 await import('./confluence-import.api');
 await import('./page-collab.api');
