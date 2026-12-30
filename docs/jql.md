@@ -13,6 +13,43 @@ status = Open LIMIT 10
 - It caps the whole result set: `total` is at most `n`. Paging still works inside it: `startAt` and `maxResults` page through the first `n` issues (`LIMIT 3` with `startAt=2&maxResults=5` returns one issue). Without `LIMIT` nothing changes; `maxResults` keeps its own maximum of 1000.
 - `LIMIT` applies to the search API and the issue navigator. Other consumers of JQL (board filters, dashboards gadgets, saved views, SLA goals, automation) parse it but ignore the cap.
 
+## Dates and offsets
+
+`now()`, `startOfDay()`, `endOfDay()`, `startOfWeek()`, `endOfWeek()`, `startOfMonth()`, `endOfMonth()`, `startOfYear()` and `endOfYear()` take an optional offset:
+
+```
+created >= startOfDay(-7d)
+duedate <= endOfWeek(1)
+updated > now(-2h)
+```
+
+- A bare number counts in the unit of the function: `startOfWeek(-1)` is the start of last week.
+- An offset with a unit (`m` minutes, `h`, `d`, `w`, `M` months, `y`) is added to the result: `startOfMonth(+1M)`.
+- Plain offsets also work as a value: `created >= -7d`.
+
+## Change history: WAS and CHANGED
+
+```
+status WAS "In Progress"
+status WAS NOT IN (Done, Closed)
+assignee CHANGED BY currentUser() AFTER startOfWeek()
+status CHANGED FROM Done TO "In Progress" DURING (startOfMonth(), now())
+```
+
+- `WAS` matches when the issue has the value now or had it at any time before. `WAS NOT`, `WAS IN` and `WAS NOT IN` work the same way.
+- `CHANGED` takes any of `FROM`, `TO`, `BY`, `AFTER`, `BEFORE` and `DURING (from, to)`.
+- `WAS`, `FROM` and `TO` work for `status`, `priority`, `resolution`, `issuetype`, `assignee`, `reporter`, `project`, `summary`, `duedate`, `flagged` and `labels`. `CHANGED` without `FROM` and `TO` works for every field the change history records.
+
+## People, sprints and empty values
+
+- `assignee in membersOf("Dev Team")`: the group name works in any letter case.
+- `sprint in openSprints()` and `sprint in closedSprints()`.
+- `EMPTY` may stand in a list: `assignee in (EMPTY, currentUser())`. So may `Unresolved` for `resolution`.
+
+## Custom fields
+
+A custom field is written by its name (`"Customer impact" = High`), as `cf[10042]` or as `customfield_10042`. All of them take `=`, `!=`, `IN`, `NOT IN`, `IS EMPTY` and `IS NOT EMPTY`; text fields also take `~` and `!~`, number and date fields `>`, `>=`, `<` and `<=`.
+
 ## Relation functions
 
 Used with the `key` or `id` field (they stand for a set of issues) with `IN`, `NOT IN`, `=` or `!=`. The issue key argument is required.

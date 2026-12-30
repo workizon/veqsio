@@ -26,7 +26,7 @@ export interface UpdateIssueRequest {
   priorityId?: number | null;
   assigneeId?: number | null;
   statusId?: number;
-  resolutionId?: number;
+  resolutionId?: number | null;
   labels?: string[];
   components?: number[];
   fixVersions?: number[];

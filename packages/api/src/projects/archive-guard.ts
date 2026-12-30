@@ -32,7 +32,7 @@ async function projectIdFromPath(path: string): Promise<number | null> {
     return rows[0]?.p ?? null;
   }
   if ((m = /^\/rest\/api\/2\/project\/([^/]+)/.exec(path))) {
-    const rows = await db.select({ id: schema.projects.id }).from(schema.projects).where(eq(schema.projects.projectKey, decodeURIComponent(m[1]))).limit(1);
+    const rows = await db.select({ id: schema.projects.id }).from(schema.projects).where(inArray(schema.projects.projectKey, [decodeURIComponent(m[1]), decodeURIComponent(m[1]).toUpperCase()])).limit(1);
     return rows[0]?.id ?? null;
   }
   if ((m = /^\/rest\/(?:api\/2|agile\/1\.0)\/board\/(\d+)/.exec(path))) {
@@ -53,6 +53,12 @@ async function projectIdFromPath(path: string): Promise<number | null> {
   }
   if ((m = /^\/rest\/api\/2\/attachment\/(\d+)/.exec(path))) {
     const rows = await db.select({ p: schema.issues.projectId }).from(schema.attachments).innerJoin(schema.issues, eq(schema.issues.id, schema.attachments.issueId)).where(eq(schema.attachments.id, Number(m[1]))).limit(1);
+    return rows[0]?.p ?? null;
+  }
+  // enterprise modules: /rest/modules/itsm/incidents/ABC-1/..., /rest/modules/itsm/desks/3/incidents
+  if ((m = /^\/rest\/modules\/[^/]+\/(?:issues|incidents|problems|changes)\/([A-Za-z][A-Za-z0-9_]*-\d+)(?:\/|$)/.exec(path))) return projectIdOfIssue(m[1]);
+  if ((m = /^\/rest\/modules\/itsm\/desks\/(\d{1,9})\/(?:incidents|problems|changes)/.exec(path))) {
+    const rows = await db.select({ p: schema.serviceDesks.projectId }).from(schema.serviceDesks).where(eq(schema.serviceDesks.id, Number(m[1]))).limit(1);
     return rows[0]?.p ?? null;
   }
   return null;
@@ -82,7 +88,7 @@ async function projectIdsFromBody(method: string, path: string, read: () => Prom
     if (idOf(String(b?.projectId ?? ''))) ids.push(Number(b.projectId));
   } else if (path === '/rest/api/2/issueLink') {
     const b = await read();
-    for (const k of [b?.inwardIssue?.key, b?.outwardIssue?.key]) if (typeof k === 'string') { const pid = await projectIdOfIssue(k); if (pid) ids.push(pid); }
+    for (const k of [b?.inwardIssue?.key, b?.outwardIssue?.key, b?.inwardIssue?.id, b?.outwardIssue?.id]) if (typeof k === 'string' || typeof k === 'number') { const pid = await projectIdOfIssue(String(k)); if (pid) ids.push(pid); }
   }
   if (keys.length) {
     const rows = await db.select({ id: schema.projects.id }).from(schema.projects).where(inArray(schema.projects.projectKey, keys.map((k) => k.toUpperCase())));

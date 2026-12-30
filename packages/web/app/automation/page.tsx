@@ -86,7 +86,7 @@ export default function AutomationPage() {
           <div className="space-y-3">
             {rules.map((rule) => (
               <div key={rule.id} className="veqsio-card p-4">
-                <div className="flex items-start justify-between gap-4">
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 sm:gap-4">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1">
                       <Zap className="w-4 h-4 text-[var(--brand-500)]" />
@@ -122,7 +122,7 @@ export default function AutomationPage() {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1 flex-shrink-0">
+                  <div className="flex items-center gap-1 flex-shrink-0 -ml-2 sm:ml-0">
                     <button
                       onClick={() => setRunRuleId(rule.id)}
                       className="veqsio-btn-ghost p-2"

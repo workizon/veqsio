@@ -98,8 +98,8 @@ export default function ServiceDeskPage() {
                       )}
                       {ms.sort(requests.data.values, { key: (r) => r.key, name: (r) => r.summary, created: (r) => new Date(r.created) }).map((r) => (
                         <tr key={r.key} className="veqsio-table-row">
-                          <td className="px-3 py-2"><Link className="text-[var(--brand-500)] hover:underline" href={`/issues/${r.key}`}>{r.key}</Link></td>
-                          <td className="px-3 py-2">{r.summary}</td>
+                          <td className="px-3 py-2 whitespace-nowrap"><Link className="text-[var(--brand-500)] hover:underline" href={`/issues/${r.key}`}>{r.key}</Link></td>
+                          <td className="px-3 py-2 min-w-[14rem]">{r.summary}</td>
                           <td className="px-3 py-2"><div className="flex flex-wrap gap-1">{r.sla.map((s) => <SlaBadge key={s.slaId} sla={s} />)}</div></td>
                           <td className="px-3 py-2 whitespace-nowrap">{new Date(r.created).toLocaleString(getIntlLocale())}</td>
                         </tr>

@@ -9,7 +9,7 @@ const guard = [requireAuth, requireGlobalPermission('SYSTEM_ADMIN')] as const;
 
 /** On-demand backlog health report (includes AI insights when configured). */
 app.get('/rest/api/2/admin/backlog/report', ...guard, async (c) => {
-  const report = await runBacklogDoctor();
+  const report = await runBacklogDoctor(c.get('user')!.id);
   return c.json(report);
 });
 

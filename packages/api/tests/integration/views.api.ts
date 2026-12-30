@@ -402,7 +402,7 @@ describe('Saved views', () => {
       expect(lines[0]).toBe('Key,Summary,Labels,Status');
       expect(lines[1]).toBe('OTHER-1,Visible OTHER issue,red,To Do');
       expect(lines.some((l) => l.startsWith(`TEST-2,"'=HYPERLINK(""http://evil"",""click"")"`))).toBe(true);
-      expect(lines.some((l) => l.includes('"Comma, ""quoted"" summary"') && l.includes('"red, blue"'))).toBe(true);
+      expect(lines.some((l) => l.includes('"Comma, ""quoted"" summary"') && l.includes('"blue, red"'))).toBe(true);
       expect(lines.some((l) => /^[=+@-]/.test(l))).toBe(false);
       expect(lines[lines.length - 1]).toBe('');
     });

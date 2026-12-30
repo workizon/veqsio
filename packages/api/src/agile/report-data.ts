@@ -36,6 +36,7 @@ export async function loadIssues(issueIds: number[], unit: ReportUnit, viewerId?
     unit === 'points' ? pointsByIssue(issueIds) : Promise.resolve(new Map<number, number>()),
   ])
   const statusName = new Map(statuses.map((s) => [s.id, s.name]))
+  const knownStatus = new Set(statuses.map((s) => s.name))
   // Cancelled issues are out of scope for burndown, velocity and flow reports (neither completed nor outstanding).
   const cancelledStatus = new Set(statuses.filter((s) => isCancelled(s.category)).map((s) => s.id))
   // Group history by issue once (it used to be filtered per issue: O(issues x history), ~170 ms for 5000 issues).
@@ -49,6 +50,9 @@ export async function loadIssues(issueIds: number[], unit: ReportUnit, viewerId?
     const own = historyByIssue.get(i.id) ?? []
     const changes = own.filter((h) => h.newValue)
       .map((h) => ({ at: h.createdAt!.getTime(), to: h.newValue! }))
+    // The history keeps status names. After a rename the last row names a status that no longer exists: use the current one.
+    const last = changes[changes.length - 1]
+    if (last && !knownStatus.has(last.to)) last.to = statusName.get(i.statusId) ?? last.to
     // Initial status: the "from" of the first change, otherwise the current one.
     const firstChange = own[0]
     const initialStatus = firstChange?.oldValue ?? statusName.get(i.statusId) ?? 'To Do'

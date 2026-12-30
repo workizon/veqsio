@@ -78,6 +78,11 @@ export interface CoreServices {
   deskRole(userId: number, deskId: number): Promise<DeskRole>
   /** Ids of the service desks the user is staff (admin or agent) of. Empty for customers. */
   staffDeskIds(userId: number): Promise<number[]>
+  /**
+   * Whether an SLA of the desk was breached, for each issue an SLA applies to (issues without an SLA are absent).
+   * Missing in cores before 1.8.2.
+   */
+  slaBreached?(deskId: number, issueIds: number[]): Promise<Map<number, boolean>>
   /** Queue notice e-mails (one row per recipient address). */
   queueNotice(tos: string[], notice: ModuleNotice): Promise<void>
   /** Fire a webhook / plugin event in the background (core knows the event names; unknown names are ignored). */
@@ -90,7 +95,7 @@ export interface CoreServices {
   /** Create an issue with the core issue service (key counter, default status of the workflow, automation events). */
   createIssue(p: { projectId: number; issueTypeId: number; summary: string; description?: string; priorityId?: number | null; assigneeId?: number | null }, userId: number): Promise<{ id: number; key: string }>
   /** Run a workflow transition through the core engine (validators and post-functions apply). */
-  transition(p: { issueId: number; transitionId: number; userId: number; comment?: string }): Promise<void>
+  transition(p: { issueId: number; transitionId: number; userId: number; comment?: string; internalComment?: boolean }): Promise<void>
   /** Drop cached copies of an issue after a module changed it directly (priority, assignee, ...). */
   invalidateIssue(issueKey: string): Promise<void>
   /** Public base URL of the web app. */
@@ -245,6 +250,8 @@ export interface ModuleDefinition<DB = unknown> {
     beforeWorklogChange?: (change: WorklogChange, ctx: ModuleContext<DB>) => void | WorklogVeto | Promise<void | WorklogVeto>
     /** Runs after a customer portal request was stored (failures are logged, never fail the request). */
     afterRequestCreated?: (info: RequestCreatedInfo, ctx: ModuleContext<DB>) => void | Promise<void>
+    /** Runs after a workflow transition was committed, whoever ran it (userId is null for the system). A failure is logged. */
+    afterTransition?: (info: { issueId: number; fromStatusName: string; toStatusName: string; userId: number | null }, ctx: ModuleContext<DB>) => void | Promise<void>
     /** Inbound e-mail of the service desk and intake channels. A failure is logged and the mail is handled as without the module. */
     inboundMail?: (info: InboundMailInfo, ctx: ModuleContext<DB>) => InboundMailDecision | null | Promise<InboundMailDecision | null>
     /**

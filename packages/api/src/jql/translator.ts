@@ -100,19 +100,15 @@ function resolveFunctionValue(val: JQLValue, ctx: JQLContext): string | number |
       return ctx.currentUserId;
     }
     case 'startofday':
-      return startOfDay(0);
     case 'endofday':
-      return endOfDay(0);
     case 'startofweek':
-      return startOfWeek(0);
     case 'endofweek':
-      return endOfWeek(0);
     case 'startofmonth':
-      return startOfMonth(0);
     case 'endofmonth':
-      return endOfMonth(0);
+    case 'startofyear':
+    case 'endofyear':
     case 'now':
-      return new Date();
+      return dateFunction(name, val.args, ctx);
     case 'opensprints':
       return ctx.openSprintIds ?? [];
     case 'closedsprints':
@@ -120,11 +116,47 @@ function resolveFunctionValue(val: JQLValue, ctx: JQLContext): string | number |
     case 'membersof': {
       const groupName = resolveScalarValue(val.args[0], ctx);
       if (!groupName || typeof groupName !== 'string') throw new JQLError('membersOf() requires a string group name');
-      return ctx.groupMembers?.[groupName] ?? [];
+      return ctx.groupMembers?.[groupName.toLowerCase()] ?? [];
     }
     default:
       throw new JQLError(`Unknown function: ${name}`);
   }
+}
+
+/**
+ * startOfDay(), endOfWeek(-1), startOfMonth("+1M"), startOfDay(-7d), now(-2h) ... A bare number counts in the unit of the
+ * function (startOfWeek(-1) is the start of last week); an offset with another unit is added to the result.
+ */
+function dateFunction(name: string, args: JQLValue[], ctx: JQLContext): Date {
+  if (args.length > 1) throw new JQLError(`${name}() takes one offset at most, e.g. ${name}("-1d")`);
+  const raw = args.length ? resolveScalarValue(args[0], ctx) : null;
+  const bad = () => new JQLError(`${name}() does not understand the offset '${raw}'; use a number or something like "-7d"`);
+  const text = raw === null || raw === '' ? '' : String(raw).trim();
+  if (name === 'now') {
+    if (!text) return new Date();
+    const d = parseRelativeDate(text);
+    if (!d || Number.isNaN(d.getTime())) throw bad();
+    return d;
+  }
+  const FUNCTIONS: Record<string, [string, (n: number) => Date]> = {
+    startofday: ['d', startOfDay], endofday: ['d', endOfDay], startofweek: ['w', startOfWeek], endofweek: ['w', endOfWeek],
+    startofmonth: ['M', startOfMonth], endofmonth: ['M', endOfMonth], startofyear: ['y', startOfYear], endofyear: ['y', endOfYear],
+  };
+  const [unit, at] = FUNCTIONS[name];
+  if (!text) return at(0);
+  const m = /^([+-]?\d{1,6})([smhdwMy]?)$/.exec(text);
+  if (!m) throw bad();
+  const d = !m[2] || m[2] === unit ? at(Number(m[1])) : parseRelativeDate(text, at(0));
+  if (!d || Number.isNaN(d.getTime())) throw bad();
+  return d;
+}
+
+function startOfYear(offsetYears = 0): Date {
+  return new Date(Date.UTC(new Date().getUTCFullYear() + offsetYears, 0, 1));
+}
+
+function endOfYear(offsetYears = 0): Date {
+  return new Date(Date.UTC(new Date().getUTCFullYear() + offsetYears + 1, 0, 1) - 1);
 }
 
 function startOfDay(offsetDays = 0): Date {
@@ -359,7 +391,8 @@ function buildCondition(field: string, operator: JQLOperator, value: JQLValue, c
     if (operator === '!~') {
       return and(
         notIlike(schema.issues.summary, `%${term}%`),
-        notIlike(schema.issues.description, `%${term}%`),
+        // an issue without a description does not contain the text either
+        sql`COALESCE(${schema.issues.description}, '') NOT ILIKE ${`%${term}%`}`,
       ) as SQL;
     }
     throw new JQLError(`Operator ${operator} not supported for text field`);
@@ -416,7 +449,7 @@ function buildCondition(field: string, operator: JQLOperator, value: JQLValue, c
       requireTextColumn(f, operator);
       const scalar = resolveFunctionValue(value, ctx);
       const resolvedId = resolveNameToId(field, scalar, ctx);
-      return notIlike(col, `%${resolvedId}%`);
+      return sql`COALESCE(${col}, '') NOT ILIKE ${`%${resolvedId}%`}`;
     }
     case 'IS': {
       if (value.type === 'empty' || value.type === 'null') return isNull(col);
@@ -433,23 +466,27 @@ function buildCondition(field: string, operator: JQLOperator, value: JQLValue, c
     case 'IN': {
       const list = resolveList(value, ctx).map((v) => resolveNameToId(field, v, ctx));
       const valid = list.filter((v): v is number | string => v !== null);
-      if (valid.length === 0) return sql`1=0`;
-      return inArray(col, valid);
+      // EMPTY / Unresolved in the list means "has no value"
+      const orEmpty = valid.length < list.length;
+      if (valid.length === 0) return orEmpty ? isNull(col) : sql`1=0`;
+      return orEmpty ? or(isNull(col), inArray(col, valid)) as SQL : inArray(col, valid);
     }
     case 'NOT IN': {
       const list = resolveList(value, ctx).map((v) => resolveNameToId(field, v, ctx));
       const valid = list.filter((v): v is number | string => v !== null);
-      if (valid.length === 0) return sql`1=1`;
-      return notInArray(col, valid);
+      const andSet = valid.length < list.length;
+      if (valid.length === 0) return andSet ? isNotNull(col) : sql`1=1`;
+      return andSet ? and(isNotNull(col), notInArray(col, valid)) as SQL : notInArray(col, valid);
     }
     case 'WAS':
+    case 'WAS NOT':
       return buildWasCondition(field, operator, value, ctx);
     case 'WAS IN':
       return buildWasCondition(field, operator, value, ctx);
     case 'WAS NOT IN':
       return buildWasCondition(field, operator, value, ctx);
     case 'CHANGED':
-      return buildChangedCondition(field, value, ctx);
+      return buildChangedCondition({ type: 'changed', field }, ctx);
     default:
       throw new JQLError(`Unsupported operator: ${operator}`);
   }
@@ -529,13 +566,17 @@ function buildSprintCondition(operator: JQLOperator, value: JQLValue, ctx: JQLCo
     case '=':
     case 'IN': {
       if (isEmpty) return noSprint;
-      const m = matches(resolveList(value, ctx));
+      const list = resolveList(value, ctx);
+      const m = matches(list);
+      if (list.includes(null)) return m ? sql`(${m} OR ${noSprint})` : noSprint;
       return m ?? sql`1=0`;
     }
     case '!=':
     case 'NOT IN': {
       if (isEmpty) return anySprint;
-      const m = matches(resolveList(value, ctx));
+      const list = resolveList(value, ctx);
+      const m = matches(list);
+      if (list.includes(null)) return m ? sql`(NOT ${m} AND ${anySprint})` : anySprint;
       return m ? sql`NOT ${m}` : sql`1=1`;
     }
     default:
@@ -650,7 +691,7 @@ function buildParentCondition(operator: JQLOperator, value: JQLValue, ctx: JQLCo
 
 function resolveList(value: JQLValue, ctx: JQLContext): (string | number | boolean | null)[] {
   if (value.type === 'list') {
-    return value.values.map((v) => resolveScalarValue(v, ctx));
+    return value.values.flatMap((v) => (v.type === 'function' ? resolveList(v, ctx) : [resolveScalarValue(v, ctx)]));
   }
   if (value.type === 'function') {
     const result = resolveFunctionValue(value, ctx);
@@ -662,60 +703,62 @@ function resolveList(value: JQLValue, ctx: JQLContext): (string | number | boole
 
 function buildCustomFieldCondition(fieldId: number, operator: JQLOperator, value: JQLValue, ctx: JQLContext): SQL {
   const cfv = schema.customFieldValues;
-  const issueIdCol = schema.issues.id;
-  const scalar = resolveScalarValue(value, ctx);
-
-  // For custom fields we use a sub-select EXISTS pattern via sql template
-  // because Drizzle subqueries for IN/EXISTS are verbose. We build raw sql fragments carefully.
-  const resolvedId = resolveNameToId('assignee', scalar, ctx); // reuse user resolution
-
-  let valCol: string;
-  if (typeof scalar === 'number') valCol = 'number_value';
-  else if (typeof scalar === 'boolean') valCol = 'boolean_value';
-  else if (scalar === null) valCol = 'string_value';
-  else if (typeof scalar === 'string' && /\d{4}-/.test(scalar)) valCol = 'date_value';
-  else valCol = 'string_value';
+  const has = (match?: SQL) => sql`EXISTS (SELECT 1 FROM ${cfv} WHERE ${cfv.issueId} = ${schema.issues.id} AND ${cfv.customFieldId} = ${fieldId}${match ? sql` AND (${match})` : sql``})`;
+  const asDate = (v: unknown): Date | null => {
+    if (v instanceof Date) return v;
+    if (typeof v !== 'string') return null;
+    if (/^\d{4}-\d{2}-\d{2}/.test(v)) { const d = new Date(v); return Number.isNaN(d.getTime()) ? null : d; }
+    return parseRelativeDate(v);
+  };
+  const cast = (d: Date) => sql`${d.toISOString()}::timestamptz`;
+  // A value lives in the column of the field's type, and the type is not known here: compare every column the value can belong to.
+  const equals = (v: string | number | boolean): SQL => {
+    if (typeof v === 'boolean') return sql`${cfv.booleanValue} = ${v}`;
+    const text = String(v);
+    const any: SQL[] = [sql`${cfv.stringValue} = ${text}`, sql`${cfv.textValue} = ${text}`];
+    if (typeof v === 'number' || /^-?\d+(\.\d+)?$/.test(text)) any.push(sql`${cfv.numberValue} = ${text}::numeric`);
+    if (/^(true|false)$/i.test(text)) any.push(sql`${cfv.booleanValue} = ${text.toLowerCase() === 'true'}`);
+    const userId = typeof v === 'number' ? v : resolveNameToId('assignee', v, ctx);
+    if (typeof userId === 'number' && Number.isInteger(userId) && userId > 0 && userId < 2 ** 31) any.push(sql`${cfv.userValue} = ${userId}`);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(text) && asDate(text)) any.push(sql`(${cfv.dateValue} >= ${cast(asDate(text)!)} AND ${cfv.dateValue} < ${cast(asDate(text)!)} + interval '1 day')`);
+    else if (/^\d{4}-\d{2}-\d{2}/.test(text) && asDate(text)) any.push(sql`${cfv.dateValue} = ${cast(asDate(text)!)}`);
+    return sql.join(any, sql` OR `);
+  };
+  const isEmpty = (v: unknown) => v === null || v === '';
+  const oneOf = (list: (string | number | boolean | null)[]): SQL => {
+    const parts = list.map((v) => (isEmpty(v) ? sql`NOT ${has()}` : has(equals(v as string | number | boolean))));
+    return parts.length ? sql`(${sql.join(parts, sql` OR `)})` : sql`1=0`;
+  };
 
   switch (operator) {
-    case '=': {
-      if (scalar === null || scalar === '') {
-        return sql`NOT EXISTS (SELECT 1 FROM ${cfv} WHERE ${cfv.issueId} = ${issueIdCol} AND ${cfv.customFieldId} = ${fieldId})`;
-      }
-      return sql`EXISTS (SELECT 1 FROM ${cfv} WHERE ${cfv.issueId} = ${issueIdCol} AND ${cfv.customFieldId} = ${fieldId} AND ${sql.raw(valCol)} = ${scalar})`;
-    }
-    case '!=': {
-      if (scalar === null || scalar === '') {
-        return sql`EXISTS (SELECT 1 FROM ${cfv} WHERE ${cfv.issueId} = ${issueIdCol} AND ${cfv.customFieldId} = ${fieldId})`;
-      }
-      return sql`NOT EXISTS (SELECT 1 FROM ${cfv} WHERE ${cfv.issueId} = ${issueIdCol} AND ${cfv.customFieldId} = ${fieldId} AND ${sql.raw(valCol)} = ${scalar})`;
-    }
-    case '~': {
-      return sql`EXISTS (SELECT 1 FROM ${cfv} WHERE ${cfv.issueId} = ${issueIdCol} AND ${cfv.customFieldId} = ${fieldId} AND ${cfv.textValue} ILIKE ${`%${scalar}%`})`;
-    }
-    case '!~': {
-      return sql`NOT EXISTS (SELECT 1 FROM ${cfv} WHERE ${cfv.issueId} = ${issueIdCol} AND ${cfv.customFieldId} = ${fieldId} AND ${cfv.textValue} ILIKE ${`%${scalar}%`})`;
-    }
-    case 'IS': {
-      if (value.type === 'empty' || value.type === 'null') {
-        return sql`NOT EXISTS (SELECT 1 FROM ${cfv} WHERE ${cfv.issueId} = ${issueIdCol} AND ${cfv.customFieldId} = ${fieldId})`;
-      }
-      return sql`EXISTS (SELECT 1 FROM ${cfv} WHERE ${cfv.issueId} = ${issueIdCol} AND ${cfv.customFieldId} = ${fieldId} AND ${sql.raw(valCol)} = ${scalar})`;
-    }
-    case 'IS NOT': {
-      if (value.type === 'empty' || value.type === 'null') {
-        return sql`EXISTS (SELECT 1 FROM ${cfv} WHERE ${cfv.issueId} = ${issueIdCol} AND ${cfv.customFieldId} = ${fieldId})`;
-      }
-      return sql`NOT EXISTS (SELECT 1 FROM ${cfv} WHERE ${cfv.issueId} = ${issueIdCol} AND ${cfv.customFieldId} = ${fieldId} AND ${sql.raw(valCol)} = ${scalar})`;
-    }
-    case 'IN': {
-      const list = resolveList(value, ctx);
-      if (list.length === 0) return sql`1=0`;
-      return sql`EXISTS (SELECT 1 FROM ${cfv} WHERE ${cfv.issueId} = ${issueIdCol} AND ${cfv.customFieldId} = ${fieldId} AND ${sql.raw(valCol)} IN ${list})`;
-    }
+    case '=':
+    case 'IS':
+      return oneOf(resolveList(value, ctx));
+    case '!=':
+    case 'IS NOT':
+      return sql`NOT ${oneOf(resolveList(value, ctx))}`;
+    case 'IN':
+      return oneOf(resolveList(value, ctx));
     case 'NOT IN': {
       const list = resolveList(value, ctx);
-      if (list.length === 0) return sql`1=1`;
-      return sql`NOT EXISTS (SELECT 1 FROM ${cfv} WHERE ${cfv.issueId} = ${issueIdCol} AND ${cfv.customFieldId} = ${fieldId} AND ${sql.raw(valCol)} IN ${list})`;
+      return list.length === 0 ? sql`1=1` : sql`NOT ${oneOf(list)}`;
+    }
+    case '~':
+    case '!~': {
+      const term = `%${String(resolveScalarValue(value, ctx) ?? '').replace(/[\\%_]/g, '\\$&')}%`;
+      const found = has(sql`${cfv.stringValue} ILIKE ${term} OR ${cfv.textValue} ILIKE ${term}`);
+      return operator === '~' ? found : sql`NOT ${found}`;
+    }
+    case '>':
+    case '>=':
+    case '<':
+    case '<=': {
+      const op = sql.raw(operator);
+      const v = resolveFunctionValue(value, ctx);
+      if (typeof v === 'number' || (typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v))) return has(sql`${cfv.numberValue} ${op} ${String(v)}::numeric`);
+      const d = asDate(v);
+      if (!d) throw new JQLError(`Operator ${operator} on a custom field needs a number or a date`);
+      return has(sql`${cfv.dateValue} ${op} ${cast(d)}`);
     }
     default:
       throw new JQLError(`Unsupported operator for custom field: ${operator}`);
@@ -778,15 +821,17 @@ function buildRelationalCondition(field: string, operator: JQLOperator, value: J
       }
       return sql`EXISTS (SELECT 1 FROM ${joinTable} WHERE ${joinTable.issueId} = ${issueIdCol})`;
     }
-    case 'IN': {
-      const list = resolveList(value, ctx).map((v) => (v === null ? '' : String(v).toLowerCase()));
-      if (list.length === 0) return sql`1=0`;
-      return sql`EXISTS (SELECT 1 FROM ${joinTable} INNER JOIN ${lookupTable} ON ${joinCol} = ${lookupIdCol} WHERE ${joinTable.issueId} = ${issueIdCol} AND LOWER(${lookupCol}) IN ${list})`;
-    }
+    case 'IN':
     case 'NOT IN': {
-      const list = resolveList(value, ctx).map((v) => (v === null ? '' : String(v).toLowerCase()));
-      if (list.length === 0) return sql`1=1`;
-      return sql`NOT EXISTS (SELECT 1 FROM ${joinTable} INNER JOIN ${lookupTable} ON ${joinCol} = ${lookupIdCol} WHERE ${joinTable.issueId} = ${issueIdCol} AND LOWER(${lookupCol}) IN ${list})`;
+      const list = resolveList(value, ctx);
+      if (list.length === 0) return operator === 'IN' ? sql`1=0` : sql`1=1`;
+      const names = list.filter((v) => v !== null && v !== '').map((v) => String(v).toLowerCase());
+      const any: SQL[] = [];
+      if (names.length) any.push(sql`EXISTS (SELECT 1 FROM ${joinTable} INNER JOIN ${lookupTable} ON ${joinCol} = ${lookupIdCol} WHERE ${joinTable.issueId} = ${issueIdCol} AND LOWER(${lookupCol}) IN ${names})`);
+      // EMPTY in the list: the issue has none
+      if (names.length < list.length) any.push(sql`NOT EXISTS (SELECT 1 FROM ${joinTable} WHERE ${joinTable.issueId} = ${issueIdCol})`);
+      const found = sql`(${sql.join(any, sql` OR `)})`;
+      return operator === 'IN' ? found : sql`NOT ${found}`;
     }
     case '~': {
       return sql`EXISTS (SELECT 1 FROM ${joinTable} INNER JOIN ${lookupTable} ON ${joinCol} = ${lookupIdCol} WHERE ${joinTable.issueId} = ${issueIdCol} AND LOWER(${lookupCol}) LIKE ${`%${term}%`})`;
@@ -796,62 +841,75 @@ function buildRelationalCondition(field: string, operator: JQLOperator, value: J
   }
 }
 
-function buildWasCondition(field: string, operator: string, value: JQLValue, ctx: JQLContext): SQL {
-  const issueIdCol = schema.issues.id;
-  const hist = schema.issueHistory;
-  const f = field.toLowerCase();
-  const histFieldName = f === 'status' ? 'status' : f;
-  const raw = resolveScalarValue(value, ctx);
-  const term = raw === null ? null : String(raw);
+/** Field names as the change log writes them (lower case), where they differ from the JQL name. */
+const HISTORY_NAMES: Record<string, string> = { fixversion: 'fixversions', component: 'components', resolved: 'resolution' };
+/** Fields whose change log rows hold one readable value, so FROM / TO / WAS can compare it. */
+const HISTORY_VALUE_FIELDS = new Set(['status', 'priority', 'resolution', 'issuetype', 'assignee', 'reporter', 'project', 'summary', 'duedate', 'flagged', 'labels']);
 
-  if (operator === 'WAS') {
-    return sql`EXISTS (SELECT 1 FROM ${hist} WHERE ${hist.issueId} = ${issueIdCol} AND ${hist.fieldName} = ${histFieldName} AND ${hist.oldValue} = ${term})`;
-  }
-  if (operator === 'WAS IN') {
-    const list = resolveList(value, ctx).map((v) => (v === null ? null : String(v)));
-    if (list.length === 0) return sql`1=0`;
-    return sql`EXISTS (SELECT 1 FROM ${hist} WHERE ${hist.issueId} = ${issueIdCol} AND ${hist.fieldName} = ${histFieldName} AND ${hist.oldValue} IN ${list})`;
-  }
-  if (operator === 'WAS NOT IN') {
-    const list = resolveList(value, ctx).map((v) => (v === null ? null : String(v)));
-    if (list.length === 0) return sql`1=1`;
-    return sql`NOT EXISTS (SELECT 1 FROM ${hist} WHERE ${hist.issueId} = ${issueIdCol} AND ${hist.fieldName} = ${histFieldName} AND ${hist.oldValue} IN ${list})`;
-  }
-  return sql`1=1`;
+function historyField(field: string): SQL {
+  const f = field.toLowerCase();
+  return sql`LOWER(${schema.issueHistory.fieldName}) = ${HISTORY_NAMES[f] ?? f}`;
 }
 
-function buildChangedCondition(field: string, value: JQLValue, ctx: JQLContext): SQL {
-  const issueIdCol = schema.issues.id;
-  const hist = schema.issueHistory;
+/** `col` (old or new value of a change log row) equals the JQL value. People are logged as "id:Name", projects as "KEY:Name". */
+function historyValueIs(field: string, col: any, raw: string | number | boolean | null, ctx: JQLContext): SQL {
   const f = field.toLowerCase();
-  const histFieldName = f === 'status' ? 'status' : f;
-
-  if ((value as { type: string }).type !== 'changed') {   // `value` is the whole 'changed' node when called from the AST, a plain value otherwise
-    return sql`EXISTS (SELECT 1 FROM ${hist} WHERE ${hist.issueId} = ${issueIdCol} AND ${hist.fieldName} = ${histFieldName})`;
+  if (!HISTORY_VALUE_FIELDS.has(f)) throw new JQLError(`FROM, TO and WAS are not supported for field '${field}'`);
+  if (raw === null || raw === '' || (f === 'resolution' && String(raw).toLowerCase() === 'unresolved')) return sql`COALESCE(${col}, '') = ''`;
+  const text = String(raw).toLowerCase();
+  if (f === 'assignee' || f === 'reporter') {
+    const id = resolveNameToId(f, raw, ctx);
+    if (typeof id === 'number' && id > 0) return sql`SPLIT_PART(${col}, ':', 1) = ${String(id)}`;
+    return sql`LOWER(SUBSTR(${col}, STRPOS(${col}, ':') + 1)) = ${text}`;
   }
+  if (f === 'project') return sql`(LOWER(SPLIT_PART(${col}, ':', 1)) = ${text} OR LOWER(SUBSTR(${col}, STRPOS(${col}, ':') + 1)) = ${text})`;
+  if (f === 'labels') return sql`${text} = ANY(STRING_TO_ARRAY(LOWER(${col}), ','))`;
+  // an id instead of a name: the log keeps names
+  const names = { status: ctx.statusNames, priority: ctx.priorityNames, resolution: ctx.resolutionNames, issuetype: ctx.issueTypeNames }[f];
+  const byId = names && names[text] === undefined && /^\d+$/.test(text) ? Object.keys(names).find((n) => names[n] === Number(text)) : undefined;
+  return sql`LOWER(${col}) = ${byId ?? text}`;
+}
 
-  const node = value as any;
-  let conditions: SQL[] = [
-    sql`${hist.issueId} = ${issueIdCol}`,
-    sql`${hist.fieldName} = ${histFieldName}`,
-  ];
+/** The value as the change log compares it: functions like currentUser() are resolved first. */
+function historyScalar(value: JQLValue, ctx: JQLContext): string | number | boolean | null {
+  const v = resolveFunctionValue(value, ctx);
+  if (v instanceof Date || Array.isArray(v)) throw new JQLError('A single value is expected here');
+  return v;
+}
 
-  if (node.from) {
-    const fromVal = String(resolveScalarValue(node.from, ctx));
-    conditions.push(sql`${hist.oldValue} = ${fromVal}`);
-  }
-  if (node.to) {
-    const toVal = String(resolveScalarValue(node.to, ctx));
-    conditions.push(sql`${hist.newValue} = ${toVal}`);
-  }
-  if (node.during) {
-    const start = resolveScalarValue(node.during[0], ctx);
-    const end = resolveScalarValue(node.during[1], ctx);
-    conditions.push(sql`${hist.createdAt} BETWEEN ${new Date(String(start))} AND ${new Date(String(end))}`);
-  }
+/** `status WAS "In Progress"`: the issue has the value now, or some change took it to or away from that value. */
+function buildWasCondition(field: string, operator: string, value: JQLValue, ctx: JQLContext): SQL {
+  const hist = schema.issueHistory;
+  const list = operator === 'WAS IN' || operator === 'WAS NOT IN' ? resolveList(value, ctx) : [historyScalar(value, ctx)];
+  const negate = operator === 'WAS NOT' || operator === 'WAS NOT IN';
+  if (list.length === 0) return negate ? sql`1=1` : sql`1=0`;
+  const was = list.map((raw) => {
+    const now = buildCondition(field, '=', raw === null ? { type: 'empty' } : typeof raw === 'number' ? { type: 'number', value: raw } : { type: 'string', value: String(raw) }, ctx);
+    return sql`COALESCE(${now}, FALSE) OR EXISTS (SELECT 1 FROM ${hist} WHERE ${hist.issueId} = ${schema.issues.id} AND ${historyField(field)} AND (${historyValueIs(field, hist.oldValue, raw, ctx)} OR ${historyValueIs(field, hist.newValue, raw, ctx)}))`;
+  });
+  const any = sql`(${sql.join(was, sql` OR `)})`;
+  return negate ? sql`NOT ${any}` : any;
+}
 
-  // Build a single exists subquery with concatenated conditions
-  // Using raw sql to combine because drizzle doesn't easily variadic AND raw sql
+function buildChangedCondition(node: Extract<JQLNode, { type: 'changed' }>, ctx: JQLContext): SQL {
+  const hist = schema.issueHistory;
+  const field = resolveCustomFieldAlias(node.field, ctx) ?? node.field;
+  if (field.toLowerCase() !== 'component') validateField(field);
+  const when = (v: JQLValue): Date => {
+    const d = resolveNameToId('created', resolveFunctionValue(v, ctx), ctx) as unknown;
+    if (!(d instanceof Date)) throw new JQLError('CHANGED: a date is expected after AFTER, BEFORE and DURING');
+    return d;
+  };
+  const conditions: SQL[] = [sql`${hist.issueId} = ${schema.issues.id}`, historyField(field)];
+  if (node.from) conditions.push(historyValueIs(field, hist.oldValue, historyScalar(node.from, ctx), ctx));
+  if (node.to) conditions.push(historyValueIs(field, hist.newValue, historyScalar(node.to, ctx), ctx));
+  if (node.after) conditions.push(gt(hist.createdAt, when(node.after)));
+  if (node.before) conditions.push(lt(hist.createdAt, when(node.before)));
+  if (node.during) conditions.push(gte(hist.createdAt, when(node.during[0])), lte(hist.createdAt, when(node.during[1])));
+  if (node.by) {
+    const id = resolveNameToId('reporter', historyScalar(node.by, ctx), ctx);
+    conditions.push(typeof id === 'number' ? eq(hist.authorId, id) : isNull(hist.authorId));
+  }
   return sql`EXISTS (SELECT 1 FROM ${hist} WHERE ${sql.join(conditions, sql` AND `)})`;
 }
 
@@ -874,7 +932,7 @@ function translateNode(node: JQLNode, ctx: JQLContext): SQL {
       return buildCondition(node.field, node.operator, node.value, ctx);
     }
     case 'changed': {
-      return buildChangedCondition(node.field, { ...node } as any, ctx);
+      return buildChangedCondition(node, ctx);
     }
     case 'query': {
       if (node.where) return translateNode(node.where, ctx);

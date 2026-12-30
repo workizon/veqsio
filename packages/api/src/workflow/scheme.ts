@@ -2,8 +2,8 @@ import { db } from '../db';
 import * as schema from '@veqsio/db';
 import { eq, and, or, isNull } from 'drizzle-orm';
 
-export async function getWorkflowForIssueType(projectId: number, issueTypeId: number) {
-  const assoc = await db
+export async function getWorkflowForIssueType(projectId: number, issueTypeId: number, ex: any = db): Promise<Array<typeof schema.workflows.$inferSelect>> {
+  const assoc = await ex
     .select()
     .from(schema.workflowSchemeAssociations)
     .where(eq(schema.workflowSchemeAssociations.projectId, projectId))
@@ -11,13 +11,13 @@ export async function getWorkflowForIssueType(projectId: number, issueTypeId: nu
 
   if (assoc.length === 0) {
     // Return default workflow
-    return db.select().from(schema.workflows).where(eq(schema.workflows.isDefault, true)).limit(1);
+    return ex.select().from(schema.workflows).where(eq(schema.workflows.isDefault, true)).limit(1);
   }
 
   const schemeId = assoc[0].schemeId;
 
   // Check explicit mapping
-  const item = await db
+  const item = await ex
     .select()
     .from(schema.workflowSchemeItems)
     .where(and(
@@ -27,11 +27,11 @@ export async function getWorkflowForIssueType(projectId: number, issueTypeId: nu
     .limit(1);
 
   if (item.length > 0) {
-    return db.select().from(schema.workflows).where(eq(schema.workflows.id, item[0].workflowId)).limit(1);
+    return ex.select().from(schema.workflows).where(eq(schema.workflows.id, item[0].workflowId)).limit(1);
   }
 
   // Return default workflow
-  return db.select().from(schema.workflows).where(eq(schema.workflows.isDefault, true)).limit(1);
+  return ex.select().from(schema.workflows).where(eq(schema.workflows.isDefault, true)).limit(1);
 }
 
 export async function getTransitions(workflowId: number, fromStatusId: number | null) {

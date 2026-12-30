@@ -1,6 +1,7 @@
 /** Agent registry and run log operations. No agent code ever runs here; agents are external HTTP services. */
 import { randomBytes } from 'crypto';
 import { and, desc, eq, gt, inArray, lt, notLike, or, isNull, sql } from 'drizzle-orm';
+import { issueVisibleSql } from '../security/issue-security';
 import * as schema from '@veqsio/db';
 import { db } from '../db';
 import { encryptSecret } from '../auth/secrets';
@@ -221,8 +222,9 @@ export async function runsForIssue(issueId: number, limit = 50) {
   return rows.map((r) => runView(r.run, { agent: { id: r.run.agentId, displayName: r.agentName, username: r.agentUsername } }));
 }
 
-export async function recentRuns(opts: { agentId?: number; projectIds?: number[]; status?: string; limit?: number }) {
-  const conds = [] as ReturnType<typeof eq>[];
+/** Latest runs, without those on issues that a security level hides from the viewer. */
+export async function recentRuns(opts: { viewerId: number; agentId?: number; projectIds?: number[]; status?: string; limit?: number }) {
+  const conds = [issueVisibleSql(opts.viewerId)];
   if (opts.agentId) conds.push(eq(schema.agentRuns.agentId, opts.agentId));
   if (opts.projectIds) conds.push(inArray(schema.agentRuns.projectId, opts.projectIds.length ? opts.projectIds : [-1]));
   if (opts.status) conds.push(eq(schema.agentRuns.status, opts.status));

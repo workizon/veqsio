@@ -6,7 +6,8 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { randomBytes } from 'crypto';
-import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { issueVisibleSql } from '../security/issue-security';
 import * as schema from '@veqsio/db';
 import { db } from '../db';
 import { sessionMiddleware, requireAuth } from '../auth/middleware';
@@ -248,11 +249,11 @@ app.get('/rest/api/2/project/:key/inbound-sources/:sourceId/deliveries', require
   const found = await sourceOf(c);
   if (!found) return notFound(c);
   const limit = Math.min(100, Math.max(1, Number(c.req.query('limit')) || 50));
-  const rows = await db.select({ d: schema.inboundDeliveries, key: schema.issues.issueKey })
+  const rows = await db.select({ d: schema.inboundDeliveries, key: schema.issues.issueKey, visible: sql<boolean>`${schema.issues.id} IS NULL OR ${issueVisibleSql(c.get('user')!.id)}` })
     .from(schema.inboundDeliveries).leftJoin(schema.issues, eq(schema.issues.id, schema.inboundDeliveries.issueId))
     .where(eq(schema.inboundDeliveries.sourceId, found.source.id)).orderBy(desc(schema.inboundDeliveries.id)).limit(limit);
-  return c.json(rows.map(({ d, key }) => ({
-    id: d.id, status: d.status, reason: d.reason, idempotencyKey: d.idempotencyKey, dedupKey: d.dedupKey, issueKey: key, payload: d.payload, isTest: d.isTest, createdAt: d.createdAt,
+  return c.json(rows.map(({ d, key, visible }) => ({
+    id: d.id, status: d.status, reason: d.reason, idempotencyKey: d.idempotencyKey, dedupKey: d.dedupKey, issueKey: visible ? key : null, payload: visible ? d.payload : null, isTest: d.isTest, createdAt: d.createdAt,
   })));
 });
 

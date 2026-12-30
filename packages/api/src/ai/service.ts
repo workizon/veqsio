@@ -1,5 +1,5 @@
 /**
- * AI features. Every function re-checks BROWSE_PROJECTS on the issue's project and only feeds the model data
+ * AI features. Every function re-checks BROWSE_PROJECTS on the issue's project and the issue's security level, and only feeds the model data
  * the caller may see. The model never gets tools; its output is validated before it is returned.
  * Nothing here applies a change to any issue.
  */
@@ -66,7 +66,7 @@ async function runLlm(user: User, feature: FeatureKey, s: AiSettings, prompt: Bu
 }
 
 async function loadIssueForCaller(user: User, key: string) {
-  const [issue] = await db.select().from(schema.issues).where(eq(schema.issues.issueKey, key)).limit(1);
+  const [issue] = await db.select().from(schema.issues).where(and(eq(schema.issues.issueKey, key.toUpperCase()), issueVisibleSql(user.id))).limit(1);
   if (!issue || !(await checkProjectPermission(user, issue.projectId, 'BROWSE_PROJECTS'))) throw notFound();
   return issue;
 }
@@ -300,6 +300,7 @@ export async function suggestSprintIssues(user: User, projectKey: string): Promi
       eq(schema.issues.projectId, project.id),
       isNull(schema.issues.resolutionId),
       ne(schema.statuses.category, 'done'),
+      issueVisibleSql(user.id),
     ))
     .orderBy(asc(schema.priorities.sortOrder), desc(schema.issues.updatedAt))
     .limit(80);
@@ -376,8 +377,9 @@ export async function askVeqsio(user: User, query: string): Promise<{ explanatio
 
   // Build DB query from filters
   const conditions: ReturnType<typeof eq>[] = [
-    // Always restrict to browsable projects
+    // Always restrict to browsable projects and to issues whose security level the user passes
     inArray(schema.issues.projectId, browsable) as any,
+    issueVisibleSql(user.id) as any,
   ];
 
   if (filters.projectKeys?.length) {

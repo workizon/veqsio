@@ -174,7 +174,11 @@ class Parser {
     let duringStart: JQLValue | undefined;
     let duringEnd: JQLValue | undefined;
 
-    while (!this.match('AND') && !this.match('OR') && !this.match('RPAREN') && !this.match('EOF')) {
+    let after: JQLValue | undefined;
+    let before: JQLValue | undefined;
+    let by: JQLValue | undefined;
+
+    while (!this.match('AND') && !this.match('OR') && !this.match('RPAREN') && !this.match('EOF') && !this.match('ORDER') && !this.atLimit()) {
       if (this.match('FROM')) {
         this.advance();
         fromValue = this.parseValue();
@@ -183,17 +187,32 @@ class Parser {
         toValue = this.parseValue();
       } else if (this.match('DURING')) {
         this.advance();
-        const start = this.parseValue();
+        // Jira writes the range in brackets: DURING ("2026-01-01", "2026-01-31")
+        const bracket = this.match('LPAREN');
+        if (bracket) this.advance();
+        duringStart = this.parseValue();
         this.expect('COMMA');
-        const end = this.parseValue();
-        duringStart = start;
-        duringEnd = end;
+        duringEnd = this.parseValue();
+        if (bracket) this.expect('RPAREN');
+      } else if (this.match('BY')) {
+        this.advance();
+        by = this.parseValue();
+      } else if (this.match('WORD', 'AFTER')) {
+        this.advance();
+        after = this.parseValue();
+      } else if (this.match('WORD', 'BEFORE')) {
+        this.advance();
+        before = this.parseValue();
       } else {
-        this.advance(); // skip unknown
+        const t = this.current();
+        throw new JQLError(`Expected FROM, TO, AFTER, BEFORE, DURING or BY after CHANGED but got '${t.value}'`, t.pos);
       }
     }
 
-    const node: JQLNode = { type: 'changed', field, from: fromValue, to: toValue };
+    const node: JQLNode = {
+      type: 'changed', field, from: fromValue, to: toValue,
+      ...(after ? { after } : {}), ...(before ? { before } : {}), ...(by ? { by } : {}),
+    };
     if (duringStart && duringEnd) {
       return { ...node, during: [duringStart, duringEnd] };
     }
@@ -307,6 +326,11 @@ class Parser {
     if (t.type === 'NUMBER') {
       this.advance();
       return { type: 'number', value: Number(t.value) };
+    }
+    // EMPTY and NULL are words of their own for the lexer: `assignee = EMPTY`, `assignee in (EMPTY, anna)`
+    if (t.type === 'EMPTY' || t.type === 'NULL') {
+      this.advance();
+      return { type: t.type === 'EMPTY' ? 'empty' : 'null' };
     }
     if (t.type === 'WORD') {
       // function call: currentUser(), startOfDay(), etc.

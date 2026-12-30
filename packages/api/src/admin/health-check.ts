@@ -1,3 +1,4 @@
+import { issueVisibleSql } from '../security/issue-security'
 import { isDoneLike } from '../workflow/status-groups'
 import { and, eq, gt, inArray, isNull, sql } from 'drizzle-orm'
 import { db } from '../db'
@@ -31,21 +32,22 @@ export function summarize(checks: Check[]): { status: Severity; counts: Record<S
 }
 
 /** Build a check that is "ok" when there are no offenders. */
-export function makeCheck(base: Omit<Check, 'severity' | 'count' | 'items' | 'detail'> & { detail: string; okDetail: string; severity: Severity }, offenders: string[]): Check {
+export function makeCheck(base: Omit<Check, 'severity' | 'count' | 'items' | 'detail'> & { detail: string; okDetail: string; severity: Severity }, offenders: string[], total = offenders.length): Check {
   return {
     id: base.id,
     title: base.title,
     fix: base.fix,
-    severity: offenders.length ? base.severity : 'ok',
-    detail: offenders.length ? base.detail : base.okDetail,
-    count: offenders.length,
+    severity: total ? base.severity : 'ok',
+    detail: total ? base.detail : base.okDetail,
+    count: total,
     items: offenders.slice(0, 10),
   }
 }
 
 const take = <T>(rows: T[]) => rows
 
-export async function runHealthChecks(): Promise<Check[]> {
+/** Counts cover every issue; the example keys only name issues `viewerId` may see. */
+export async function runHealthChecks(viewerId: number): Promise<Check[]> {
   const checks: Check[] = []
 
   const projects = await db.select().from(schema.projects)
@@ -99,20 +101,19 @@ export async function runHealthChecks(): Promise<Check[]> {
       .where(and(inArray(schema.issues.statusId, stuckStatusIds), isNull(schema.issues.resolutionId)))
     stuckTotal = c
     stuckIssues = (await db.select({ k: schema.issues.issueKey }).from(schema.issues)
-      .where(and(inArray(schema.issues.statusId, stuckStatusIds), isNull(schema.issues.resolutionId))).limit(10)).map((r) => r.k)
+      .where(and(inArray(schema.issues.statusId, stuckStatusIds), isNull(schema.issues.resolutionId), issueVisibleSql(viewerId))).limit(10)).map((r) => r.k)
   }
   const stuck = makeCheck({
     id: 'issues-stuck-in-status', severity: 'warning', title: 'Open issues in statuses without transitions',
     detail: 'These issues cannot be moved because their status has no outgoing transition in any workflow (common after a migration).',
     okDetail: 'No open issues are stuck.', fix: { label: 'Workflows', href: '/admin' },
-  }, stuckIssues)
-  stuck.count = stuckTotal
+  }, stuckIssues, stuckTotal)
   checks.push(stuck)
 
   // Open issues assigned to deactivated users
   const inactive = await db.select({ k: schema.issues.issueKey }).from(schema.issues)
     .innerJoin(schema.users, eq(schema.users.id, schema.issues.assigneeId))
-    .where(and(eq(schema.users.active, false), isNull(schema.issues.resolutionId))).limit(10)
+    .where(and(eq(schema.users.active, false), isNull(schema.issues.resolutionId), issueVisibleSql(viewerId))).limit(10)
   const [{ c: inactiveTotal }] = await db.select({ c: sql<number>`count(*)::int` }).from(schema.issues)
     .innerJoin(schema.users, eq(schema.users.id, schema.issues.assigneeId))
     .where(and(eq(schema.users.active, false), isNull(schema.issues.resolutionId)))
@@ -120,8 +121,7 @@ export async function runHealthChecks(): Promise<Check[]> {
     id: 'issues-assigned-to-inactive', severity: 'warning', title: 'Open issues assigned to deactivated users',
     detail: 'Nobody will see or act on these. Reassign them.', okDetail: 'No open issues are assigned to deactivated users.',
     fix: { label: 'People', href: '/admin?tab=users' },
-  }, inactive.map((r) => r.k))
-  inactiveCheck.count = inactiveTotal
+  }, inactive.map((r) => r.k), inactiveTotal)
   checks.push(inactiveCheck)
 
   // Unused custom fields / issue types

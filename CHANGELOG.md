@@ -4,6 +4,39 @@ All notable changes to Veqsio (community edition). The format follows [Keep a Ch
 version numbers follow [Semantic Versioning](https://semver.org/). Every `## [x.y.z]` section is published as the notes of the GitHub
 release `vx.y.z` (see `scripts/release.sh`). The enterprise edition (`veqsio-ee`) uses the same version numbers.
 
+## [1.8.2] - 2026-12-30
+
+[security]
+min-from: 1.8.0
+
+If you use issue security levels, or give people access to single projects, install this version; 1.8.1 fixes only the first of these problems.
+
+### Security
+
+After the report behind 1.8.1 we checked every route of the API for the same kind of mistake and fixed what we found. Thank you, Ugur Celik (@ucsurf), for the report that started this.
+
+- **Issues hidden by a security level** were still shown to people who can browse the project in: the "All work" and other views and their CSV, Excel and JSON exports, Ask Veqsio and the AI sprint suggestions (which also sent them to the configured AI provider), the backlog health report, releases, milestones, initiatives, customer signals, time in status, agent runs, automation runs, inbound integration deliveries, intake and sprint planning. Some of these also let such a person change the link to the hidden issue or stop its agent run.
+- **Projects a person cannot browse:** when an id was written with leading zeros, the permission check could not find the project and used the global permission instead. Someone holding the permission in another project could then download attachments and read, change or delete boards and sprints. An id or key that names nothing now answers 404 and never falls back to the global permission.
+- Links, parents and sub-tasks no longer show the key and summary of issues in projects you cannot browse.
+- Quick filters could be changed or deleted through the address of another board.
+- Ids with leading zeros are now refused everywhere (404). Issue and project keys work in any letter case.
+
+A new test calls every route of the API with a hidden issue and a private project, in every spelling, so a new route is checked as soon as it exists.
+
+### Fixed
+
+- Narrow phones: checklist items, link types, workflows, plugins, automation rules, service desk queues and insights, email settings, customers and the issue filters no longer squeeze text into a few characters per line or run off the screen.
+
+We also reviewed how the application counts, saves and searches, and fixed the wrong results we found:
+
+- **Issues:** creating or changing an issue is saved completely or not at all; a wrong component or label no longer leaves a half-saved issue. An ordinary workflow step no longer erases the resolution, and setting or clearing a resolution is recorded in the history. A transition of another workflow is refused. An issue can no longer become its own parent through other issues.
+- **Bulk changes:** "Undo" gives every issue its own previous values back. Earlier it could write the values of one issue to all of them.
+- **Time tracking:** logged time follows an issue that moves to another project, and the total stays right.
+- **Automation:** a rule no longer starts itself again, directly or through other rules, and saving without a change no longer starts rules.
+- **Search (JQL):** `WAS`, `WAS NOT`, `WAS IN`, `CHANGED FROM / TO / BY / AFTER / BEFORE / DURING`, date offsets such as `startOfDay(-7d)`, `startOfYear()`, `openSprints()`, `closedSprints()`, `EMPTY` and `Unresolved` inside a list, and `~`, lists and comparisons on custom fields now give the right issues. `membersOf()` ignores letter case, and `!~` also finds issues where the field is empty. See `docs/jql.md`.
+- **Service desk:** a comment by a request participant or another customer no longer counts as the first answer of the team.
+- **Boards and reports:** sprint totals count the right story points, reports for a past date no longer use today's data, a renamed status keeps its place in reports, and invalid board columns are refused instead of emptying the board.
+
 ## [1.8.1] - 2026-12-30
 
 [security]

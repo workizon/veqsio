@@ -62,7 +62,7 @@ export default function PermissionReviewPage() {
         </div>
 
         {list.isLoading ? <ListSkeleton /> : list.error ? <p role="alert" className="text-[var(--error)]">{(list.error as Error).message}</p> : (
-          <div className="rounded-lg border border-[var(--surface-3)] overflow-x-auto">
+          <div className="rounded-lg border border-[var(--surface-3)] relative overflow-x-auto">
             <table className="w-full text-sm">
               <caption className="sr-only">{tr('Permission review by project')}</caption>
               <thead><tr className="veqsio-table-header text-left">
@@ -79,7 +79,7 @@ export default function PermissionReviewPage() {
                       <td className="px-4 py-2 text-right tabular-nums">{p.counts.people}<span className="text-xs text-[var(--text-tertiary)]"> ({p.counts.active} {tr('active)')}</span></td>
                       <td className="px-4 py-2 text-right tabular-nums">{p.counts.admins}</td>
                       <td className="px-4 py-2 text-right tabular-nums">{p.counts.directGrants}</td>
-                      <td className="px-4 py-2">{p.anyone.length > 0 && <Badge s="high">{tr('Anyone')}</Badge>} {p.loggedIn.length > 0 && <Badge s="medium">{tr('All signed-in users')}</Badge>} {!p.anyone.length && !p.loggedIn.length && <span className="text-[var(--text-tertiary)]">{tr('Named people only')}</span>}</td>
+                      <td className="px-4 py-2">{p.anyone.length > 0 && <Badge s="high">{tr('Anyone')}</Badge>} {p.loggedIn.length > 0 && <Badge s="medium">{tr('All signed-in users')}</Badge>} {!p.anyone.length && !p.loggedIn.length && <span className="whitespace-nowrap text-[var(--text-tertiary)]">{tr('Named people only')}</span>}</td>
                       <td className="px-4 py-2">{w ? <span className="inline-flex items-center gap-2"><Badge s={w}>{w}</Badge><span className="text-xs text-[var(--text-secondary)]">{p.findings.length === 1 ? tr('1 finding') : tr('{n} findings', { n: p.findings.length })}</span></span> : <span className="text-[var(--text-tertiary)]">{tr('None')}</span>}</td>
                     </tr>
                   )

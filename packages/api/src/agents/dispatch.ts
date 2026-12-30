@@ -11,6 +11,7 @@ import { db } from '../db';
 import { decryptSecret } from '../auth/secrets';
 import { agentDeliveries } from '../ops/metrics';
 import { checkProjectPermission } from '../middleware/permissions';
+import { canSeeIssue } from '../security/issue-security';
 import { disabledFeatures } from '../features';
 import { assertPublicUrl } from '../plugins/ssrf';
 import { postSigned } from '../plugins/transport';
@@ -115,8 +116,8 @@ async function handle(ev: IssueEvent): Promise<void> {
     const lite: AgentLite = { id: agent.id, userId: agent.userId, username: user.username, enabled: agent.enabled, triggers: agent.triggers };
     const trigger = matchTrigger(lite, facts);
     if (!trigger) continue;
-    // The agent may only be told about issues it could read itself (permission scheme / roles, same as for any user).
-    if (!(await checkProjectPermission(user, issue.projectId, 'BROWSE_PROJECTS'))) continue;
+    // The agent may only be told about issues it could read itself (permission scheme, roles and issue security level, same as for any user).
+    if (!(await checkProjectPermission(user, issue.projectId, 'BROWSE_PROJECTS')) || !(await canSeeIssue(user.id, issue.id))) continue;
 
     if (!staleChecked) { await expireStaleRuns(); staleChecked = true; }
     const counts = await runCounts(agent.id, issue.id);
@@ -197,6 +198,7 @@ export async function deliverRun(runId: number, commentId?: number): Promise<voi
   try {
     // Re-check at delivery time: permissions may have changed since the event, and DNS may now point somewhere internal.
     if (!(await checkProjectPermission(user, run.projectId, 'BROWSE_PROJECTS'))) throw new Error('Agent no longer has access to the project');
+    if (!(await canSeeIssue(user.id, run.issueId))) throw new Error('Agent has no access to the issue');
     if (!agent.signingSecretEnc) throw new Error('Agent has no signing secret');
     const secret = decryptSecret(agent.signingSecretEnc);
     const url = (await assertPublicUrl(agent.webhookUrl)).toString();

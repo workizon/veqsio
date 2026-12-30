@@ -131,7 +131,7 @@ function SlowQueries() {
               <option value="mean">{tr('Average time per call')}</option><option value="total">{tr('Total time')}</option>
             </select>
           </label>
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full text-sm">
               <caption className="sr-only">{tr('The slowest statements')}</caption>
               <thead><tr className="text-left"><th scope="col">{tr('Statement')}</th><th scope="col" className="text-right">{tr('Calls')}</th><th scope="col" className="text-right">{tr('Average ms')}</th><th scope="col" className="text-right">{tr('Max ms')}</th><th scope="col" className="text-right">{tr('Total ms')}</th></tr></thead>

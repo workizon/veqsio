@@ -44,7 +44,7 @@ function IssueTable({ issues, label }: { issues: BacklogIssue[]; label: string }
   const { tr } = useI18n()
   if (issues.length === 0) return <p className="text-sm text-[var(--text-secondary)] py-2">{tr('None found.')}</p>
   return (
-    <div className="overflow-x-auto">
+    <div className="relative overflow-x-auto">
       <table className="w-full text-sm">
         <caption className="sr-only">{label}</caption>
         <thead>

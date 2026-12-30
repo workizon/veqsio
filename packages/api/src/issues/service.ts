@@ -1,4 +1,4 @@
-import { runDoneChecks } from '../modules/hooks';
+import { runDoneChecks, prepareHooks } from '../modules/hooks';
 import { normalizeCategory } from '../workflow/transition-meta';
 import { db } from '../db';
 import { checklistBlocker, ChecklistBlockedError } from '../checklists/gate';
@@ -26,12 +26,12 @@ function groupBy<T, K>(items: T[], keyFn: (item: T) => K): Map<K, T[]> {
 
 /** Story points: finite number in [0, 1000] with at most 2 decimals. */
 /** Id of the label with this name, creating it if needed. Safe under concurrency (bulk edits add the same new label from several issues at once). */
-async function ensureLabelId(name: string): Promise<number> {
-  const [existing] = await db.select({ id: schema.labels.id }).from(schema.labels).where(eq(schema.labels.name, name)).limit(1);
+async function ensureLabelId(name: string, ex: Executor = db): Promise<number> {
+  const [existing] = await ex.select({ id: schema.labels.id }).from(schema.labels).where(eq(schema.labels.name, name)).limit(1);
   if (existing) return existing.id;
-  const [created] = await db.insert(schema.labels).values({ name }).onConflictDoNothing().returning({ id: schema.labels.id });
+  const [created] = await ex.insert(schema.labels).values({ name }).onConflictDoNothing().returning({ id: schema.labels.id });
   if (created) return created.id;
-  const [raced] = await db.select({ id: schema.labels.id }).from(schema.labels).where(eq(schema.labels.name, name)).limit(1);
+  const [raced] = await ex.select({ id: schema.labels.id }).from(schema.labels).where(eq(schema.labels.name, name)).limit(1);
   return raced.id;
 }
 
@@ -112,57 +112,61 @@ export async function createIssue(data: CreateIssueRequest, userId: number): Pro
   else securityLevelId = await defaultLevelForProject(data.projectId);
 
   const priorityId = await priorityForNewIssue(data.projectId, data.priorityId);
-  const [issue] = await db
-    .insert(schema.issues)
-    .values({
-      securityLevelId,
-      issueKey,
-      projectId: data.projectId,
-      issueTypeId: data.issueTypeId,
-      statusId: defaultStatusId,
-      priorityId,
-      summary: data.summary,
-      description: data.description,
-      assigneeId: data.assigneeId,
-      reporterId: userId,
-      environment: data.environment,
-      dueDate: data.dueDate ? new Date(data.dueDate) : null,
-      startDate: data.startDate ? new Date(data.startDate) : null,
-      storyPoints: data.storyPoints === undefined || data.storyPoints === null ? null : validateStoryPoints(data.storyPoints).toFixed(2),
-      parentId: data.parentId,
-      timeEstimate: data.timeEstimate,
-    })
-    .returning();
+  // One transaction: a bad component or custom field must not leave half an issue behind.
+  const issue = await db.transaction(async (tx) => {
+    const [issue] = await tx
+      .insert(schema.issues)
+      .values({
+        securityLevelId,
+        issueKey,
+        projectId: data.projectId,
+        issueTypeId: data.issueTypeId,
+        statusId: defaultStatusId,
+        priorityId,
+        summary: data.summary,
+        description: data.description,
+        assigneeId: data.assigneeId,
+        reporterId: userId,
+        environment: data.environment,
+        dueDate: data.dueDate ? new Date(data.dueDate) : null,
+        startDate: data.startDate ? new Date(data.startDate) : null,
+        storyPoints: data.storyPoints === undefined || data.storyPoints === null ? null : validateStoryPoints(data.storyPoints).toFixed(2),
+        parentId: data.parentId,
+        timeEstimate: data.timeEstimate,
+      })
+      .returning();
 
-  // Handle labels
-  if (data.labels?.length) {
-    for (const labelName of data.labels) {
-      const labelId = await ensureLabelId(labelName);
-      await db.insert(schema.issueLabels).values({ issueId: issue.id, labelId }).onConflictDoNothing();
+    // Handle labels
+    if (data.labels?.length) {
+      for (const labelName of [...data.labels].sort()) {
+        const labelId = await ensureLabelId(labelName, tx);
+        await tx.insert(schema.issueLabels).values({ issueId: issue.id, labelId }).onConflictDoNothing();
+      }
     }
-  }
 
-  // Handle components, versions
-  if (data.components?.length) {
-    for (const cid of data.components) {
-      await db.insert(schema.issueComponents).values({ issueId: issue.id, componentId: cid }).onConflictDoNothing();
+    // Handle components, versions
+    if (data.components?.length) {
+      for (const cid of data.components) {
+        await tx.insert(schema.issueComponents).values({ issueId: issue.id, componentId: cid }).onConflictDoNothing();
+      }
     }
-  }
-  if (data.fixVersions?.length) {
-    for (const vid of data.fixVersions) {
-      await db.insert(schema.issueFixVersions).values({ issueId: issue.id, versionId: vid }).onConflictDoNothing();
+    if (data.fixVersions?.length) {
+      for (const vid of data.fixVersions) {
+        await tx.insert(schema.issueFixVersions).values({ issueId: issue.id, versionId: vid }).onConflictDoNothing();
+      }
     }
-  }
-  if (data.affectsVersions?.length) {
-    for (const vid of data.affectsVersions) {
-      await db.insert(schema.issueAffectsVersions).values({ issueId: issue.id, versionId: vid }).onConflictDoNothing();
+    if (data.affectsVersions?.length) {
+      for (const vid of data.affectsVersions) {
+        await tx.insert(schema.issueAffectsVersions).values({ issueId: issue.id, versionId: vid }).onConflictDoNothing();
+      }
     }
-  }
 
-  // Handle custom fields
-  if (data.customFields?.length) {
-    await setCustomFields(issue.id, data.customFields);
-  }
+    // Handle custom fields
+    if (data.customFields?.length) {
+      await setCustomFields(issue.id, data.customFields, tx);
+    }
+    return issue;
+  });
 
   const { emitIssueCreated } = await import('../services/automation-engine');
   await emitIssueCreated(issue.id, userId);
@@ -343,7 +347,7 @@ export async function buildIssueResponses(issueIds: number[]): Promise<IssueResp
     db.select({ issueId: schema.issueLabels.issueId, name: schema.labels.name, color: schema.labels.color, removeOnResolve: schema.labels.removeOnResolve })
       .from(schema.issueLabels)
       .innerJoin(schema.labels, eq(schema.labels.id, schema.issueLabels.labelId))
-      .where(inArray(schema.issueLabels.issueId, issueIds)),
+      .where(inArray(schema.issueLabels.issueId, issueIds)).orderBy(schema.labels.name),
     db.select({ issueId: schema.issueComponents.issueId, id: schema.components.id, name: schema.components.name })
       .from(schema.issueComponents)
       .innerJoin(schema.components, eq(schema.components.id, schema.issueComponents.componentId))
@@ -454,11 +458,12 @@ export type IssueChange = { field: string; oldValue: string | null; newValue: st
  * transaction as the status change (same history, no second implementation). Side effects (automation, caches, the
  * response) stay in updateIssue.
  */
-export async function applyIssueUpdate(ex: Executor, issueId: number, data: UpdateIssueRequest, userId: number): Promise<{ changes: IssueChange[]; issueKey: string }> {
-  const issue = (await ex.select().from(schema.issues).where(eq(schema.issues.id, issueId)).limit(1))[0];
+export async function applyIssueUpdate(ex: Executor, issueId: number, data: UpdateIssueRequest, userId: number): Promise<{ changes: IssueChange[]; issueKey: string; subtaskKeys: string[] }> {
+  const issue = (await ex.select().from(schema.issues).where(eq(schema.issues.id, issueId)).for('update').limit(1))[0];
   if (!issue) throw new Error('Issue not found');
 
   const changes: Array<{ field: string; oldValue: string | null; newValue: string | null }> = [];
+  const subtaskKeys: string[] = [];
   const updateData: Partial<typeof schema.issues.$inferInsert> = { updatedAt: new Date() };
 
   if (data.summary !== undefined && data.summary !== issue.summary) {
@@ -572,7 +577,7 @@ export async function applyIssueUpdate(ex: Executor, issueId: number, data: Upda
     updateData.timeSpent = data.timeSpent;
   }
   if (data.securityLevelId !== undefined) {
-    const next = await resolveLevelForProject(issue.projectId, data.securityLevelId);
+    const next = await resolveLevelForProject(issue.projectId, data.securityLevelId, ex);
     if (next !== issue.securityLevelId) {
       const names = new Map(
         (await ex.select({ id: schema.issueSecurityLevels.id, name: schema.issueSecurityLevels.name }).from(schema.issueSecurityLevels)
@@ -582,7 +587,7 @@ export async function applyIssueUpdate(ex: Executor, issueId: number, data: Upda
       updateData.securityLevelId = next;
       // Sub-tasks always carry the level of their parent.
       const subs = await ex.update(schema.issues).set({ securityLevelId: next }).where(eq(schema.issues.parentId, issueId)).returning({ key: schema.issues.issueKey });
-      for (const sub of subs) await invalidateIssueKeyCache(sub.key);
+      for (const sub of subs) subtaskKeys.push(sub.key);
     }
   }
   if (data.parentId !== undefined && data.parentId !== issue.parentId) {
@@ -593,6 +598,12 @@ export async function applyIssueUpdate(ex: Executor, issueId: number, data: Upda
       if (parent.projectId !== issue.projectId) throw new Error('Parent must be in the same project');
       const parentType = await ex.select().from(schema.issueTypes).where(eq(schema.issueTypes.id, parent.issueTypeId)).limit(1);
       if (parentType.length > 0 && parentType[0].isSubtask) throw new Error('Parent cannot be a sub-task');
+      // An issue cannot sit below itself: walk up from the new parent.
+      for (let up: number | null = parent.id, seen = new Set<number>(); up && !seen.has(up);) {
+        if (up === issueId) throw new Error('An issue cannot be its own parent, directly or through other issues');
+        seen.add(up);
+        up = (await ex.select({ p: schema.issues.parentId }).from(schema.issues).where(eq(schema.issues.id, up)).limit(1))[0]?.p ?? null;
+      }
     }
     changes.push({
       field: 'parent',
@@ -608,7 +619,7 @@ export async function applyIssueUpdate(ex: Executor, issueId: number, data: Upda
 
   // Track labels changes
   if (data.labels !== undefined) {
-    const currentLabelRows = await db
+    const currentLabelRows = await ex
       .select({ name: schema.labels.name })
       .from(schema.issueLabels)
       .innerJoin(schema.labels, eq(schema.labels.id, schema.issueLabels.labelId))
@@ -617,8 +628,8 @@ export async function applyIssueUpdate(ex: Executor, issueId: number, data: Upda
     const newLabels = [...data.labels].sort();
     if (JSON.stringify(currentLabels) !== JSON.stringify(newLabels)) {
       await ex.delete(schema.issueLabels).where(eq(schema.issueLabels.issueId, issueId));
-      for (const labelName of data.labels) {
-        const labelId = await ensureLabelId(labelName);
+      for (const labelName of [...data.labels].sort()) {
+        const labelId = await ensureLabelId(labelName, ex);
         await ex.insert(schema.issueLabels).values({ issueId, labelId }).onConflictDoNothing();
       }
       changes.push({ field: 'labels', oldValue: currentLabels.join(','), newValue: newLabels.join(',') });
@@ -627,7 +638,7 @@ export async function applyIssueUpdate(ex: Executor, issueId: number, data: Upda
 
   // Track components changes
   if (data.components !== undefined) {
-    const currentComponentRows = await db
+    const currentComponentRows = await ex
       .select({ id: schema.components.id })
       .from(schema.issueComponents)
       .innerJoin(schema.components, eq(schema.components.id, schema.issueComponents.componentId))
@@ -645,7 +656,7 @@ export async function applyIssueUpdate(ex: Executor, issueId: number, data: Upda
 
   // Track fixVersions changes
   if (data.fixVersions !== undefined) {
-    const currentRows = await db
+    const currentRows = await ex
       .select({ id: schema.versions.id })
       .from(schema.issueFixVersions)
       .innerJoin(schema.versions, eq(schema.versions.id, schema.issueFixVersions.versionId))
@@ -663,7 +674,7 @@ export async function applyIssueUpdate(ex: Executor, issueId: number, data: Upda
 
   // Track affectsVersions changes
   if (data.affectsVersions !== undefined) {
-    const currentRows = await db
+    const currentRows = await ex
       .select({ id: schema.versions.id })
       .from(schema.issueAffectsVersions)
       .innerJoin(schema.versions, eq(schema.versions.id, schema.issueAffectsVersions.versionId))
@@ -681,7 +692,7 @@ export async function applyIssueUpdate(ex: Executor, issueId: number, data: Upda
 
   // Track custom fields changes
   if (data.customFields !== undefined && data.customFields.length > 0) {
-    const oldCustomFields = await getCustomFields(issueId);
+    const oldCustomFields = await getCustomFields(issueId, ex);
     await setCustomFields(issueId, data.customFields, ex);
     for (const cf of data.customFields) {
       const oldCf = oldCustomFields.find((o) => o.id === `customfield_${cf.fieldId}`);
@@ -711,11 +722,13 @@ export async function applyIssueUpdate(ex: Executor, issueId: number, data: Upda
     await removeResolutionLabelsIfResolved(issueId, userId, ex, { viaResolution: resolutionSet });
   }
 
-  return { changes, issueKey: issue.issueKey };
+  return { changes, issueKey: issue.issueKey, subtaskKeys };
 }
 
 export async function updateIssue(issueId: number, data: UpdateIssueRequest, userId: number): Promise<IssueResponse> {
-  const { changes, issueKey } = await applyIssueUpdate(db, issueId, data, userId);
+  await prepareHooks();
+  const { changes, issueKey, subtaskKeys } = await db.transaction((tx) => applyIssueUpdate(tx, issueId, data, userId));
+  for (const key of [issueKey, ...subtaskKeys]) await invalidateIssueKeyCache(key);
   const { emitIssueUpdated } = await import('../services/automation-engine');
   await emitIssueUpdated(issueId, userId, changes);
 

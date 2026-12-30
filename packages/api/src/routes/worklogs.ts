@@ -1,4 +1,5 @@
 import { issueVisibleSql } from '../security/issue-security'
+import { issueIdOf, normalizeIssueKey } from '../security/issue-ref'
 import { Hono, type Context } from 'hono'
 import { zValidator } from '@hono/zod-validator'
 import { z } from 'zod'
@@ -72,9 +73,14 @@ function parseDuration(input: string): number | null {
 
 // List worklogs for an issue
 app.get('/rest/api/2/issue/:key/worklog', requireAuth, requireIssueAccess(), async (c) => {
-  const issueKey = c.req.param('key')
+  // by issue, not by the key stored on the row: work logged before a move belongs to the same issue
+  const ref = c.req.param('key')
+  const refId = issueIdOf(ref)
+  const [issue] = await db.select({ id: issues.id, key: issues.issueKey }).from(issues)
+    .where(refId !== null ? eq(issues.id, refId) : eq(issues.issueKey, normalizeIssueKey(ref))).limit(1)
+  if (!issue) return c.json({ errorMessages: ['Issue does not exist or you do not have permission to see it.'] }, 404)
   const rows = await db.select().from(worklogs)
-    .where(eq(worklogs.issueKey, issueKey))
+    .where(eq(worklogs.issueId, issue.id))
     .orderBy(desc(worklogs.started))
 
   const totalSeconds = rows.reduce((sum, w) => sum + (w.timeSpentSeconds || 0), 0)
@@ -86,7 +92,7 @@ app.get('/rest/api/2/issue/:key/worklog', requireAuth, requireIssueAccess(), asy
     worklogs: rows.map((w) => ({
       id: w.id,
       issueId: w.issueId,
-      issueKey: w.issueKey,
+      issueKey: issue.key,
       author: {
         id: w.authorId,
         displayName: w.authorName,

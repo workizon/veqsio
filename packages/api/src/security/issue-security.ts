@@ -9,7 +9,7 @@
  * This is a rule on top of BROWSE_PROJECTS: callers keep scoping by browsable projects and add `issueVisibleSql(...)`
  * to the WHERE clause, so lists, counts and aggregates are filtered in SQL and never post-filtered in memory.
  */
-import { sql, type SQL } from 'drizzle-orm';
+import { eq, inArray, sql, type SQL } from 'drizzle-orm';
 import { db } from '../db';
 import * as schema from '@veqsio/db';
 
@@ -107,7 +107,7 @@ export async function usersWhoCanSee(issueId: number, userIds: number[]): Promis
   return new Set(rows.map((r) => r.id));
 }
 
-/** Blank out references to issues the user cannot see in already built responses (parent, subtasks, links). */
+/** Blank out references to issues the user cannot see (security level, or a project they cannot browse) in already built responses (parent, subtasks, links). */
 export async function redactIssueResponses<T extends { id: number; fields: Record<string, any> }>(userId: number | null, responses: T[]): Promise<T[]> {
   const refs = new Set<number>();
   const collect = (r: T) => {
@@ -124,6 +124,18 @@ export async function redactIssueResponses<T extends { id: number; fields: Recor
   const hidden = new Set<number>();
   const visible = await visibleIssueIds(userId, [...refs]);
   for (const id of refs) if (!visible.has(id)) hidden.add(id);
+  // a link may point into a project the user cannot browse: then the other issue does not exist for them either
+  if (userId !== null) {
+    const rows = await db.select({ id: schema.issues.id, projectId: schema.issues.projectId }).from(schema.issues).where(inArray(schema.issues.id, [...refs]));
+    // the uncached check: the cached one keeps an old answer for up to 30 minutes after a role or group change
+    const { checkProjectPermission } = await import('../middleware/permissions'); // loaded late: it depends on this file
+    const [user] = await db.select().from(schema.users).where(eq(schema.users.id, userId)).limit(1);
+    const browsable = new Map<number, boolean>();
+    for (const r of rows) {
+      if (!browsable.has(r.projectId)) browsable.set(r.projectId, !!user && await checkProjectPermission(user, r.projectId, 'BROWSE_PROJECTS'));
+      if (!browsable.get(r.projectId)) hidden.add(r.id);
+    }
+  }
   if (hidden.size === 0) return responses;
   return responses.map((r) => {
     const f = r.fields;
@@ -155,8 +167,8 @@ export async function levelOfIssue(issueId: number) {
 }
 
 /** The scheme of a project (null when none). */
-export async function schemeOfProject(projectId: number) {
-  const rows = await db
+export async function schemeOfProject(projectId: number, ex: Pick<typeof db, 'select'> = db) {
+  const rows = await ex
     .select({ id: schema.issueSecuritySchemes.id, name: schema.issueSecuritySchemes.name, defaultLevelId: schema.issueSecuritySchemes.defaultLevelId })
     .from(schema.issueSecuritySchemeAssociations)
     .innerJoin(schema.issueSecuritySchemes, sql`${schema.issueSecuritySchemes.id} = ${schema.issueSecuritySchemeAssociations.schemeId}`)
@@ -169,13 +181,13 @@ export async function schemeOfProject(projectId: number) {
  * Validate a requested level for a project: null clears; otherwise the level must belong to the project's scheme.
  * Returns the level id to store or throws an Error with a user-facing message.
  */
-export async function resolveLevelForProject(projectId: number, requested: unknown): Promise<number | null> {
+export async function resolveLevelForProject(projectId: number, requested: unknown, ex: Pick<typeof db, 'select'> = db): Promise<number | null> {
   if (requested === null || requested === '' || requested === undefined) return null;
   const id = typeof requested === 'object' ? Number((requested as { id?: unknown }).id) : Number(requested);
   if (!Number.isInteger(id) || id <= 0) throw new Error('Invalid security level');
-  const scheme = await schemeOfProject(projectId);
+  const scheme = await schemeOfProject(projectId, ex);
   if (!scheme) throw new Error('This project has no issue security scheme');
-  const rows = await db.select({ id: schema.issueSecurityLevels.id }).from(schema.issueSecurityLevels)
+  const rows = await ex.select({ id: schema.issueSecurityLevels.id }).from(schema.issueSecurityLevels)
     .where(sql`${schema.issueSecurityLevels.id} = ${id} AND ${schema.issueSecurityLevels.schemeId} = ${scheme.id}`).limit(1);
   if (!rows[0]) throw new Error('Security level does not belong to the security scheme of this project');
   return id;

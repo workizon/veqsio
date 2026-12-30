@@ -12,6 +12,7 @@ import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import * as schema from '@veqsio/db';
+import { canSeeIssue } from '../security/issue-security';
 import { db } from '../db';
 import { requireAuth, type AppContext } from '../auth/middleware';
 import { requireGlobalPermission } from '../rbac/middleware';
@@ -97,7 +98,7 @@ app.post(ADMIN, ...adminOnly, zValidator('json', createSchema), async (c) => {
 app.get(`${ADMIN}/runs`, ...adminOnly, async (c) => {
   const status = c.req.query('status');
   const agent = c.req.query('agent');
-  return c.json(await recentRuns({
+  return c.json(await recentRuns({ viewerId: c.get('user')!.id,
     status: status && /^[a-z]{1,16}$/.test(status) ? status : undefined,
     agentId: agent && /^\d{1,9}$/.test(agent) ? Number(agent) : undefined,
     limit: Number(c.req.query('limit')) || 50,
@@ -132,7 +133,7 @@ app.post(`${ADMIN}/:agent/signing-secret`, ...adminOnly, async (c) => c.json({ s
 app.get(`${ADMIN}/:agent/runs`, ...adminOnly, async (c) => {
   const id = agentId(c);
   await loadAgent(id);
-  return c.json(await recentRuns({ agentId: id, limit: Number(c.req.query('limit')) || 50 }));
+  return c.json(await recentRuns({ viewerId: c.get('user')!.id, agentId: id, limit: Number(c.req.query('limit')) || 50 }));
 });
 
 app.get(`${ADMIN}/:agent/tokens`, ...adminOnly, async (c) => {
@@ -179,7 +180,7 @@ app.get('/rest/api/2/project/:key/agents', requireAuth, requireProjectPermission
       visible.push({ id: r.agent.id, username: r.user.username, displayName: r.user.displayName, avatarUrl: r.user.avatarUrl, description: r.agent.description, enabled: r.agent.enabled, isAgent: true });
     }
   }
-  const all = await recentRuns({ projectIds: [project.id], limit: 20 });
+  const all = await recentRuns({ viewerId: c.get('user')!.id, projectIds: [project.id], limit: 20 });
   return c.json({ agents: visible, recentRuns: all });
 });
 
@@ -253,6 +254,7 @@ app.post(RUNS, requireAuth, zValidator('json', claimSchema), async (c) => {
   for (const r of queued) {
     if (r.deliveryId) continue; // a webhook delivery is in flight for this one
     if (!(await checkProjectPermission(user, r.projectId, 'BROWSE_PROJECTS'))) continue;
+    if (r.issueId !== null && !(await canSeeIssue(user.id, r.issueId))) continue;
     chosen = r;
     break;
   }
@@ -265,7 +267,7 @@ app.post(RUNS, requireAuth, zValidator('json', claimSchema), async (c) => {
     if (body.runId || !ref) return c.json({ errorMessages: ['No queued run to claim'] }, 404);
     // 2. no queued run: start one on an issue that is assigned to this agent
     const [issue] = await db.select().from(schema.issues).where(eq(schema.issues.id, ref)).limit(1);
-    if (!issue || !(await checkProjectPermission(user, issue.projectId, 'BROWSE_PROJECTS'))) return c.json({ errorMessages: ['Issue not found'] }, 404);
+    if (!issue || !(await canSeeIssue(user.id, issue.id)) || !(await checkProjectPermission(user, issue.projectId, 'BROWSE_PROJECTS'))) return c.json({ errorMessages: ['Issue not found'] }, 404);
     if (issue.assigneeId !== user.id) return c.json({ errorMessages: ['The issue is not assigned to this agent'] }, 403);
     const counts = await runCounts(agent.id, issue.id);
     const reason = limitViolation({
@@ -288,7 +290,7 @@ app.get(`${RUNS}/:run`, requireAuth, async (c) => {
   const user = c.get('user')!;
   if (!run) return c.json({ errorMessages: ['Run not found'] }, 404);
   const self = await selfAgent(c);
-  if (self ? self.id !== run.agentId : !(await checkProjectPermission(user, run.projectId, 'BROWSE_PROJECTS'))) return c.json({ errorMessages: ['Run not found'] }, 404);
+  if (self ? self.id !== run.agentId : !(await checkProjectPermission(user, run.projectId, 'BROWSE_PROJECTS')) || !(await canSeeIssue(user.id, run.issueId))) return c.json({ errorMessages: ['Run not found'] }, 404);
   return c.json(runView(run));
 });
 
@@ -298,7 +300,7 @@ app.post(`${RUNS}/:run/stop`, requireAuth, async (c) => {
   if (isAgentUsername(user.username)) return c.json({ errorMessages: ['Agents cannot stop runs; report finished instead'] }, 403);
   const id = runId(c);
   const [run] = await db.select().from(schema.agentRuns).where(eq(schema.agentRuns.id, id)).limit(1);
-  if (!run || !(await checkProjectPermission(user, run.projectId, 'BROWSE_PROJECTS'))) return c.json({ errorMessages: ['Run not found'] }, 404);
+  if (!run || !(await checkProjectPermission(user, run.projectId, 'BROWSE_PROJECTS')) || !(await canSeeIssue(user.id, run.issueId))) return c.json({ errorMessages: ['Run not found'] }, 404);
   if (!(await checkProjectPermission(user, run.projectId, 'EDIT_ISSUES'))) return c.json({ errorMessages: ['Forbidden'] }, 403);
   const [stopped] = await db.update(schema.agentRuns)
     .set({ status: 'cancelled', error: clampText(`Stopped by ${user.displayName}`, 500), tokenHash: null, tokenExpiresAt: null, finishedAt: new Date(), updatedAt: new Date() })

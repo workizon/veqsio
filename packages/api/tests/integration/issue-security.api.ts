@@ -105,6 +105,62 @@ describe('Issue security levels', () => {
     await resetTestDb(testSql); await testSql.end();
   });
 
+  // WOR-3100: the guard used to parse at most 9 digits and compare keys case-sensitively, so a reference the
+  // handlers still resolved (a zero-padded / 10-digit id, or a differently cased key) skipped the security check.
+  describe('identifier normalization', () => {
+    const pad10 = (n: number) => String(n).padStart(10, '0');
+    test('a zero-padded / 10-digit sub-resource id does not reach a secured issue', async () => {
+      const [att] = await db.insert(schema.attachments).values({ issueId: secretId, filename: 'secret.txt', filesize: 10, mimetype: 'text/plain', storageKey: 'secret/wor-3100.txt' }).returning();
+      const [wl] = await db.insert(schema.worklogs).values({ issueId: secretId, issueKey: secretKey, timeSpentSeconds: 60, started: new Date() }).returning();
+      expect(pad10(att.id).length).toBe(10);
+      for (const who of OUTSIDERS) {
+        expect((await call(who, 'GET', `/rest/api/2/attachment/${pad10(att.id)}`)).status).toBe(404);
+        expect((await call(who, 'DELETE', `/rest/api/2/worklog/${pad10(wl.id)}`)).status).toBe(404);
+      }
+      // ids with leading zeros are not accepted from anybody; the plain id works for the members
+      expect((await call('alice', 'GET', `/rest/api/2/attachment/${pad10(att.id)}`)).status).toBe(404);
+      expect((await call('alice', 'GET', `/rest/api/2/attachment/${att.id}`)).status).not.toBe(404);
+    });
+    test('a lower-case issue key does not slip past the guard', async () => {
+      for (const who of OUTSIDERS) {
+        expect((await call(who, 'GET', `/rest/api/2/issue/${secretKey.toLowerCase()}/comment`)).status).toBe(404);
+        expect((await call(who, 'GET', `/rest/api/2/issue/${secretKey.toLowerCase()}/worklog`)).status).toBe(404);
+      }
+      expect((await call('alice', 'GET', `/rest/api/2/issue/${secretKey.toLowerCase()}/worklog`)).status).toBe(200);
+    });
+  });
+
+  describe('every spelling of an identifier is guarded', () => {
+    test('lower-case keys and zero-padded ids do not get past the guard', async () => {
+      const pad = (n: number) => String(n).padStart(10, '0');
+      const [att] = await db.insert(schema.attachments).values({ issueId: secretId, authorId: ids.alice, filename: 'secret.txt', mimetype: 'text/plain', filesize: 3, storageKey: 'sec/secret.txt' }).returning();
+      const [wl] = await db.insert(schema.worklogs).values({ issueId: secretId, issueKey: secretKey, authorId: ids.alice, timeSpentSeconds: 60, started: new Date() }).returning();
+      const [link] = await db.select().from(schema.issueLinks).limit(1);
+      const hiddenFrom = async (who: string, method: string, path: string, body?: unknown) => {
+        const r = await call(who, method, path, body);
+        expect(`${who} ${method} ${path} ${r.status}`).toBe(`${who} ${method} ${path} 404`);
+      };
+      for (const who of OUTSIDERS) {
+        for (const ref of [secretKey.toLowerCase(), pad(secretId)]) {
+          for (const sub of ['', '/comment', '/attachments', '/worklog', '/status-updates', '/milestones', '/weblink']) await hiddenFrom(who, 'GET', `/rest/api/2/issue/${ref}${sub}`);
+        }
+        await hiddenFrom(who, 'GET', `/rest/api/2/attachment/${pad(att.id)}`);
+        await hiddenFrom(who, 'DELETE', `/rest/api/2/attachment/${pad(att.id)}`);
+        await hiddenFrom(who, 'PUT', `/rest/api/2/worklog/${pad(wl.id)}`, { comment: 'x' });
+        await hiddenFrom(who, 'DELETE', `/rest/api/2/worklog/${pad(wl.id)}`);
+        await hiddenFrom(who, 'DELETE', `/rest/api/2/issueLink/${pad(link.id)}`);
+      }
+      expect((await call('alice', 'GET', `/rest/api/2/issue/${secretKey.toLowerCase()}/status-updates`)).status).toBe(200);
+      await db.delete(schema.attachments).where(eq(schema.attachments.id, att.id));
+      await db.delete(schema.worklogs).where(eq(schema.worklogs.id, wl.id));
+    });
+    test('an issue named in the request body is checked too', async () => {
+      const [m] = await db.insert(schema.milestones).values({ projectId: seeded.project.id, name: 'M1' }).returning();
+      expect((await call('dave', 'POST', `/rest/api/2/project/${seeded.project.projectKey}/milestones/${m.id}/issues`, { issueKey: secretKey })).status).toBe(404);
+      await db.delete(schema.milestones).where(eq(schema.milestones.id, m.id));
+    });
+  });
+
   describe('issue GET', () => {
     for (const who of MEMBERS) test(`${who} (member) sees the issue and its level`, async () => {
       const r = await getJson(who, `/rest/api/2/issue/${secretKey}`);
@@ -133,30 +189,6 @@ describe('Issue security levels', () => {
       expect(gina.body.fields.issuelinks).toEqual([]);
       const alice = await getJson('alice', `/rest/api/2/issue/${openKey}`);
       expect(alice.body.fields.issuelinks.map((l: any) => (l.inwardIssue ?? l.outwardIssue).key)).toEqual([secretKey]);
-    });
-  });
-
-  // WOR-3100: the guard used to parse at most 9 digits and compare keys case-sensitively, so a reference the
-  // handlers still resolved (a zero-padded / 10-digit id, or a differently cased key) skipped the security check.
-  describe('identifier normalization', () => {
-    const pad10 = (n: number) => String(n).padStart(10, '0');
-    test('a zero-padded / 10-digit sub-resource id does not reach a secured issue', async () => {
-      const [att] = await db.insert(schema.attachments).values({ issueId: secretId, filename: 'secret.txt', filesize: 10, mimetype: 'text/plain', storageKey: 'secret/wor-3100.txt' }).returning();
-      const [wl] = await db.insert(schema.worklogs).values({ issueId: secretId, issueKey: secretKey, timeSpentSeconds: 60, started: new Date() }).returning();
-      expect(pad10(att.id).length).toBe(10);
-      for (const who of OUTSIDERS) {
-        expect((await call(who, 'GET', `/rest/api/2/attachment/${pad10(att.id)}`)).status).toBe(404);
-        expect((await call(who, 'DELETE', `/rest/api/2/worklog/${pad10(wl.id)}`)).status).toBe(404);
-      }
-      // the members still get through the guard for the same padded reference
-      expect((await call('alice', 'GET', `/rest/api/2/attachment/${pad10(att.id)}`)).status).not.toBe(404);
-    });
-    test('a lower-case issue key does not slip past the guard', async () => {
-      for (const who of OUTSIDERS) {
-        expect((await call(who, 'GET', `/rest/api/2/issue/${secretKey.toLowerCase()}/comment`)).status).toBe(404);
-        expect((await call(who, 'GET', `/rest/api/2/issue/${secretKey.toLowerCase()}/worklog`)).status).toBe(404);
-      }
-      expect((await call('alice', 'GET', `/rest/api/2/issue/${secretKey.toLowerCase()}/worklog`)).status).toBe(200);
     });
   });
 

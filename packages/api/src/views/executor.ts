@@ -1,6 +1,6 @@
 /**
  * Runs a view configuration AS THE VIEWER. The query is always intersected with the projects the viewer can
- * browse, so neither a shared view nor an export can reveal an issue the caller may not see.
+ * browse and the security levels they pass, so neither a shared view nor an export can reveal an issue the caller may not see.
  */
 import { and, count, desc, inArray, sql, type SQL } from 'drizzle-orm';
 import * as schema from '@veqsio/db';
@@ -9,6 +9,7 @@ import { parseJQLSafe } from '../jql';
 import { buildJQLContext } from '../routes/search';
 import { getBrowsableProjectIds } from '../services/browse';
 import { buildIssueResponses } from '../issues/service';
+import { issueVisibleSql, redactIssueResponses } from '../security/issue-security';
 import { buildFilterJql, type ViewConfig, type SortTerm } from './config';
 import { groupIssues, type GroupKey, type GroupUniverse, type Group } from './grouping';
 
@@ -75,7 +76,7 @@ export async function compileQuery(user: User, query: ViewConfig['query']): Prom
 async function scope(user: User, query: ViewConfig['query']) {
   const compiled = await compileQuery(user, query);
   const browsable = await getBrowsableProjectIds(user);
-  const permitted = inArray(schema.issues.projectId, browsable);
+  const permitted = and(inArray(schema.issues.projectId, browsable), issueVisibleSql(user.id))!;
   return { where: compiled.where ? and(compiled.where, permitted)! : permitted, jqlOrder: compiled.orderBy };
 }
 
@@ -143,7 +144,7 @@ export async function executeView(user: User, config: ViewConfig, startAt: numbe
       .orderBy(...orderFor(config, jqlOrder)).limit(maxResults).offset(startAt),
     db.select({ n: count() }).from(schema.issues).where(where),
   ]);
-  const issues = await buildIssueResponses(ids.map((r) => r.id));
+  const issues = await redactIssueResponses(user.id, await buildIssueResponses(ids.map((r) => r.id)));
   await attachSprints(issues);
   const universe = await loadUniverse(config);
   const groups = groupIssues(issues, config.groupBy, config.subGroupBy, { showEmpty: config.showEmptyGroups, universe });
@@ -164,8 +165,8 @@ export async function exportIds(user: User, config: ViewConfig, limit: number): 
   return { ids: rows.slice(0, limit).map((r) => r.id), truncated: rows.length > limit };
 }
 
-export async function loadExportChunk(ids: number[]) {
-  const issues = await buildIssueResponses(ids);
+export async function loadExportChunk(user: User, ids: number[]) {
+  const issues = await redactIssueResponses(user.id, await buildIssueResponses(ids));
   await attachSprints(issues);
   return issues;
 }

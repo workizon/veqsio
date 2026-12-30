@@ -33,6 +33,9 @@ import {
 } from 'lucide-react'
 import { confirmDialog } from '@/components/dialogs'
 
+/** Value of a datetime-local field: the field is local time, so UTC text would shift the start with every save. */
+const localInputValue = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
+
 export function WorklogForm({
   issueKey,
   issueId,
@@ -57,8 +60,8 @@ export function WorklogForm({
   const [comment, setComment] = useState(existing?.comment || '')
   const [started, setStarted] = useState(
     existing?.started
-      ? new Date(existing.started).toISOString().slice(0, 16)
-      : new Date().toISOString().slice(0, 16)
+      ? localInputValue(new Date(existing.started))
+      : localInputValue(new Date())
   )
 
   // Autosaved draft for a new worklog only (editing an existing one starts from its saved values).

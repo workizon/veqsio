@@ -10,6 +10,8 @@ export interface PostFunctionContext {
   transitionId: number;
   toStatusId: number;
   fields: Record<string, any>;
+  /** Run by the system (approval auto-transitions): history rows carry no author. */
+  system?: boolean;
   /** Callbacks the engine runs after the surrounding transaction committed (emails, webhooks). */
   afterCommit?: Array<() => Promise<void>>;
 }
@@ -26,6 +28,22 @@ export async function executePostFunctions(
   for (const pf of postFunctions) {
     await executeSinglePostFunction(pf, context, executor);
   }
+}
+
+/** Sets or clears the resolution and records it: the SLA clocks and the change log read the history row. */
+async function writeResolution(executor: any, context: PostFunctionContext, resolutionId: number | null): Promise<void> {
+  const [before] = await executor.select({ id: schema.issues.resolutionId, name: schema.resolutions.name })
+    .from(schema.issues).leftJoin(schema.resolutions, eq(schema.resolutions.id, schema.issues.resolutionId))
+    .where(eq(schema.issues.id, context.issueId)).limit(1);
+  await executor.update(schema.issues)
+    .set({ resolutionId, resolvedAt: resolutionId === null ? null : new Date() })
+    .where(eq(schema.issues.id, context.issueId));
+  if (!before || before.id === resolutionId) return;
+  const next = resolutionId === null ? null
+    : (await executor.select({ name: schema.resolutions.name }).from(schema.resolutions).where(eq(schema.resolutions.id, resolutionId)).limit(1))[0]?.name ?? null;
+  await executor.insert(schema.issueHistory).values({
+    issueId: context.issueId, fieldName: 'resolution', oldValue: before.name ?? null, newValue: next, authorId: context.system ? null : context.userId,
+  });
 }
 
 async function executeSinglePostFunction(
@@ -51,20 +69,14 @@ async function executeSinglePostFunction(
     }
 
     case 'set_resolution': {
-      const resolutionId = pf.resolution_id;
-      if (resolutionId !== undefined) {
-        await executor.update(schema.issues)
-          .set({ resolutionId, resolvedAt: new Date() })
-          .where(eq(schema.issues.id, context.issueId));
-      }
+      // Without a configured resolution the one chosen in the dialog stays: "set nothing" must not erase it.
+      if (pf.resolution_id != null) await writeResolution(executor, context, Number(pf.resolution_id));
       break;
     }
 
     case 'clear_field':
       if (pf.field === 'resolution') {
-        await executor.update(schema.issues)
-          .set({ resolutionId: null, resolvedAt: null })
-          .where(eq(schema.issues.id, context.issueId));
+        await writeResolution(executor, context, null);
       }
       break;
 

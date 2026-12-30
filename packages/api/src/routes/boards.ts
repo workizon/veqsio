@@ -187,21 +187,26 @@ app.put('/rest/api/2/board/:id/columns', requireAuth, requirePermission('ADMINIS
   try {
     const id = Number(c.req.param('id'));
     const body = await c.req.json();
-    const columns = body.columns || [];
-
-    // Delete existing columns and recreate
-    await db.delete(schema.boardColumns).where(eq(schema.boardColumns.boardId, id));
-
+    const columns = body?.columns;
+    const bad = (msg: string) => c.json({ errorMessages: [msg] }, 400);
+    if (!Array.isArray(columns)) return bad('columns must be a list');
+    const known = new Set((await db.select({ id: schema.statuses.id }).from(schema.statuses)).map((s) => s.id));
+    const count = (v: unknown) => v === null || v === undefined || (Number.isInteger(v) && (v as number) >= 0);
     for (const col of columns) {
-      await db.insert(schema.boardColumns).values({
-        boardId: id,
-        name: col.name,
-        statusId: col.statusId,
-        min: col.min,
-        max: col.max,
-        sortOrder: col.sortOrder,
-      });
+      if (typeof col?.name !== 'string' || !col.name.trim()) return bad('Every column needs a name');
+      if (!known.has(Number(col.statusId))) return bad(`Column "${col.name}": the status does not exist`);
+      if (!count(col.min) || !count(col.max)) return bad(`Column "${col.name}": limits must be whole numbers`);
     }
+
+    // Replace all columns at once: a failure must not leave the board without columns
+    await db.transaction(async (tx) => {
+      await tx.delete(schema.boardColumns).where(eq(schema.boardColumns.boardId, id));
+      if (columns.length) {
+        await tx.insert(schema.boardColumns).values(columns.map((col: any, i: number) => ({
+          boardId: id, name: col.name, statusId: Number(col.statusId), min: col.min, max: col.max, sortOrder: col.sortOrder ?? i,
+        })));
+      }
+    });
 
     await invalidateCache(`veqsio:cache:*:/rest/api/2/board*`);
     publishBoard(id, c.get('user')?.id);
@@ -257,7 +262,7 @@ app.put('/rest/api/2/board/:id/quick-filters/:filterId', requireAuth, requirePer
     const body = await c.req.json();
     await db.update(schema.boardQuickFilters)
       .set({ name: body.name, jql: body.jql, sortOrder: body.sortOrder })
-      .where(eq(schema.boardQuickFilters.id, filterId));
+      .where(and(eq(schema.boardQuickFilters.id, filterId), eq(schema.boardQuickFilters.boardId, Number(c.req.param('id'))))); // the permission was checked for the board in the URL
     await invalidateCache(`veqsio:cache:*:/rest/api/2/board*`);
     return c.json({});
   } catch (err: any) {
@@ -268,7 +273,7 @@ app.put('/rest/api/2/board/:id/quick-filters/:filterId', requireAuth, requirePer
 app.delete('/rest/api/2/board/:id/quick-filters/:filterId', requireAuth, requirePermission('ADMINISTER_PROJECTS'), async (c) => {
   try {
     const filterId = Number(c.req.param('filterId'));
-    await db.delete(schema.boardQuickFilters).where(eq(schema.boardQuickFilters.id, filterId));
+    await db.delete(schema.boardQuickFilters).where(and(eq(schema.boardQuickFilters.id, filterId), eq(schema.boardQuickFilters.boardId, Number(c.req.param('id')))));
     await invalidateCache(`veqsio:cache:*:/rest/api/2/board*`);
     return c.json({});
   } catch (err: any) {
@@ -557,7 +562,7 @@ app.post('/rest/agile/1.0/board/:boardId/card-colours', requireAuth, requirePerm
   if (rules.length && keys.length) {
     const browsable = await getBrowsableProjectIds(user);
     const rows = await db.select({ id: schema.issues.id, key: schema.issues.issueKey }).from(schema.issues)
-      .where(and(inArray(schema.issues.issueKey, keys), inArray(schema.issues.projectId, browsable.length ? browsable : [-1])));
+      .where(and(inArray(schema.issues.issueKey, keys), inArray(schema.issues.projectId, browsable.length ? browsable : [-1]), issueVisibleSql(user.id)));
     const ctx = await buildJQLContext(user);
     const keyById = new Map(rows.map((r) => [r.id, r.key]));
     const ids = [...keyById.keys()];

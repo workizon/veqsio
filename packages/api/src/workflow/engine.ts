@@ -5,7 +5,7 @@ import { evaluateConditions } from './conditions';
 import { evaluateValidators } from './validators';
 import { approvalRequiredSatisfied } from '../approvals/service';
 import { executePostFunctions } from './post-functions';
-import { runTransitionCheck, runDoneChecks } from '../modules/hooks';
+import { runTransitionCheck, runDoneChecks, prepareHooks, runTransitionHooks } from '../modules/hooks';
 import { checklistBlocker } from '../checklists/gate';
 import { getWorkflowForIssueType, getTransitions } from './scheme';
 import { buildTransitionMeta, normalizeCategory, parseResolutionInput, TransitionValidationError } from './transition-meta';
@@ -55,15 +55,19 @@ export async function doTransition(
   transitionId: number,
   userId: number,
   fields: Record<string, any> = {},
-  options: { comment?: string; skipApprovalValidator?: boolean; system?: boolean } = {}
+  options: { comment?: string; internalComment?: boolean; skipApprovalValidator?: boolean; system?: boolean } = {}
 ) {
   const afterCommit: Array<() => Promise<void>> = [];
+  await prepareHooks();
   const result = await db.transaction(async (tx) => {
     const issue = (await tx.select().from(schema.issues).where(eq(schema.issues.id, issueId)).for('update').limit(1))[0];
     if (!issue) throw new Error('Issue not found');
 
     const transition = (await tx.select().from(schema.workflowTransitions).where(eq(schema.workflowTransitions.id, transitionId)).limit(1))[0];
     if (!transition) throw new Error('Transition not found');
+    // The id comes from the caller: a transition of another workflow could skip this workflow's conditions and approvals.
+    const [workflow] = await getWorkflowForIssueType(issue.projectId, issue.issueTypeId, tx);
+    if (workflow && transition.workflowId !== workflow.id) throw new Error('Transition not found');
 
     // Verify transition is valid from current status
     if (transition.fromStatusId !== null && transition.fromStatusId !== issue.statusId) {
@@ -171,7 +175,8 @@ export async function doTransition(
 
     const commentBody = (options.comment ?? (typeof fields.comment === 'string' ? fields.comment : '')).trim();
     if (commentBody) {
-      await tx.insert(schema.comments).values({ issueId, body: commentBody, authorId });
+      await tx.insert(schema.comments).values({ issueId, body: commentBody, authorId, isInternal: options.internalComment === true });
+      
     }
 
     // Screen fields go through the normal issue edit code (history rows, label rules) in this same transaction.
@@ -195,12 +200,14 @@ export async function doTransition(
       transitionId,
       toStatusId: transition.toStatusId,
       fields,
+      system: options.system,
       afterCommit,
     }, tx);
 
     // Entering a done-category status detaches labels flagged 'remove on resolution' (recorded in history).
     await removeResolutionLabelsIfResolved(issueId, userId, tx, { viaResolution: resolutionId !== null });
 
+    afterCommit.push(() => runTransitionHooks({ issueId, fromStatusName: oldStatus?.name ?? '', toStatusName: newStatus?.name ?? '', userId: authorId }));
     return { success: true, changes: screenChanges };
   });
   for (const fn of afterCommit) {

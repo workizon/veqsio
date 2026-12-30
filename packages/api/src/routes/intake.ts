@@ -158,7 +158,7 @@ app.post('/rest/api/2/project/:key/intake/items', requireAuth, async (c) => {
   if (!v.ok) return c.json({ errorMessages: v.errors }, 400)
   const viaToken = c.get('tokenScopes') != null
   const item = await createItem(g.project.id, { ...v.value, source: viaToken ? 'api' : 'app', requesterUserId: g.user.id })
-  return c.json((await viewItems([item!]))[0], 201)
+  return c.json((await viewItems([item!], g.user.id))[0], 201)
 })
 
 const listQuery = z.object({
@@ -186,7 +186,7 @@ app.get('/rest/api/2/project/:key/intake/items', requireAuth, async (c) => {
     : [desc(schema.intakeItems.updatedAt), desc(schema.intakeItems.id)]
   const rows = await db.select().from(schema.intakeItems).where(where).orderBy(...order).limit(maxResults).offset(startAt)
   const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.intakeItems).where(where)
-  return c.json({ startAt, maxResults, total: n, counts: await statusCounts(g.project.id), items: await viewItems(rows) })
+  return c.json({ startAt, maxResults, total: n, counts: await statusCounts(g.project.id), items: await viewItems(rows, g.user.id) })
 })
 
 app.get('/rest/api/2/project/:key/intake/items/:itemId', requireAuth, async (c) => {
@@ -194,7 +194,7 @@ app.get('/rest/api/2/project/:key/intake/items/:itemId', requireAuth, async (c) 
   await wakeSnoozed(g.project.id)
   const item = await loadItem(g.project.id, Number(c.req.param('itemId')))
   if (!item) return notFound(c, 'Intake item not found')
-  return c.json((await viewItems([item]))[0])
+  return c.json((await viewItems([item], g.user.id))[0])
 })
 
 const actionParams = z.object({

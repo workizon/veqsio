@@ -67,7 +67,7 @@ export default function StoragePage() {
             <section className="veqsio-card relative p-0 overflow-x-auto" aria-label={tr('Storage per project')}>
               <table className="w-full text-sm">
                 <caption className="sr-only">{tr('Attachment storage per project')}</caption>
-                <thead><tr className="text-left bg-[var(--surface-1)]"><th scope="col" className="px-4 py-2">{tr('Project')}</th><th scope="col" className="px-4 py-2 text-right">{tr('Files')}</th><th scope="col" className="px-4 py-2 text-right">{tr('Used')}</th><th scope="col" className="px-4 py-2">{tr('Of the limit')}</th><th scope="col" className="px-4 py-2">{tr('Limit (MB)')}</th></tr></thead>
+                <thead><tr className="text-left bg-[var(--surface-1)]"><th scope="col" className="px-4 py-2">{tr('Project')}</th><th scope="col" className="px-4 py-2 text-right">{tr('Files')}</th><th scope="col" className="px-4 py-2 text-right">{tr('Used')}</th><th scope="col" className="px-4 py-2 whitespace-nowrap">{tr('Of the limit')}</th><th scope="col" className="px-4 py-2">{tr('Limit (MB)')}</th></tr></thead>
                 <tbody>
                   {data.projects.map((p) => {
                     const pct = p.quotaMb > 0 ? Math.min(100, Math.round((p.bytes / (p.quotaMb * 1048576)) * 100)) : null

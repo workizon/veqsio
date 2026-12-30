@@ -2,10 +2,12 @@
  * The one place that creates, changes and deletes worklogs. The REST routes and modules (e.g. Timesheets) both go
  * through here, so rules (veto hooks, issue time-spent recalculation) apply everywhere and there is no second store.
  */
-import { eq } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import { worklogs, issues } from '@veqsio/db'
 import { db } from '../db'
 import { runWorklogGuards } from '../modules/hooks'
+import { invalidateIssueCache } from '../middleware/cache'
+import * as cache from './cache'
 
 export class WorklogError extends Error {
   constructor(public readonly status: 403 | 404 | 409 | 423, message: string) {
@@ -18,9 +20,13 @@ export type WorklogRow = typeof worklogs.$inferSelect
 export interface WorklogActor { id: number; displayName?: string | null; email?: string | null }
 
 export async function recalcIssueTimeSpent(issueId: number): Promise<void> {
-  const rows = await db.select({ s: worklogs.timeSpentSeconds }).from(worklogs).where(eq(worklogs.issueId, issueId))
-  const total = rows.reduce((sum, w) => sum + (w.s || 0), 0)
-  await db.update(issues).set({ timeSpent: total }).where(eq(issues.id, issueId))
+  // One statement: two people logging work at the same moment must not overwrite each other's total.
+  const [row] = await db.update(issues)
+    .set({ timeSpent: sql`(SELECT COALESCE(SUM(w.time_spent_seconds), 0)::int FROM worklogs w WHERE w.issue_id = ${issueId})` })
+    .where(eq(issues.id, issueId)).returning({ key: issues.issueKey })
+  if (!row) return
+  await cache.del(`veqsio:issue:${row.key}`)
+  await invalidateIssueCache(row.key)
 }
 
 async function guard(change: Parameters<typeof runWorklogGuards>[0]) {
@@ -35,16 +41,16 @@ export async function createWorklog(input: {
   timeSpentSeconds: number
   started?: Date
 }): Promise<WorklogRow> {
-  const [issue] = await db.select({ id: issues.id }).from(issues).where(eq(issues.issueKey, input.issueKey)).limit(1)
+  const [issue] = await db.select({ id: issues.id, key: issues.issueKey }).from(issues).where(eq(issues.issueKey, input.issueKey.trim().toUpperCase())).limit(1)
   if (!issue) throw new WorklogError(404, 'Issue not found')
   const started = input.started ?? new Date()
   await guard({
-    action: 'create', worklogId: null, issueId: issue.id, issueKey: input.issueKey,
+    action: 'create', worklogId: null, issueId: issue.id, issueKey: issue.key,
     authorId: input.actor?.id ?? null, actorId: input.actor?.id ?? null, started, previousStarted: null,
   })
   const [wl] = await db.insert(worklogs).values({
     issueId: issue.id,
-    issueKey: input.issueKey,
+    issueKey: issue.key,
     authorId: input.actor?.id,
     authorName: input.actor?.displayName || input.actor?.email || 'Anonymous',
     authorEmail: input.actor?.email ?? undefined,

@@ -71,7 +71,7 @@ export default function AdminWorkflowsPage() {
               <tbody>
                 {ms.sort(workflows, { name: (w) => w.name, transitions: (w) => w.transitionCount }).map((w) => (
                   <tr key={w.id} className="veqsio-table-row align-top">
-                    <th scope="row" className="px-4 py-3 text-left">
+                    <th scope="row" className="px-4 py-3 text-left min-w-[15rem]">
                       <Link href={`/admin/workflows/${w.id}`} className="font-medium text-[var(--text-primary)] hover:text-[var(--brand-600)] inline-flex items-center gap-2">
                         <Network className="w-4 h-4 text-[var(--text-tertiary)]" aria-hidden /> {w.name}
                       </Link>
@@ -79,7 +79,7 @@ export default function AdminWorkflowsPage() {
                       {w.description && <p className="text-xs font-normal text-[var(--text-tertiary)] mt-0.5">{w.description}</p>}
                     </th>
                     <td className="px-4 py-3 text-[var(--text-secondary)]">{w.transitionCount}</td>
-                    <td className="px-4 py-3 text-[var(--text-secondary)]">
+                    <td className="px-4 py-3 min-w-[11rem] text-[var(--text-secondary)]">
                       {w.schemes.length === 0 && w.projects.length === 0 ? (
                         <span className="text-[var(--text-tertiary)]">{w.isDefault ? 'Projects without a scheme' : 'Not in use'}</span>
                       ) : (

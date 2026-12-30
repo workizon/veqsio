@@ -1,3 +1,4 @@
+import { runWorklogGuards } from '../modules/hooks';
 import { applyFieldRules, defaultFor, loadFieldRuleFacts } from '../issues/field-rules';
 import { Hono } from 'hono';
 import { sessionMiddleware, requireAuth } from '../auth/middleware';
@@ -113,7 +114,7 @@ function normalizeUpdateBody(body: any): UpdateIssueRequest {
   // null means "clear" (unassign / remove parent); extractId(null) would drop it as "not provided"
   if (fields.assignee !== undefined) result.assigneeId = fields.assignee === null ? null : extractId(fields.assignee);
   if (fields.status !== undefined) result.statusId = extractId(fields.status);
-  if (fields.resolution !== undefined) result.resolutionId = extractId(fields.resolution);
+  if (fields.resolution !== undefined) result.resolutionId = fields.resolution === null ? null : extractId(fields.resolution);
   if (fields.labels !== undefined) result.labels = extractStrings(fields.labels);
   if (fields.components !== undefined) result.components = extractStringIds(fields.components);
   if (fields.fixVersions !== undefined) result.fixVersions = extractStringIds(fields.fixVersions);
@@ -413,6 +414,12 @@ app.delete('/rest/api/2/issue/:idOrKey', requireAuth, requirePermission('DELETE_
   const idOrKey = c.req.param('idOrKey');
   const issue = await getIssue(idOrKey);
   if (!issue) return c.json({ errorMessages: ['Issue not found'] }, 404);
+  // Logged work goes with the issue: hours of a submitted or approved timesheet must not vanish this way.
+  const logged = await db.select().from(schema.worklogs).where(eq(schema.worklogs.issueId, issue.id));
+  for (const w of logged) {
+    const veto = await runWorklogGuards({ action: 'delete', worklogId: w.id, issueId: issue.id, issueKey: issue.key, authorId: w.authorId, actorId: user.id, started: w.started, previousStarted: w.started });
+    if (veto) return c.json({ errorMessages: [`The issue has logged work that cannot be deleted: ${veto.message}`] }, veto.status);
+  }
   await db.delete(schema.issues).where(eq(schema.issues.id, issue.id));
   await invalidateIssueCache(issue.key);
   publishIssue('issue.deleted', issue, user.id);
@@ -610,7 +617,7 @@ app.post('/rest/api/2/issue/:key/clone', requireAuth, requireIssueAccess('CREATE
 
     await invalidateIssueCache();
     const created = await getIssue(issue.id);
-    return c.json(created, 201);
+    return c.json(created && await redactIssueResponse(user.id, created), 201);
   } catch (err: any) {
     console.error('[clone]', err);
     return c.json({ errorMessages: [err.message || 'Failed to clone issue'] }, 400);
@@ -645,7 +652,8 @@ app.post('/rest/api/2/issue/:key/move', requireAuth, requireIssueAccess('EDIT_IS
       method: 'POST', path: c.req.path, status: 200,
       details: { from: existing.key, to: newKey, workflowChanged: plan.workflow.changed, status: plan.status.target?.name ?? null, droppedFields: plan.droppedFields.map((d) => d.name) },
     });
-    return c.json(await getIssue(existing.id));
+    const moved = await getIssue(existing.id);
+    return c.json(moved && await redactIssueResponse(user.id, moved));
   } catch (err: any) {
     if (err instanceof MoveError) return c.json({ errorMessages: [err.message] }, err.status);
     console.error('[move]', err);

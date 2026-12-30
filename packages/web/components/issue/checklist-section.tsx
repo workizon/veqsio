@@ -86,20 +86,23 @@ export function ChecklistSection({ issueKey, projectKey }: { issueKey: string; p
       {items.length > 0 && (
         <ul className="divide-y divide-[var(--surface-3)]">
           {items.map((item, index) => (
-            <li key={item.id} className="group flex flex-wrap items-center gap-2 py-1.5">
+            <li key={item.id} className="group flex items-start sm:items-center gap-2 py-1.5">
               <input
                 type="checkbox"
+                className="shrink-0 mt-1 sm:mt-0"
                 checked={item.done}
                 disabled={!item.canToggle}
                 aria-label={item.text}
                 title={item.done && item.doneBy ? tr('Done by {name}', { name: item.doneBy.displayName }) : undefined}
                 onChange={(e) => run({ type: 'update', id: item.id, patch: { done: e.target.checked } })}
               />
+              {/* narrow screens: the text takes the full width and the controls go under it */}
+              <div className="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
               {editing?.id === item.id ? (
                 <input
                   autoFocus
                   aria-label={tr('Item text')}
-                  className="veqsio-input flex-1 text-sm"
+                  className="veqsio-input w-full sm:flex-1 text-sm"
                   maxLength={500}
                   value={editing.text}
                   onChange={(e) => setEditing({ id: item.id, text: e.target.value })}
@@ -107,13 +110,13 @@ export function ChecklistSection({ issueKey, projectKey }: { issueKey: string; p
                   onKeyDown={(e) => { if (e.key === 'Enter') saveText(item); if (e.key === 'Escape') { e.stopPropagation(); setEditing(null) } }}
                 />
               ) : (
-                <span className={`flex-1 min-w-0 break-words text-body-sm ${item.done ? 'line-through text-[var(--text-tertiary)]' : 'text-[var(--text-primary)]'}`}>
+                <span className={`sm:flex-1 min-w-0 break-words text-body-sm ${item.done ? 'line-through text-[var(--text-tertiary)]' : 'text-[var(--text-primary)]'}`}>
                   {item.text}
                   {item.required && <span className="ml-2 text-caption text-[var(--warning)] no-underline inline-block">{tr('Required')}</span>}
                 </span>
               )}
               {canEdit ? (
-                <>
+                <div className="flex items-center justify-between sm:justify-end gap-2">
                   <select
                     aria-label={tr('Assignee of {item}', { item: item.text })}
                     className="bg-transparent text-caption text-[var(--text-secondary)] max-w-[10rem] rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-500)]"
@@ -131,8 +134,9 @@ export function ChecklistSection({ issueKey, projectKey }: { issueKey: string; p
                     <button type="button" className={iconButton} aria-label={tr('Move down')} title={tr('Move down')} disabled={index === items.length - 1 || change.isPending} onClick={() => move(index, 1)}><ArrowDown className="w-3.5 h-3.5" aria-hidden="true" /></button>
                     <button type="button" className={iconButton} aria-label={tr('Delete item')} title={tr('Delete item')} onClick={() => run({ type: 'remove', id: item.id })}><Trash2 className="w-3.5 h-3.5" aria-hidden="true" /></button>
                   </span>
-                </>
+                </div>
               ) : item.assignee && <span className="text-caption text-[var(--text-tertiary)]">{item.assignee.displayName}</span>}
+              </div>
             </li>
           ))}
         </ul>

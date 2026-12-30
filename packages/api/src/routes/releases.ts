@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+import { issueVisibleSql } from '../security/issue-security';
 import * as schema from '@veqsio/db';
 import { db } from '../db';
 import { requireAuth, type AppContext } from '../auth/middleware';
@@ -36,7 +37,7 @@ app.get('/rest/api/2/project/:key/releases', requireAuth, async (c) => {
       .innerJoin(schema.issues, eq(schema.issues.id, schema.issueFixVersions.issueId))
       .innerJoin(schema.issueTypes, eq(schema.issueTypes.id, schema.issues.issueTypeId))
       .innerJoin(schema.statuses, eq(schema.statuses.id, schema.issues.statusId))
-      .where(and(inArray(schema.issueFixVersions.versionId, versions.map((v) => v.id)), eq(schema.issues.projectId, project.id)))
+      .where(and(inArray(schema.issueFixVersions.versionId, versions.map((v) => v.id)), eq(schema.issues.projectId, project.id), issueVisibleSql(user.id)))
       .orderBy(asc(schema.issues.id))
     : [];
   const today = new Date().toISOString().slice(0, 10);

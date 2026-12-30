@@ -16,6 +16,7 @@ import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { Hono, type Context } from 'hono'
 import { eq } from 'drizzle-orm'
+import { canSeeIssue } from '../security/issue-security'
 import { installedModules, projects, issues } from '@veqsio/db'
 import { parseManifest, GLOBAL_PERMISSION_KEYS, type ModuleContext, type ModuleDefinition, type ModuleLogger, type ModuleUser, type ModuleManifest, type RouteDecl } from '@veqsio/sdk'
 import { db } from '../db'
@@ -23,7 +24,7 @@ import { hasFeature, getLicenseInfo } from '../license'
 import { hasGlobalPermission, hasProjectPermission } from '../rbac/service'
 import { requireAuth, type AppContext } from '../auth/middleware'
 import { runModuleMigrations } from './migrations'
-import { registerWorklogGuard, registerTransitionCheck, registerRequestCreatedHook, registerCalendarSource, registerInboundMailHook, registerDoneCheck, unregisterHooks } from './hooks'
+import { registerWorklogGuard, registerTransitionCheck, registerRequestCreatedHook, registerCalendarSource, registerInboundMailHook, registerDoneCheck, unregisterHooks, registerTransitionHook, setHookPreparation } from './hooks'
 import { coreServices } from './core-services'
 import { registerDeskTemplate } from '../servicedesk/template-registry'
 
@@ -65,14 +66,17 @@ function logger(id: string): ModuleLogger {
   }
 }
 
-async function loadInstalled() {
-  if (enabledCache && Date.now() - enabledCache.at < 5000) return enabledCache.map
+async function loadInstalled(maxAgeMs = 5000) {
+  if (enabledCache && Date.now() - enabledCache.at < maxAgeMs) return enabledCache.map
   const rows = await db.select().from(installedModules)
   const map = new Map(rows.map((r) => [r.id, { enabled: r.enabled, version: r.version, settings: (r.settings ?? {}) as Record<string, unknown> }]))
   enabledCache = { at: Date.now(), map }
   return map
 }
 const invalidate = () => { enabledCache = null }
+/** Checks inside a transaction accept what prepareHooks() loaded just before it: asking the database again would need a second connection. */
+const IN_TRANSACTION = 60_000
+setHookPreparation(async () => { await loadInstalled() })
 
 function makeContext(manifest: ModuleManifest): ModuleContext {
   const id = manifest.id
@@ -100,8 +104,9 @@ function makeContext(manifest: ModuleManifest): ModuleContext {
       },
       async canOnIssue(user, permission, issueKey) {
         const uid = asUser(user); if (uid === null) return false
-        const [i] = await db.select({ projectId: issues.projectId }).from(issues).where(eq(issues.issueKey, issueKey)).limit(1)
-        return i ? hasProjectPermission(uid, i.projectId, permission) : false
+        const [i] = await db.select({ id: issues.id, projectId: issues.projectId }).from(issues).where(eq(issues.issueKey, issueKey)).limit(1)
+        // an issue hidden by its security level allows nothing, whatever the project permission says
+        return i && (await canSeeIssue(uid, i.id)) ? hasProjectPermission(uid, i.projectId, permission) : false
       },
     },
     licence: { has: (f) => hasFeature(f) },
@@ -131,7 +136,7 @@ async function discover(): Promise<void> {
         for (const [name, check] of Object.entries(def.transitionChecks ?? {})) {
           registerTransitionCheck(manifest.id, name, async (input) => {
             // Licence lapse or disabling switches the check off; it never locks issues.
-            if (!(await isServing(manifest.id))) return null
+            if (!(await isServing(manifest.id, IN_TRANSACTION))) return null
             await ensureReady(e)
             return check(input as never, ctx)
           })
@@ -142,6 +147,14 @@ async function discover(): Promise<void> {
             if (!(await isServing(manifest.id))) return
             await ensureReady(e)
             await afterRequest(info as never, ctx)
+          })
+        }
+        const afterTransition = def.hooks?.afterTransition
+        if (afterTransition) {
+          registerTransitionHook(manifest.id, async (info) => {
+            if (!(await isServing(manifest.id))) return
+            await ensureReady(e)
+            await afterTransition(info, ctx)
           })
         }
         const inbound = def.hooks?.inboundMail
@@ -155,7 +168,7 @@ async function discover(): Promise<void> {
         const done = def.hooks?.beforeIssueDone
         if (done) {
           registerDoneCheck(manifest.id, async (input) => {
-            if (!(await isServing(manifest.id))) return null
+            if (!(await isServing(manifest.id, IN_TRANSACTION))) return null
             await ensureReady(e)
             return done(input as never, ctx)
           })
@@ -200,10 +213,10 @@ export function isLicensed(m: ModuleManifest): boolean {
 }
 
 /** Enabled in the database and licensed. Unknown modules and modules never seen before are not serving. */
-async function isServing(id: string): Promise<boolean> {
+async function isServing(id: string, maxAgeMs?: number): Promise<boolean> {
   const e = entries.get(id)
   if (!e || !isLicensed(e.manifest)) return false
-  return (await loadInstalled()).get(id)?.enabled === true
+  return (await loadInstalled(maxAgeMs)).get(id)?.enabled === true
 }
 
 function ensureReady(e: Entry): Promise<void> {

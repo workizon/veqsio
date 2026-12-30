@@ -9,6 +9,7 @@ import * as cache from '../services/cache';
 import { searchIssues } from '../search/fulltext';
 import { parseJQLSafe } from '../jql';
 import type { JQLContext } from '../jql';
+import { loadJQLContext } from '../jql/context';
 import { getSearchableProjectIds } from '../services/browse';
 import { issueVisibleSql, redactIssueResponses } from '../security/issue-security';
 import type { AppContext } from '../auth/middleware';
@@ -56,33 +57,7 @@ export async function buildJQLContext(user: any): Promise<JQLContext> {
     return { ...cached, currentUserId: user?.id };
   }
 
-  const [statuses, priorities, issueTypes, projects, users, resolutions, cfields, cfRefs] = await Promise.all([
-    db.select().from(schema.statuses),
-    db.select().from(schema.priorities),
-    db.select().from(schema.issueTypes),
-    db.select().from(schema.projects),
-    db.select().from(schema.users),
-    db.select().from(schema.resolutions),
-    db.select({ id: schema.customFields.id, name: schema.customFields.name }).from(schema.customFields),
-    db.select({ externalId: schema.migrationExternalRefs.externalId, localId: schema.migrationExternalRefs.localId }).from(schema.migrationExternalRefs)
-      .where(and(eq(schema.migrationExternalRefs.source, 'jira'), eq(schema.migrationExternalRefs.entityType, 'customfield'))),
-  ]);
-
-  const ctx: JQLContext = {
-    currentUserId: user?.id,
-    statusNames: Object.fromEntries(statuses.map((s) => [s.name.toLowerCase(), s.id])),
-    priorityNames: Object.fromEntries(priorities.map((p) => [p.name.toLowerCase(), p.id])),
-    issueTypeNames: Object.fromEntries(issueTypes.map((t) => [t.name.toLowerCase(), t.id])),
-    projectKeys: Object.fromEntries(projects.map((p) => [p.projectKey.toLowerCase(), p.id])),
-    projectNames: Object.fromEntries(projects.map((p) => [p.name.toLowerCase(), p.id])),
-    userNames: Object.fromEntries(users.map((u) => [u.username.toLowerCase(), u.id])),
-    resolutionNames: Object.fromEntries(resolutions.map((r) => [r.name.toLowerCase(), r.id])),
-    customFieldNames: Object.fromEntries(cfields.map((f) => [f.name.toLowerCase(), f.id])),
-    customFieldJiraIds: Object.fromEntries(cfRefs.map((r) => [Number(r.externalId.replace('customfield_', '')), r.localId])),
-    groupMembers: {},
-    openSprintIds: [],
-    closedSprintIds: [],
-  };
+  const ctx = await loadJQLContext(user?.id);
 
   // Names -> ids for JQL. Short TTL: a project/user/status created a moment ago must be usable in JQL almost at once
   // (it used to be 60 s). Disabled under test so fixtures that are truncated between files cannot go stale.

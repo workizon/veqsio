@@ -155,7 +155,7 @@ export default function EmailChannelPage() {
             <section className="veqsio-card p-4 space-y-2" aria-labelledby="email-usage">
               <h2 id="email-usage" className="text-heading-2">{tr('Usage')}</h2>
               <p className="text-sm text-[var(--text-secondary)]">
-                {tr('Endpoint:')} <code>{endpoint}</code>{tr('. Use a unique')} <code>messageId</code> {tr('(the email Message-ID) so retries are ignored.')} </p>
+                {tr('Endpoint:')} <code className="break-all">{endpoint}</code>{tr('. Use a unique')} <code>messageId</code> {tr('(the email Message-ID) so retries are ignored.')} </p>
               <pre className="overflow-x-auto rounded bg-[var(--surface-2)] p-3 text-sm" aria-label={tr('Example curl command')}><code>{curl}</code></pre>
             </section>
           </>

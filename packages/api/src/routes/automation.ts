@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { sessionMiddleware, requireAuth } from '../auth/middleware';
+import { canSeeIssue } from '../security/issue-security';
 import { db } from '../db';
 import * as schema from '@veqsio/db';
 import { eq, desc, and } from 'drizzle-orm';
@@ -321,6 +322,8 @@ app.post('/rest/api/2/automation/rule/:id/execute', requireAuth, async (c) => {
         .from(schema.issues)
         .where(eq(schema.issues.issueKey, issueKey))
         .limit(1);
+      // running a rule on an issue hands its content to the rule's actions: a hidden issue does not exist here
+      if (issueRows.length > 0 && !(await canSeeIssue(user.id, issueRows[0].id))) return c.json({ errorMessages: ['Issue not found'] }, 404);
       if (issueRows.length > 0) {
         // a project rule only runs on issues of its own project
         if (rule[0].projectId !== null && issueRows[0].projectId !== rule[0].projectId) return c.json({ errorMessages: ['This rule belongs to another project'] }, 400);

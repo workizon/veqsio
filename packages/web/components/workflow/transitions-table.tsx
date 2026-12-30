@@ -60,7 +60,7 @@ export function TransitionsTable({ workflow, placed, types, selected, onSelect, 
 
       <section aria-labelledby="wf-transitions-h">
         <h2 id="wf-transitions-h" className="text-sm font-semibold text-[var(--text-primary)] mb-2">{tr('Transitions (')}{workflow.transitions.length})</h2>
-        <div className="overflow-x-auto rounded-lg border border-[var(--surface-3)]">
+        <div className="relative overflow-x-auto rounded-lg border border-[var(--surface-3)]">
           <table className="w-full text-sm">
             <caption className="sr-only">{tr('Transitions of')} {workflow.name}</caption>
             <thead>

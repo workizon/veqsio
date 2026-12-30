@@ -7,7 +7,7 @@ import { and, eq } from 'drizzle-orm'
 import * as schema from '@veqsio/db'
 import type { CoreServices, ModuleNotice } from '@veqsio/sdk'
 import { db } from '../db'
-import { getDeskRole, isStaff } from '../servicedesk/service'
+import { getDeskRole, isStaff, computeSlas } from '../servicedesk/service'
 import { queueEmails } from '../services/email'
 import { deliverWebhook, ALL_EVENTS, type WebhookEvent } from '../services/webhooks'
 import { createApproval } from '../approvals/service'
@@ -39,6 +39,16 @@ export const coreServices: CoreServices = {
     const desks = await db.select().from(schema.serviceDesks)
     const out: number[] = []
     for (const d of desks) if (isStaff(await getDeskRole(user, d))) out.push(d.id)
+    return out
+  },
+
+  async slaBreached(deskId, issueIds) {
+    const out = new Map<number, boolean>()
+    const [desk] = await db.select().from(schema.serviceDesks).where(eq(schema.serviceDesks.id, deskId)).limit(1)
+    if (!desk) return out
+    for (let i = 0; i < issueIds.length; i += 1000) {
+      for (const [id, slas] of await computeSlas(desk, issueIds.slice(i, i + 1000))) if (slas.length) out.set(id, slas.some((s) => s.breached))
+    }
     return out
   },
 
@@ -76,8 +86,8 @@ export const coreServices: CoreServices = {
     return { id: row.id, key: issue.key }
   },
 
-  async transition({ issueId, transitionId, userId, comment }) {
-    await doTransition(issueId, transitionId, userId, {}, comment ? { comment } : {})
+  async transition({ issueId, transitionId, userId, comment, internalComment }) {
+    await doTransition(issueId, transitionId, userId, {}, comment ? { comment, internalComment } : {})
     // Same follow-ups as the REST transition route: caches, realtime and automation.
     const issue = await getIssue(issueId)
     if (issue) {

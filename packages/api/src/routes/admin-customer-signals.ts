@@ -4,6 +4,8 @@ import { requireGlobalPermission } from '../rbac/middleware';
 import { db } from '../db';
 import * as schema from '@veqsio/db';
 import { and, count, desc, eq, isNull, ne, sql } from 'drizzle-orm';
+import { checkProjectPermission } from '../middleware/permissions';
+import { canSeeIssue, issueVisibleSql } from '../security/issue-security';
 
 const app = new Hono<AppContext>();
 const guard = [requireAuth, requireGlobalPermission('SYSTEM_ADMIN')] as const;
@@ -13,6 +15,8 @@ const guard = [requireAuth, requireGlobalPermission('SYSTEM_ADMIN')] as const;
  * "customers at risk" (linked to 2+ open high-priority issues).
  */
 app.get('/rest/api/2/admin/customer-signals', ...guard, async (c) => {
+  // a security level hides an issue from administrators as well
+  const visible = issueVisibleSql(c.get('user')!.id);
   // Top open issues by number of customers linked
   const topIssues = await db
     .select({
@@ -26,7 +30,7 @@ app.get('/rest/api/2/admin/customer-signals', ...guard, async (c) => {
     .innerJoin(schema.issues, eq(schema.issues.id, schema.customerIssueLinks.issueId))
     .innerJoin(schema.projects, eq(schema.projects.id, schema.issues.projectId))
     .innerJoin(schema.statuses, eq(schema.statuses.id, schema.issues.statusId))
-    .where(and(isNull(schema.issues.resolutionId), ne(schema.statuses.category, 'done')))
+    .where(and(visible, isNull(schema.issues.resolutionId), ne(schema.statuses.category, 'done')))
     .groupBy(schema.customerIssueLinks.issueId, schema.issues.issueKey, schema.issues.summary, schema.projects.projectKey)
     .orderBy(desc(count(schema.customerIssueLinks.customerId)))
     .limit(20);
@@ -44,7 +48,7 @@ app.get('/rest/api/2/admin/customer-signals', ...guard, async (c) => {
     .innerJoin(schema.issues, eq(schema.issues.id, schema.customerIssueLinks.issueId))
     .innerJoin(schema.statuses, eq(schema.statuses.id, schema.issues.statusId))
     .innerJoin(schema.priorities, eq(schema.priorities.id, schema.issues.priorityId))
-    .where(and(isNull(schema.issues.resolutionId), ne(schema.statuses.category, 'done'), sql`${schema.priorities.sortOrder} <= 2`))
+    .where(and(visible, isNull(schema.issues.resolutionId), ne(schema.statuses.category, 'done'), sql`${schema.priorities.sortOrder} <= 2`))
     .groupBy(schema.customerIssueLinks.customerId, schema.customers.name, schema.customers.importance)
     .having(sql`count(${schema.customerIssueLinks.issueId}) >= 2`)
     .orderBy(desc(schema.customers.importance), desc(count(schema.customerIssueLinks.issueId)))
@@ -62,7 +66,7 @@ app.get('/rest/api/2/admin/customer-signals', ...guard, async (c) => {
     .innerJoin(schema.customers, eq(schema.customers.id, schema.customerIssueLinks.customerId))
     .innerJoin(schema.issues, eq(schema.issues.id, schema.customerIssueLinks.issueId))
     .innerJoin(schema.statuses, eq(schema.statuses.id, schema.issues.statusId))
-    .where(and(isNull(schema.issues.resolutionId), ne(schema.statuses.category, 'done')))
+    .where(and(visible, isNull(schema.issues.resolutionId), ne(schema.statuses.category, 'done')))
     .groupBy(schema.customerIssueLinks.customerId, schema.customers.name, schema.customers.importance)
     .orderBy(desc(count(schema.customerIssueLinks.issueId)))
     .limit(20);
@@ -78,8 +82,9 @@ app.get('/rest/api/2/admin/customer-signals', ...guard, async (c) => {
 /** Customer count for a single issue (for issue detail panel). */
 app.get('/rest/api/2/issue/:issueKey/customer-count', requireAuth, async (c) => {
   const issueKey = c.req.param('issueKey').toUpperCase();
-  const [issue] = await db.select({ id: schema.issues.id }).from(schema.issues).where(eq(schema.issues.issueKey, issueKey)).limit(1);
-  if (!issue) return c.json({ errorMessages: ['Issue not found'] }, 404);
+  const [issue] = await db.select({ id: schema.issues.id, projectId: schema.issues.projectId }).from(schema.issues).where(eq(schema.issues.issueKey, issueKey)).limit(1);
+  const user = c.get('user')!;
+  if (!issue || !(await checkProjectPermission(user, issue.projectId, 'BROWSE_PROJECTS')) || !(await canSeeIssue(user.id, issue.id))) return c.json({ errorMessages: ['Issue not found'] }, 404);
   const [row] = await db.select({ customerCount: count(schema.customerIssueLinks.customerId) })
     .from(schema.customerIssueLinks).where(eq(schema.customerIssueLinks.issueId, issue.id));
   return c.json({ issueKey, customerCount: Number(row?.customerCount ?? 0) });

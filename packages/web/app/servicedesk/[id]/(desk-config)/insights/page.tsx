@@ -76,7 +76,7 @@ export default function DeskInsightsPage() {
                 <table className="w-full text-sm">
                   <thead><tr className="text-left text-caption text-[var(--text-tertiary)]"><th className="py-1">{tr('Article')}</th><th>{tr('Status')}</th><th>{tr('Views')}</th><th>{tr('Helpful')}</th><th>{tr('Not helpful')}</th><th>{tr('Helpful %')}</th></tr></thead>
                   <tbody>{kb.data.articles.map((a) => (
-                    <tr key={a.id} className="border-t border-[var(--surface-3)]"><td className="py-1.5">{a.title}</td><td>{a.published ? tr('Published') : tr('Draft')}</td><td>{a.views}</td><td>{a.helpful}</td><td>{a.notHelpful}</td><td>{a.helpfulPct === null ? '–' : `${Math.round(a.helpfulPct)}%`}</td></tr>
+                    <tr key={a.id} className="border-t border-[var(--surface-3)]"><td className="py-1.5 pr-3 min-w-[13rem]">{a.title}</td><td>{a.published ? tr('Published') : tr('Draft')}</td><td>{a.views}</td><td>{a.helpful}</td><td>{a.notHelpful}</td><td>{a.helpfulPct === null ? '–' : `${Math.round(a.helpfulPct)}%`}</td></tr>
                   ))}</tbody>
                 </table>
               </div>
@@ -92,7 +92,7 @@ export default function DeskInsightsPage() {
             <table className="w-full text-sm">
               <thead><tr className="text-left text-caption text-[var(--text-tertiary)]"><th className="py-1">{tr('Rule')}</th><th>{tr('Runs')}</th><th>{tr('Failures')}</th><th>{tr('Last run')}</th><th>{tr('Last failure')}</th></tr></thead>
               <tbody>{auto.data.values.map((r) => (
-                <tr key={r.id} className="border-t border-[var(--surface-3)]"><td className="py-1.5">{r.name}{!r.enabled && <span className="ml-2 text-caption text-[var(--text-tertiary)]">{tr('(off)')}</span>}</td><td>{r.runs}</td><td className={r.failures ? 'text-[var(--error)]' : ''}>{r.failures}</td><td>{r.lastRunAt ? new Date(r.lastRunAt).toLocaleString(getIntlLocale()) : '–'}</td><td className="text-body-sm">{r.lastFailure ?? ''}</td></tr>
+                <tr key={r.id} className="border-t border-[var(--surface-3)]"><td className="py-1.5 pr-3 min-w-[13rem]">{r.name}{!r.enabled && <span className="ml-2 text-caption text-[var(--text-tertiary)]">{tr('(off)')}</span>}</td><td>{r.runs}</td><td className={r.failures ? 'text-[var(--error)]' : ''}>{r.failures}</td><td>{r.lastRunAt ? new Date(r.lastRunAt).toLocaleString(getIntlLocale()) : '–'}</td><td className="text-body-sm">{r.lastFailure ?? ''}</td></tr>
               ))}</tbody>
             </table>
           ))}

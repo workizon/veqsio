@@ -52,7 +52,7 @@ export function TimeInStatusPanel({ issueKey }: { issueKey: string }) {
         </ul>
       </div>
 
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-full text-body-sm">
           <caption className="sr-only">{tr('Every stay of')} {issueKey} {tr('in a status')}</caption>
           <thead>

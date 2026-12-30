@@ -193,7 +193,7 @@ async function exportView(c: any, user: User, config: ViewConfig, format: Export
   };
   const chunks: number[][] = [];
   for (let i = 0; i < ids.length; i += EXPORT_CHUNK) chunks.push(ids.slice(i, i + EXPORT_CHUNK));
-  const rowsOf = async (chunk: number[]) => (await loadExportChunk(chunk)).map((issue) => columns.map((col) => columnValue(issue, col)));
+  const rowsOf = async (chunk: number[]) => (await loadExportChunk(user, chunk)).map((issue) => columns.map((col) => columnValue(issue, col)));
 
   if (format === 'xlsx') {
     const all: ReturnType<typeof columnValue>[][] = [];

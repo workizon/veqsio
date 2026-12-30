@@ -83,9 +83,8 @@ export function tokenize(input: string): Token[] {
     }
 
     // Negative number or number
-    if (ch === '-' && isDigit(peek(1))) {
-      advance();
-      let num = '-';
+    if ((ch === '-' || ch === '+') && isDigit(peek(1))) {
+      let num = advance() === '-' ? '-' : '';
       while (isDigit(peek())) num += advance();
       tokens.push({ type: 'NUMBER', value: num, pos: start });
       continue;

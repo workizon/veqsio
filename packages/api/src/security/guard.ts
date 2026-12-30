@@ -19,18 +19,17 @@ type Target = { kind: 'issue'; ref: string } | { kind: 'attachment' | 'worklog' 
 
 export function targetsOfPath(path: string): Target[] {
   const out: Target[] = [];
-  const issue = /\/(?:issues?|request)\/([^/]+)/.exec(path)?.[1];
-  if (issue) {
-    let ref = issue;
-    try { ref = decodeURIComponent(issue); } catch { /* keep raw */ }
+  for (const m of path.matchAll(/\/(?:issues?|request)\/([^/]+)/g)) {
+    let ref = m[1];
+    try { ref = decodeURIComponent(ref); } catch { /* keep raw */ }
     if (!RESERVED.has(ref)) out.push({ kind: 'issue', ref });
   }
-  // Same id rule as the handlers (issueIdOf): zero-padded and 10-digit ids resolve to the same row a route would.
-  const id = (re: RegExp) => { const m = re.exec(path)?.[1]; return m ? issueIdOf(m) : null; };
-  const att = id(/\/attachment\/(\d+)/); if (att) out.push({ kind: 'attachment', id: att });
-  const wl = id(/\/worklog\/(\d+)/); if (wl) out.push({ kind: 'worklog', id: wl });
-  const ap = id(/\/approval\/(\d+)/); if (ap) out.push({ kind: 'approval', id: ap });
-  const lk = id(/\/issueLink\/(\d+)/); if (lk) out.push({ kind: 'link', id: lk });
+  const kinds = [['attachment', 'attachment'], ['worklog', 'worklog'], ['approval', 'approval'], ['issueLink', 'link']] as const;
+  for (const [segment, kind] of kinds) {
+    const raw = new RegExp(`/${segment}/(\\d+)`).exec(path)?.[1];
+    const id = raw === undefined ? null : issueIdOf(raw);
+    if (id !== null) out.push({ kind, id });
+  }
   return out;
 }
 
@@ -38,10 +37,12 @@ async function hidden(userId: number, t: Target): Promise<boolean> {
   const vis = issueVisibleSql(userId, 'i');
   let rows: Array<{ ok: boolean }>;
   if (t.kind === 'issue') {
-    const num = issueIdOf(t.ref);
-    // Issue keys are stored upper-case, so match the reference the way the handlers do (case-insensitively).
-    // Only an existing issue can be hidden; unknown keys fall through to the route's own 404.
-    rows = (await db.execute(sql`SELECT (${vis}) AS ok FROM issues i WHERE ${num !== null ? sql`i.id = ${num}` : sql`i.issue_key = ${normalizeIssueKey(t.ref)}`} LIMIT 1`)) as any;
+    // Handlers take a key in any letter case and an id with leading zeros, so match every reading of the segment.
+    // Only an existing issue can be hidden; unknown references fall through to the route's own 404.
+    const ref = t.ref.trim();
+    const id = issueIdOf(ref);
+    const byKey = sql`i.issue_key IN (${ref}, ${normalizeIssueKey(ref)})`;
+    rows = (await db.execute(sql`SELECT (${vis}) AS ok FROM issues i WHERE ${id !== null ? sql`i.id = ${id} OR ${byKey}` : byKey}`)) as any;
   } else if (t.kind === 'attachment') {
     rows = (await db.execute(sql`SELECT (${vis}) AS ok FROM attachments a JOIN issues i ON i.id = a.issue_id WHERE a.id = ${t.id} LIMIT 1`)) as any;
   } else if (t.kind === 'approval') {

@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import { zValidator } from '@hono/zod-validator'
 import { z } from 'zod'
 import { and, asc, desc, eq, sql } from 'drizzle-orm'
+import { issueVisibleSql } from '../security/issue-security'
 import { db } from '../db'
 import * as schema from '@veqsio/db'
 import { requireAuth, type AppContext } from '../auth/middleware'
@@ -117,7 +118,7 @@ app.get(`${BASE}/:rid/runs`, requireAuth, async (c) => {
   const [rule] = await db.select({ id: schema.sdAutomationRules.id }).from(schema.sdAutomationRules).where(and(eq(schema.sdAutomationRules.id, rid), eq(schema.sdAutomationRules.serviceDeskId, g.desk.id))).limit(1)
   if (!rule) return notFound(c)
   const runs = await db.select({ issueKey: schema.issues.issueKey, outcome: schema.sdAutomationRuns.outcome, ranAt: schema.sdAutomationRuns.ranAt }).from(schema.sdAutomationRuns)
-    .innerJoin(schema.issues, eq(schema.issues.id, schema.sdAutomationRuns.issueId)).where(eq(schema.sdAutomationRuns.ruleId, rid)).orderBy(desc(schema.sdAutomationRuns.ranAt)).limit(50)
+    .innerJoin(schema.issues, eq(schema.issues.id, schema.sdAutomationRuns.issueId)).where(and(eq(schema.sdAutomationRuns.ruleId, rid), issueVisibleSql(c.get('user')!.id))).orderBy(desc(schema.sdAutomationRuns.ranAt)).limit(50)
   return c.json({ values: runs })
 })
 

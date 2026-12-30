@@ -1,4 +1,5 @@
 /** Database operations for Intake / triage (settings, items, the triage state machine, requester emails). */
+import { issueVisibleSql } from '../security/issue-security'
 import { and, eq, inArray, lte, sql } from 'drizzle-orm'
 import * as schema from '@veqsio/db'
 import { db } from '../db'
@@ -114,11 +115,11 @@ export interface ItemView {
   createdAt: Date; updatedAt: Date
 }
 
-export async function viewItems(items: Item[]): Promise<ItemView[]> {
+export async function viewItems(items: Item[], viewerId: number): Promise<ItemView[]> {
   const ids = [...new Set(items.flatMap((i) => [i.acceptedIssueId, i.duplicateOfIssueId]).filter((x): x is number => !!x))]
   const keys = new Map<number, string>()
   if (ids.length) {
-    for (const r of await db.select({ id: schema.issues.id, key: schema.issues.issueKey }).from(schema.issues).where(inArray(schema.issues.id, ids))) keys.set(r.id, r.key)
+    for (const r of await db.select({ id: schema.issues.id, key: schema.issues.issueKey }).from(schema.issues).where(and(inArray(schema.issues.id, ids), issueVisibleSql(viewerId)))) keys.set(r.id, r.key)
   }
   const ref = (id: number | null) => (id && keys.has(id) ? { id, key: keys.get(id)! } : null)
   return items.map((i) => ({
@@ -160,11 +161,11 @@ async function notifyRequester(item: Item, decision: 'accepted' | 'declined', re
   }
 }
 
-async function resolveIssue(projectId: number, raw: unknown): Promise<{ id: number; key: string }> {
+async function resolveIssue(projectId: number, raw: unknown, viewerId: number): Promise<{ id: number; key: string }> {
   const ref = parseIssueRef(raw)
   if (!ref) throw new IntakeError(400, 'issue must be an issue key such as ABC-12')
   const [row] = await db.select({ id: schema.issues.id, key: schema.issues.issueKey, projectId: schema.issues.projectId }).from(schema.issues)
-    .where('key' in ref ? eq(schema.issues.issueKey, ref.key) : eq(schema.issues.id, ref.id)).limit(1)
+    .where(and('key' in ref ? eq(schema.issues.issueKey, ref.key) : eq(schema.issues.id, ref.id), issueVisibleSql(viewerId))).limit(1)
   // Only issues of the same project, so a triager cannot probe issues of projects they cannot see.
   if (!row || row.projectId !== projectId) throw new IntakeError(400, 'Unknown issue in this project')
   return { id: row.id, key: row.key }
@@ -213,21 +214,21 @@ export async function applyAction(item: Item, action: IntakeAction, actor: Actor
     case 'decline': {
       const row = await claim({ status: 'declined', ...decided, decisionReason: reason, snoozedUntil: null })
       await notifyRequester(row, 'declined', reason, '')
-      return (await viewItems([row]))[0]
+      return (await viewItems([row], actor.id))[0]
     }
     case 'snooze': {
       if (!p.until) throw new IntakeError(400, 'until is required')
       const row = await claim({ status: 'snoozed', ...decided, decisionReason: reason, snoozedUntil: p.until })
-      return (await viewItems([row]))[0]
+      return (await viewItems([row], actor.id))[0]
     }
     case 'duplicate': {
-      const dup = await resolveIssue(item.projectId, p.issue)
+      const dup = await resolveIssue(item.projectId, p.issue, actor.id)
       const row = await claim({ status: 'duplicate', ...decided, decisionReason: reason, duplicateOfIssueId: dup.id, snoozedUntil: null })
-      return (await viewItems([row]))[0]
+      return (await viewItems([row], actor.id))[0]
     }
     case 'reopen': {
       const row = await claim({ status: 'pending', decidedBy: null, decidedAt: null, decisionReason: null, snoozedUntil: null, duplicateOfIssueId: null })
-      return (await viewItems([row]))[0]
+      return (await viewItems([row], actor.id))[0]
     }
     case 'accept': {
       const issueTypeId = await validateAcceptTarget(item.projectId, p)
@@ -245,7 +246,7 @@ export async function applyAction(item: Item, action: IntakeAction, actor: Actor
         publishIssue('issue.created', issue, actor.id)
         try { await notifyIssueCreated(issue) } catch (e) { console.error('[intake] issue notification failed:', (e as Error)?.name) }
         await notifyRequester(claimed, 'accepted', reason, issue.key)
-        return (await viewItems([row]))[0]
+        return (await viewItems([row], actor.id))[0]
       } catch (e) {
         // The issue could not be created: put the item back so it is not lost.
         await db.update(schema.intakeItems)

@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+import { issueVisibleSql } from '../security/issue-security';
 import * as schema from '@veqsio/db';
 import { db } from '../db';
 import { requireAuth, type AppContext } from '../auth/middleware';
@@ -119,9 +120,9 @@ app.get('/rest/api/2/reports/time-in-status', requireAuth, async (c) => {
 
   let issues: Array<typeof schema.issues.$inferSelect> = [];
   if (issueIds === null) {
-    issues = await db.select().from(schema.issues).where(eq(schema.issues.projectId, projectId)).orderBy(desc(schema.issues.id)).limit(MAX_REPORT_ISSUES);
+    issues = await db.select().from(schema.issues).where(and(eq(schema.issues.projectId, projectId), issueVisibleSql(user.id))).orderBy(desc(schema.issues.id)).limit(MAX_REPORT_ISSUES);
   } else if (issueIds.length) {
-    issues = await db.select().from(schema.issues).where(and(inArray(schema.issues.id, issueIds), eq(schema.issues.projectId, projectId))).limit(MAX_REPORT_ISSUES);
+    issues = await db.select().from(schema.issues).where(and(inArray(schema.issues.id, issueIds), eq(schema.issues.projectId, projectId), issueVisibleSql(user.id))).limit(MAX_REPORT_ISSUES);
   }
   const per = await loadTimeInStatus(issues);
   const all = [...per.values()];

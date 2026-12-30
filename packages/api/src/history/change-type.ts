@@ -9,6 +9,7 @@
  * `planTypeChange` only reads (preview); `applyTypeChange` runs the same plan and writes it.
  */
 import { checklistBlocker } from '../checklists/gate';
+import { runDoneChecks } from '../modules/hooks';
 import { and, eq, inArray } from 'drizzle-orm';
 import * as schema from '@veqsio/db';
 import { db } from '../db';
@@ -218,6 +219,13 @@ export async function planTypeChange(issueKey: string, input: TypeChangeInput): 
   // a status mapping must not carry the issue into Done past its checklist
   const unchecked = target ? await checklistBlocker(db, issue.id, issue.statusId, target.id, issue.projectId) : null;
   if (unchecked) blockers.push(unchecked);
+  if (target && target.id !== issue.statusId) {
+    const cats = new Map((await db.select({ id: schema.statuses.id, c: schema.statuses.category }).from(schema.statuses).where(inArray(schema.statuses.id, [target.id, issue.statusId]))).map((s) => [s.id, baseCategory(s.c)]));
+    if (cats.get(target.id) === 'done' && cats.get(issue.statusId) !== 'done') {
+      const refused = await runDoneChecks({ issueId: issue.id, tx: db });
+      if (refused) blockers.push(refused);
+    }
+  }
 
   const canApply = blockers.length === 0;
   return {

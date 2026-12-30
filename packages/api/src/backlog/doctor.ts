@@ -1,3 +1,4 @@
+import { issueVisibleSql } from '../security/issue-security';
 import { and, eq, inArray, isNotNull, isNull, ne } from 'drizzle-orm';
 import { db } from '../db';
 import * as schema from '@veqsio/db';
@@ -85,7 +86,8 @@ function clusterDuplicates(issues: Array<{ id: number; issueKey: string; summary
   return clusters;
 }
 
-export async function runBacklogDoctor(): Promise<BacklogReport> {
+/** `viewerId`: whose report it is. Issues hidden from them by a security level are left out; null (the weekly job) counts only issues without a level. */
+export async function runBacklogDoctor(viewerId: number | null): Promise<BacklogReport> {
   const settings = await getInstanceSettings();
   const staleDays = settings.backlogDoctorStaleDays as number;
   const staleMs = staleDays * 86_400_000;
@@ -104,7 +106,7 @@ export async function runBacklogDoctor(): Promise<BacklogReport> {
     .from(schema.issues)
     .innerJoin(schema.projects, eq(schema.projects.id, schema.issues.projectId))
     .innerJoin(schema.statuses, eq(schema.statuses.id, schema.issues.statusId))
-    .where(and(isNull(schema.issues.resolutionId), ne(schema.statuses.category, 'done')))
+    .where(and(isNull(schema.issues.resolutionId), ne(schema.statuses.category, 'done'), issueVisibleSql(viewerId)))
     .limit(2000);
 
   const stale: BacklogIssue[] = [];
@@ -188,7 +190,7 @@ export async function runBacklogDoctorJob(): Promise<{ ran: boolean; stale: numb
     if (check?.value !== JSON.stringify(todayStr)) return { ran: false, stale: 0, noAssignee: 0, noPriority: 0, duplicates: 0 };
   }
 
-  const report = await runBacklogDoctor();
+  const report = await runBacklogDoctor(null);
   await sendBacklogDoctorReport(report);
 
   return { ran: true, stale: report.stale.length, noAssignee: report.noAssignee.length, noPriority: report.noPriority.length, duplicates: report.potentialDuplicates.length };

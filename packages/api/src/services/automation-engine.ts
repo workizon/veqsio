@@ -6,6 +6,8 @@ import { parseJQLSafe } from '../jql';
 import { doTransition } from '../workflow/engine';
 import { createIssue, updateIssue, getIssue, buildIssueResponse } from '../issues/service';
 import type { JQLContext } from '../jql';
+import { loadJQLContext } from '../jql/context';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import type { IssueResponse } from '../issues/types';
 import { handleIssueEvent } from '../agents/dispatch';
 
@@ -54,6 +56,8 @@ export async function emitIssueUpdated(
   userId: number,
   changes: Array<{ field: string; oldValue: string | null; newValue: string | null }>
 ) {
+  // Saving the same values again is not an update; reacting to it let a rule that sets a field trigger itself for ever.
+  if (changes.length === 0) return;
   const issue = await getIssue(issueId);
   if (!issue) return;
   await runAutomation({
@@ -109,13 +113,19 @@ export async function executeRuleManually(
 /*  Core Engine                                                        */
 /* ------------------------------------------------------------------ */
 
+/** Rules that led to the current event, oldest first. A rule never starts itself again, directly or through other rules. */
+const ruleChain = new AsyncLocalStorage<number[]>();
+const MAX_RULE_CHAIN = 10;
+
 async function runAutomation(payload: EventPayload) {
   // AI agents: assignment, mentions, status changes and comments start agent runs (never throws, never blocks).
   if (payload.event === 'issue_created' || payload.event === 'issue_updated' || payload.event === 'issue_commented' || payload.event === 'issue_transitioned') {
     await handleIssueEvent({ event: payload.event, issueId: payload.issueId, projectId: payload.projectId, userId: payload.userId, changes: payload.changes, commentId: payload.commentId });
   }
   const rules = await findMatchingRules(payload);
+  const chain = ruleChain.getStore() ?? [];
   for (const rule of rules) {
+    if (chain.includes(rule.id) || chain.length >= MAX_RULE_CHAIN) continue;
     await executeRule(rule, payload);
   }
 }
@@ -141,7 +151,11 @@ async function findMatchingRules(payload: EventPayload) {
   return matched;
 }
 
-async function executeRule(
+function executeRule(rule: typeof schema.automationRules.$inferSelect, payload: EventPayload): Promise<void> {
+  return ruleChain.run([...(ruleChain.getStore() ?? []), rule.id], () => runRule(rule, payload));
+}
+
+async function runRule(
   rule: typeof schema.automationRules.$inferSelect,
   payload: EventPayload
 ) {
@@ -253,7 +267,7 @@ async function evaluateSingleCondition(
     case 'jql_match': {
       const jql = config.jql as string;
       if (!jql) return true;
-      const ctx = await buildJQLContext(rule.projectId ?? issueRow.projectId, payload.userId);
+      const ctx = await buildJQLContext(payload.userId);
       const parsed = parseJQLSafe(jql, ctx);
       if (!parsed.success) {
         console.error('[Automation] Invalid JQL in condition:', parsed.error);
@@ -337,22 +351,11 @@ function resolveIssueField(issueRow: typeof schema.issues.$inferSelect, field: s
   }
 }
 
-async function buildJQLContext(projectId?: number, currentUserId?: number): Promise<JQLContext> {
-  const statuses = await db.select().from(schema.statuses);
-  const priorities = await db.select().from(schema.priorities);
-  const issueTypes = await db.select().from(schema.issueTypes);
-  const projects = await db.select().from(schema.projects);
-  const users = await db.select().from(schema.users);
-
-  return {
-    currentUserId,
-    statusNames: Object.fromEntries(statuses.map((s) => [s.name.toLowerCase(), s.id])),
-    priorityNames: Object.fromEntries(priorities.map((p) => [p.name.toLowerCase(), p.id])),
-    issueTypeNames: Object.fromEntries(issueTypes.map((t) => [t.name.toLowerCase(), t.id])),
-    projectKeys: Object.fromEntries(projects.map((p) => [p.projectKey.toLowerCase(), p.id])),
-    projectNames: Object.fromEntries(projects.map((p) => [p.name.toLowerCase(), p.id])),
-    userNames: Object.fromEntries(users.map((u) => [u.displayName.toLowerCase(), u.id])),
-  };
+async function buildJQLContext(currentUserId?: number): Promise<JQLContext> {
+  const ctx = await loadJQLContext(currentUserId);
+  // rules written before user names worked here use display names: keep them working
+  const users = await db.select({ id: schema.users.id, name: schema.users.displayName }).from(schema.users);
+  return { ...ctx, userNames: { ...Object.fromEntries(users.map((u) => [u.name.toLowerCase(), u.id])), ...ctx.userNames } };
 }
 
 /* ------------------------------------------------------------------ */

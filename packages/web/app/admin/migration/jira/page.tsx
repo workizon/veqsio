@@ -266,7 +266,7 @@ export default function JiraRestImportPage() {
                 </p>
                 <button className="veqsio-btn-secondary" disabled={busy} onClick={() => previewFields()}>{fieldRows ? 'Refresh preview' : 'Preview custom fields'}</button>
                 {fieldRows && (
-                  <div className="overflow-x-auto">
+                  <div className="relative overflow-x-auto">
                     <table className="w-full text-sm">
                       <caption className="sr-only">{tr('Jira custom fields and what happens to each')}</caption>
                       <thead><tr className="text-left"><th scope="col">{tr('Jira field')}</th><th scope="col">{tr('Type in Jira')}</th><th scope="col">{tr('What happens')}</th><th scope="col">{tr('Your choice')}</th></tr></thead>

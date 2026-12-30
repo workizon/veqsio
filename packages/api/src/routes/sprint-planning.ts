@@ -237,7 +237,7 @@ app.post('/rest/agile/1.0/sprint/:id/issue', requireAuth, async (c) => {
     }
     const anchor = async (k?: string) => {
       if (!k) return null
-      const [r] = await tx.select({ id: schema.issues.id }).from(schema.issues).where(eq(schema.issues.issueKey, k)).limit(1)
+      const [r] = await tx.select({ id: schema.issues.id }).from(schema.issues).where(and(eq(schema.issues.issueKey, k), issueVisibleSql(user.id))).limit(1)
       return r?.id ?? null
     }
     const beforeId = anchorKey(before) ?? (await anchor(before))
@@ -297,7 +297,7 @@ app.post('/rest/agile/1.0/backlog/issue', requireAuth, async (c) => {
     const projectIds = [...new Set(rows.map((r) => r.projectId))]
     if (projectIds.length !== 1) return err(c, 400, 'Ranking needs issues from a single project')
     const [anchor] = await db.select({ id: schema.issues.id, projectId: schema.issues.projectId }).from(schema.issues)
-      .where(eq(schema.issues.issueKey, (rankBefore || rankAfter)!)).limit(1)
+      .where(and(eq(schema.issues.issueKey, (rankBefore || rankAfter)!), issueVisibleSql(user.id))).limit(1)
     if (!anchor || anchor.projectId !== projectIds[0]) return err(c, 400, 'Rank anchor issue is not in the same project')
     const order = await rankBacklog(projectIds[0], issueIds, rankBefore ? anchor.id : null, rankBefore ? null : anchor.id)
     if (!order) return err(c, 400, 'Rank anchor issue is not in the backlog')
@@ -387,13 +387,14 @@ app.post('/rest/agile/1.0/sprint/:id/complete', requireAuth, async (c) => {
   const ids = await sprintMemberIds(sprint.id)
   const [rows, points] = await Promise.all([
     ids.length
-      ? db.select({ id: schema.issues.id, key: schema.issues.issueKey, category: schema.statuses.category })
+      ? db.select({ id: schema.issues.id, key: schema.issues.issueKey, category: schema.statuses.category, visible: sql<boolean>`${issueVisibleSql(c.get('user')!.id)}` })
           .from(schema.issues).innerJoin(schema.statuses, eq(schema.statuses.id, schema.issues.statusId))
           .where(inArray(schema.issues.id, ids))
-      : Promise.resolve([] as Array<{ id: number; key: string; category: string | null }>),
+      : Promise.resolve([] as Array<{ id: number; key: string; category: string | null; visible: boolean }>),
     pointsByIssue(ids),
   ])
-  const keyOf = new Map(rows.map((r) => [r.id, r.key]))
+  // the whole sprint is completed, but only keys the caller may see are named in the answer
+  const keyOf = new Map(rows.filter((r) => r.visible).map((r) => [r.id, r.key]))
   const cat = new Map(rows.map((r) => [r.id, categoryOf(r.category)]))
   const split = splitForCompletion(ids.map((id) => ({ id, category: cat.get(id) ?? 'todo', points: points.get(id) })))
   const incompleteIds = split.incomplete.map((i) => i.id)
@@ -454,8 +455,8 @@ app.post('/rest/agile/1.0/sprint/:id/complete', requireAuth, async (c) => {
       movedPoints: split.incompletePoints,
       movedTo: targetSprint ? { type: 'sprint', id: targetSprint.id, name: targetSprint.name } : { type: 'backlog' },
       createdSprint: createdSprint ? { id: (createdSprint as Sprint).id, name: (createdSprint as Sprint).name } : null,
-      completedIssues: split.completed.map((i) => keyOf.get(i.id)),
-      movedIssues: split.incomplete.map((i) => keyOf.get(i.id)),
+      completedIssues: split.completed.flatMap((i) => keyOf.get(i.id) ?? []),
+      movedIssues: split.incomplete.flatMap((i) => keyOf.get(i.id) ?? []),
     },
   })
 })
@@ -549,14 +550,13 @@ async function loadBacklog(projectId: number, opts: { startAt: number; maxResult
       .innerJoin(schema.statuses, eq(schema.statuses.id, schema.issues.statusId)).where(where),
     storyPointFieldIds(),
   ])
-  let totalPoints = 0
-  if (fieldIds.length) {
-    const [t] = await db.select({ s: sql<string>`COALESCE(SUM(${schema.customFieldValues.numberValue}), 0)` }).from(schema.issues)
-      .innerJoin(schema.statuses, eq(schema.statuses.id, schema.issues.statusId))
-      .innerJoin(schema.customFieldValues, and(eq(schema.customFieldValues.issueId, schema.issues.id), inArray(schema.customFieldValues.customFieldId, fieldIds)))
-      .where(where)
-    totalPoints = toPoints(t?.s) ?? 0
-  }
+  // The story points field of the issue wins over an imported "Story Points" custom field, as in pointsByIssue().
+  const imported = fieldIds.length
+    ? sql`(SELECT MAX(v.number_value) FROM custom_field_values v WHERE v.issue_id = ${schema.issues.id} AND v.custom_field_id IN ${fieldIds})`
+    : sql`NULL::numeric`
+  const [t] = await db.select({ s: sql<string>`COALESCE(SUM(COALESCE(${schema.issues.storyPoints}, ${imported})), 0)` }).from(schema.issues)
+    .innerJoin(schema.statuses, eq(schema.statuses.id, schema.issues.statusId)).where(where)
+  const totalPoints = toPoints(t?.s) ?? 0
   return { total: n, totalPoints, issues: await loadRows(page.map((r) => r.id), viewerId) }
 }
 

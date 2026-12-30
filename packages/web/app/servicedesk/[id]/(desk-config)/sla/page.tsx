@@ -190,7 +190,7 @@ export default function SlaPage() {
                   <div>
                     <h3 className="font-semibold text-[var(--text-primary)]">{tr('Goals')}</h3>
                     <p className="mt-1 mb-3 text-sm text-[var(--text-secondary)]">{tr('Issues are checked against this list from top to bottom and get the time target of the first matching row.')}</p>
-                    <div className="overflow-x-auto rounded-lg border border-[var(--surface-3)]">
+                    <div className="relative overflow-x-auto rounded-lg border border-[var(--surface-3)]">
                       <table className="w-full text-sm">
                         <caption className="sr-only">{tr('Goals of')} {current.name}</caption>
                         <thead><tr className="veqsio-table-header text-left"><th scope="col">{tr('Issues')}</th><th scope="col" className="w-28">{tr('Goal')}</th><th scope="col" className="w-64">{tr('Calendar')}</th></tr></thead>
@@ -199,7 +199,7 @@ export default function SlaPage() {
                             const c = criteria(g)
                             return (
                               <tr key={i} className="veqsio-table-row">
-                                <td className="px-4 py-2 font-mono text-[13px]">{c ?? <span className="font-sans text-[var(--text-secondary)]">{tr('All remaining issues')}</span>}</td>
+                                <td className="px-4 py-2 font-mono text-[13px]">{c ?? <span className="whitespace-nowrap font-sans text-[var(--text-secondary)]">{tr('All remaining issues')}</span>}</td>
                                 <td className="px-4 py-2 tabular-nums">{formatMinutes(g.targetMinutes)}</td>
                                 <td className="px-4 py-2">{calName(g.calendarId ?? current.calendarId, current.calendar === 'business' ? tr('Business hours') : '24/7')}</td>
                               </tr>

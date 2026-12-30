@@ -140,7 +140,7 @@ export default function WorkflowTemplateImportPage() {
                 {preview.statuses.map((s) => <li key={s.name}>{s.name} <span className="text-xs">({s.action === 'create' ? tr('New') : tr('Reused')})</span></li>)}
               </ul>
             </div>
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto">
               <table className="w-full text-sm">
                 <caption className="sr-only">{tr('Transitions')}</caption>
                 <thead><tr className="text-left text-[var(--text-secondary)]">

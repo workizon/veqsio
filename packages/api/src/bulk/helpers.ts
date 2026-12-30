@@ -96,11 +96,19 @@ export const sameList = <T>(a: T[], b: T[]) => a.length === b.length && [...a].s
 
 export interface UndoGroup { operation: BulkOperation; issueKeys: string[]; params: BulkParams }
 
+/** JSON with the keys of every nested object sorted, so equal values always give the same text. */
+export function stableStringify(v: unknown): string {
+  if (v instanceof Date) return JSON.stringify(v)
+  if (Array.isArray(v)) return `[${v.map((x) => stableStringify(x === undefined ? null : x)).join(',')}]`
+  if (v && typeof v === 'object') return `{${Object.keys(v).sort().filter((k) => (v as any)[k] !== undefined).map((k) => `${JSON.stringify(k)}:${stableStringify((v as any)[k])}`).join(',')}}`
+  return JSON.stringify(v) ?? 'null'
+}
+
 /** Groups per-issue undo entries with identical params so one bulk call restores many issues. */
 export function groupUndo(operation: BulkOperation, entries: Array<{ key: string; params: BulkParams }>): UndoGroup[] {
   const groups = new Map<string, UndoGroup>()
   for (const e of entries) {
-    const sig = JSON.stringify(e.params, Object.keys(e.params).sort())
+    const sig = stableStringify(e.params)
     const g = groups.get(sig)
     if (g) g.issueKeys.push(e.key)
     else groups.set(sig, { operation, issueKeys: [e.key], params: e.params })

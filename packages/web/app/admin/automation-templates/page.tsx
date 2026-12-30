@@ -140,7 +140,7 @@ export default function AutomationTemplateImportPage() {
                 <ul className="text-sm text-[var(--text-secondary)] list-disc pl-5">{preview.warnings.map((m, i) => <li key={i}>{m}</li>)}</ul>
               </div>
             )}
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto">
               <table className="w-full text-sm">
                 <caption className="sr-only">{tr('Rules')}</caption>
                 <thead><tr className="text-left text-[var(--text-secondary)]">

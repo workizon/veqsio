@@ -2,7 +2,7 @@ import { createMiddleware } from 'hono/factory';
 import type { AppContext } from '../auth/middleware';
 import { db } from '../db';
 import * as schema from '@veqsio/db';
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { evaluateGlobal, evaluateProject, evaluateIssueAccess, entryGrantsSql } from '../permissions/evaluate';
 import { issueIdOf, normalizeIssueKey } from '../security/issue-ref';
 
@@ -15,7 +15,7 @@ export async function issueRefOf(idOrKey: string): Promise<{ id: number; project
   const num = issueIdOf(idOrKey);
   const where = num !== null
     ? eq(schema.issues.id, num)
-    : eq(schema.issues.issueKey, normalizeIssueKey(idOrKey));
+    : inArray(schema.issues.issueKey, [idOrKey, normalizeIssueKey(idOrKey)]);
   const rows = await db.select({ id: schema.issues.id, projectId: schema.issues.projectId }).from(schema.issues).where(where).limit(1);
   return rows[0] ?? null;
 }
@@ -34,19 +34,25 @@ const asId = (v: string | undefined): number | null => (v ? issueIdOf(v) : null)
  *  - /worklog/<id> -> the worklog's issue's project
  *  - comment / attachment ids -> via their issue
  *  - /project/<key>/... -> that project
- * null means "no resource in the URL" (or it does not exist); callers then fall back to the global permission.
+ * null means "no resource in the URL"; callers then fall back to the global permission. UNKNOWN means the URL names a
+ * resource that was not found: that must never fall back, or a reference this function cannot read would be judged by
+ * the global permission while the handler goes on to open it.
  */
+const UNKNOWN = -1;
+/** /issue/<segment> values that are operations, not issues. */
+const ISSUE_OPERATIONS = new Set(['createmeta', 'bulk', 'import', 'similar', 'ai', 'search']);
+
 async function resolveProjectId(c: any): Promise<number | null> {
   const path: string = c.req.path;
 
   const issueSeg = /\/issue\/([^/]+)/.exec(path)?.[1];
   const idOrKey = c.req.param('idOrKey') ?? (issueSeg ? decodeURIComponent(issueSeg) : undefined);
-  if (idOrKey) return projectIdOfIssue(idOrKey);
+  if (idOrKey && !ISSUE_OPERATIONS.has(idOrKey)) return (await projectIdOfIssue(idOrKey)) ?? UNKNOWN;
 
   const boardId = asId(c.req.param('boardId')) ?? (/\/board\/(\d+)/.test(path) ? asId(/\/board\/(\d+)/.exec(path)![1]) : null);
   if (boardId) {
     const rows = await db.select({ projectId: schema.boards.projectId }).from(schema.boards).where(eq(schema.boards.id, boardId)).limit(1);
-    return rows[0]?.projectId ?? null;
+    return rows[0]?.projectId ?? UNKNOWN;
   }
 
   const sprintId = asId(c.req.param('sprintId')) ?? (/\/sprint\/(\d+)/.test(path) ? asId(/\/sprint\/(\d+)/.exec(path)![1]) : null);
@@ -57,7 +63,7 @@ async function resolveProjectId(c: any): Promise<number | null> {
       .innerJoin(schema.boards, eq(schema.boards.id, schema.sprints.boardId))
       .where(eq(schema.sprints.id, sprintId))
       .limit(1);
-    return rows[0]?.projectId ?? null;
+    return rows[0]?.projectId ?? UNKNOWN;
   }
 
   const worklogId = /\/worklog\/(\d+)/.exec(path)?.[1];
@@ -68,13 +74,13 @@ async function resolveProjectId(c: any): Promise<number | null> {
       .innerJoin(schema.issues, eq(schema.issues.id, schema.worklogs.issueId))
       .where(eq(schema.worklogs.id, Number(worklogId)))
       .limit(1);
-    return rows[0]?.projectId ?? null;
+    return rows[0]?.projectId ?? UNKNOWN;
   }
 
   const key = c.req.param('key');
   if (key) {
-    const rows = await db.select({ id: schema.projects.id }).from(schema.projects).where(eq(schema.projects.projectKey, key)).limit(1);
-    return rows[0]?.id ?? null;
+    const rows = await db.select({ id: schema.projects.id }).from(schema.projects).where(inArray(schema.projects.projectKey, [key, key.toUpperCase()])).limit(1);
+    return rows[0]?.id ?? UNKNOWN;
   }
 
   const commentId = asId(c.req.param('commentId'));
@@ -82,8 +88,9 @@ async function resolveProjectId(c: any): Promise<number | null> {
     const cRows = await db.select({ issueId: schema.comments.issueId }).from(schema.comments).where(eq(schema.comments.id, commentId)).limit(1);
     if (cRows[0]?.issueId) {
       const iRows = await db.select({ projectId: schema.issues.projectId }).from(schema.issues).where(eq(schema.issues.id, cRows[0].issueId)).limit(1);
-      return iRows[0]?.projectId ?? null;
+      return iRows[0]?.projectId ?? UNKNOWN;
     }
+    return UNKNOWN;
   }
 
   const attachmentId = asId(c.req.param('id'));
@@ -91,8 +98,9 @@ async function resolveProjectId(c: any): Promise<number | null> {
     const aRows = await db.select({ issueId: schema.attachments.issueId }).from(schema.attachments).where(eq(schema.attachments.id, attachmentId)).limit(1);
     if (aRows[0]?.issueId) {
       const iRows = await db.select({ projectId: schema.issues.projectId }).from(schema.issues).where(eq(schema.issues.id, aRows[0].issueId)).limit(1);
-      return iRows[0]?.projectId ?? null;
+      return iRows[0]?.projectId ?? UNKNOWN;
     }
+    return UNKNOWN;
   }
 
   return null;
@@ -144,6 +152,7 @@ export function requirePermission(permission: string) {
     }
 
     const projectId = await resolveProjectId(c);
+    if (projectId === UNKNOWN) return c.json({ errorMessages: ['Resource not found'] }, 404);
 
     if (projectId) {
       const allowed = await checkProjectPermission(user, projectId, permission);

@@ -507,10 +507,10 @@ export default function IssuesPage() {
           </div>
         </div>
 
-        <div className="flex gap-4">
+        <div className={`flex gap-4 ${sidebarOpen ? 'flex-col md:flex-row' : ''}`}>
           {/* Sidebar */}
           <div
-            className={`${sidebarOpen ? 'w-64 flex-shrink-0' : 'w-0 overflow-hidden'} transition-all duration-300`}
+            className={`${sidebarOpen ? 'w-full md:w-64 md:flex-shrink-0' : 'w-0 overflow-hidden invisible'} transition-all duration-300`}
           >
             <div className="space-y-4">
               <div className="veqsio-card">

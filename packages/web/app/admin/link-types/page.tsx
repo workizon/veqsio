@@ -62,10 +62,10 @@ export default function LinkTypesAdminPage() {
             <tbody>
               {ms.sort(list.data, { name: (t) => t.name, outward: (t) => t.outward, inward: (t) => t.inward, links: (t) => t.linkCount }).map((t) => (
                 <tr key={t.id} className="border-t border-[var(--surface-3)] align-top">
-                  <td className="p-2"><span className="font-medium">{t.name}</span> {t.isSystem && <span className="text-xs text-[var(--text-tertiary)]">{tr('built-in')}</span>}
+                  <td className="p-2 min-w-[14rem]"><span className="font-medium">{t.name}</span> {t.isSystem && <span className="text-xs text-[var(--text-tertiary)]">{tr('built-in')}</span>}
                     {t.scheduling && <div className="text-xs text-[var(--text-tertiary)]">{tr(SCHEDULING_NOTE[t.scheduling])}</div>}</td>
-                  <td className="p-2">{t.outward}</td>
-                  <td className="p-2">{t.inward}</td>
+                  <td className="p-2 min-w-[8rem]">{t.outward}</td>
+                  <td className="p-2 min-w-[8rem]">{t.inward}</td>
                   <td className="p-2">{t.linkCount}</td>
                   <td className="p-2 text-right">
                     {!t.isSystem && (

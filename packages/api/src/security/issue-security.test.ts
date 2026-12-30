@@ -68,13 +68,14 @@ describe('guard path targets', () => {
 });
 
 describe('issue reference rule (WOR-3100)', () => {
-  test('issueIdOf matches the handlers: decimal, zero-padded and 10-digit ids below the integer limit', () => {
+  test('issueIdOf matches the handlers: decimal, zero-padded and 10-digit ids up to the integer limit', () => {
     expect(issueIdOf('123')).toBe(123);
     expect(issueIdOf('0000000012')).toBe(12);
     expect(issueIdOf('0000000123')).toBe(123);
     expect(issueIdOf('2147483646')).toBe(2147483646);
     expect(issueIdOf('TEST-1')).toBeNull();
-    expect(issueIdOf('2147483647')).toBeNull();
+    expect(issueIdOf('2147483647')).toBe(2147483647);
+    expect(issueIdOf('2147483648')).toBeNull();
     expect(issueIdOf('99999999999')).toBeNull();
   });
   test('normalizeIssueKey makes lookups case-insensitive on the stored upper-case key', () => {

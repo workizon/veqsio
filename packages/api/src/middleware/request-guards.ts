@@ -34,7 +34,8 @@ export function numericIdGuard() {
       const name = want[i].slice(1).replace(/\{.*$/, '');
       if (!ID_PARAM.test(name)) continue;
       const value = got[i] ?? '';
-      if (!/^\d{1,10}$/.test(value) || Number(value) > MAX_INT) {
+      // one spelling per id: with leading zeros allowed, a guard and a handler could read the same segment differently
+      if (!/^[1-9]\d{0,9}$/.test(value) || Number(value) > MAX_INT) {
         return c.json({ errorMessages: ['Resource not found'] }, 404);
       }
     }

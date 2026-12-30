@@ -1,5 +1,5 @@
 import { Hono } from 'hono'
-import { and, asc, eq, inArray, isNotNull } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNotNull } from 'drizzle-orm'
 import { db } from '../db'
 import * as schema from '@veqsio/db'
 import { requireAuth, type AppContext } from '../auth/middleware'
@@ -37,7 +37,8 @@ app.get('/rest/agile/1.0/board/:boardId/report/sprint', requireAuth, async (c) =
   const [sprint] = await db.select().from(schema.sprints).where(and(eq(schema.sprints.id, sprintId), eq(schema.sprints.boardId, board.id))).limit(1)
   if (!sprint) return notFound(c)
   const [issues, cat] = await Promise.all([loadIssues(await sprintIssueIds(sprint.id, c.get('user')!.id), unitOf(c), c.get('user')!.id), categoryOf()])
-  const asOf = sprint.completeDate?.getTime() ?? sprint.endDate?.getTime() ?? Date.now()
+  // A running sprint is reported as of now, also when it is past its planned end
+  const asOf = sprint.completeDate?.getTime() ?? (sprint.state === 'closed' ? sprint.endDate?.getTime() : undefined) ?? Date.now()
   // Work added to or removed from the sprint after it started (from sprint_issues.added_at and Sprint history).
   const changes = sprint.startDate ? scopeChanges(await loadSprintScope(sprint, board, unitOf(c), c.get('user')!.id), sprint.startDate.getTime(), asOf) : []
   return c.json({ sprint: { id: sprint.id, name: sprint.name, state: sprint.state, goal: sprint.goal }, unit: unitOf(c), ...sprintSummary(issues, cat, asOf), scopeChanges: changes })
@@ -59,9 +60,9 @@ app.get('/rest/agile/1.0/board/:boardId/report/velocity', requireAuth, async (c)
   return c.json({ unit: unitOf(c), sprints: out, averageVelocity: avg, unestimated: out.reduce((a, s) => a + s.unestimated, 0) })
 })
 
-/** Issues on the board's project, used for flow reports. */
+/** Issues on the board's project, used for flow reports: the newest ones when there are more than the limit. */
 async function projectIssueIds(projectId: number, viewerId: number, limit = 5000) {
-  return (await db.select({ id: schema.issues.id }).from(schema.issues).where(and(eq(schema.issues.projectId, projectId), issueVisibleSql(viewerId))).limit(limit)).map((r) => r.id)
+  return (await db.select({ id: schema.issues.id }).from(schema.issues).where(and(eq(schema.issues.projectId, projectId), issueVisibleSql(viewerId))).orderBy(desc(schema.issues.id)).limit(limit)).map((r) => r.id)
 }
 
 /** Whether the board's project has any story-pointed issue (drives the reports page default unit). */

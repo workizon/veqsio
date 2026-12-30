@@ -62,7 +62,7 @@ function JobsCard() {
         <p className="text-sm text-[var(--text-secondary)]">{tr('No job has reported yet. Jobs report after their first run (node role:')} {data.role}).</p>
       )}
       {data && data.jobs.length > 0 && (
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className="w-full text-sm">
             <caption className="sr-only">{tr('Heartbeat of each background job')}</caption>
             <thead><tr className="text-left text-[var(--text-secondary)]">
@@ -73,7 +73,7 @@ function JobsCard() {
               {data.jobs.map((j) => (
                 <tr key={j.job} className="border-t border-[var(--surface-3)] align-top">
                   <th scope="row" className="py-1 pr-3 text-left font-mono font-normal">{j.job}</th>
-                  <td className="pr-3"><span className={`rounded px-1.5 py-0.5 text-xs ${JOB_STYLE[j.health].cls}`}>{tr(JOB_STYLE[j.health].label)}</span></td>
+                  <td className="pr-3"><span className={`whitespace-nowrap rounded px-1.5 py-0.5 text-xs ${JOB_STYLE[j.health].cls}`}>{tr(JOB_STYLE[j.health].label)}</span></td>
                   <td className="pr-3">{j.everyMs ? every(j.everyMs) : '-'}</td>
                   <td className="pr-3">{when(j.lastRunAt, tr('never'))}</td>
                   <td className="pr-3">{when(j.lastSuccessAt, tr('never'))}</td>

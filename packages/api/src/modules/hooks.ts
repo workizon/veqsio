@@ -18,11 +18,30 @@ export function registerWorklogGuard(owner: string, guard: WorklogGuard): () => 
 export function unregisterHooks(owner: string): void {
   worklogGuards.delete(owner)
   doneChecks.delete(owner)
+  transitionHooks.delete(owner)
   unregisterTransitionChecks(owner)
   unregisterRequestCreatedHook(owner)
   unregisterCalendarSource(owner)
   unregisterDeskTemplates(owner)
   inboundMailHooks.delete(owner)
+}
+
+/**
+ * Called before a transaction that may run module checks: the host refreshes what it knows about installed modules, so the
+ * checks do not need a second database connection while the transaction holds one.
+ */
+let prepare: (() => Promise<void>) | null = null
+export function setHookPreparation(fn: () => Promise<void>): void { prepare = fn }
+export async function prepareHooks(): Promise<void> { await prepare?.() }
+
+export interface TransitionInfo { issueId: number; fromStatusName: string; toStatusName: string; userId: number | null }
+const transitionHooks = new Map<string, (info: TransitionInfo) => void | Promise<void>>()
+export function registerTransitionHook(owner: string, hook: (info: TransitionInfo) => void | Promise<void>): void { transitionHooks.set(owner, hook) }
+/** Runs after a transition was committed. Failures are logged. */
+export async function runTransitionHooks(info: TransitionInfo): Promise<void> {
+  for (const [owner, hook] of transitionHooks) {
+    try { await hook(info) } catch (err) { console.error(`[modules] transition hook of ${owner} failed:`, err) }
+  }
 }
 
 export function worklogGuardCount(): number {

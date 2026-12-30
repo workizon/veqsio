@@ -75,7 +75,7 @@ export type JQLNode =
   | { type: 'or'; clauses: JQLNode[] }
   | { type: 'not'; clause: JQLNode }
   | { type: 'condition'; field: string; operator: Operator; value: JQLValue }
-  | { type: 'changed'; field: string; from?: JQLValue; to?: JQLValue; during?: [JQLValue, JQLValue] };
+  | { type: 'changed'; field: string; from?: JQLValue; to?: JQLValue; during?: [JQLValue, JQLValue]; after?: JQLValue; before?: JQLValue; by?: JQLValue };
 
 /** What the parser returns: always the top-level query node. */
 export type JQLQueryNode = Extract<JQLNode, { type: 'query' }>;

@@ -64,7 +64,7 @@ export default function CustomersPage() {
           </form>
         )}
         {customers.isLoading && <ListSkeleton />}
-        <div className="veqsio-card p-0 overflow-x-auto">
+        <div className="veqsio-card relative p-0 overflow-x-auto">
           <table className="w-full text-sm">
             <caption className="sr-only">{tr('Customers')}</caption>
             <thead><tr className="veqsio-table-header text-left"><SortableTh {...customerSort.th('name')} className="px-3 py-2">{tr('Name')}</SortableTh><SortableTh {...customerSort.th('email')} className="px-3 py-2">{tr('Email')}</SortableTh><SortableTh {...customerSort.th('org')} className="px-3 py-2">{tr('Organization')}</SortableTh><th scope="col" className="px-3 py-2 w-12"><span className="sr-only">{tr('Actions')}</span></th></tr></thead>
@@ -94,7 +94,7 @@ export default function CustomersPage() {
         <h2 id="org-h" className="text-heading-2">{tr('Organizations')}</h2>
         <p className="text-sm text-[var(--text-secondary)]">{tr('Group customers, for example by company. Request types can be limited to organizations.')}</p>
         {isAdmin && (
-          <form className="flex items-end gap-2" onSubmit={(e) => {
+          <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => {
             e.preventDefault()
             saveOrg.mutate({ name: orgName.trim() }, { onSuccess: () => { setOrgName(''); toast(tr('Organization created'), 'success') }, onError: onErr })
           }}>
@@ -105,16 +105,16 @@ export default function CustomersPage() {
         <ul className="space-y-2">
           {orgs.data?.values.length === 0 && <li className="text-sm text-[var(--text-tertiary)]">{tr('No organizations yet.')}</li>}
           {orgs.data?.values.map((o) => (
-            <li key={o.id} className="veqsio-card p-3 flex items-center gap-3">
+            <li key={o.id} className="veqsio-card p-3 flex flex-wrap items-center gap-x-3 gap-y-2">
               {editingOrg?.id === o.id ? (
-                <form className="flex flex-1 gap-2" onSubmit={(e) => { e.preventDefault(); saveOrg.mutate({ orgId: o.id, name: editingOrg.name.trim() }, { onSuccess: () => setEditingOrg(null), onError: onErr }) }}>
+                <form className="flex flex-1 flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); saveOrg.mutate({ orgId: o.id, name: editingOrg.name.trim() }, { onSuccess: () => setEditingOrg(null), onError: onErr }) }}>
                   <input aria-label={tr('Organization name')} autoFocus className="veqsio-input flex-1" value={editingOrg.name} onChange={(e) => setEditingOrg({ id: o.id, name: e.target.value })} />
                   <button className="veqsio-btn-primary" type="submit">{tr('Save')}</button>
                   <button className="veqsio-btn-secondary" type="button" onClick={() => setEditingOrg(null)}>{tr('Cancel')}</button>
                 </form>
               ) : (
                 <>
-                  <span className="flex-1 font-medium">{o.name}</span>
+                  <span className="flex-1 min-w-[10rem] font-medium">{o.name}</span>
                   <span className="text-xs text-[var(--text-tertiary)]">{o.customerCount} customer{o.customerCount === 1 ? '' : 's'}</span>
                   {isAdmin && (
                     <>
@@ -145,7 +145,7 @@ export default function CustomersPage() {
             <button type="submit" className="veqsio-btn-primary" disabled={addAgent.isPending}>{tr('Add or update')}</button>
           </form>
         )}
-        <div className="veqsio-card p-0 overflow-x-auto">
+        <div className="veqsio-card relative p-0 overflow-x-auto">
           <table className="w-full text-sm">
             <caption className="sr-only">{tr('Agents')}</caption>
             <thead><tr className="veqsio-table-header text-left"><SortableTh {...agentSort.th('name')} className="px-3 py-2">{tr('Name')}</SortableTh><SortableTh {...agentSort.th('email')} className="px-3 py-2">{tr('Email')}</SortableTh><SortableTh {...agentSort.th('role')} className="px-3 py-2">{tr('Role')}</SortableTh><th scope="col" className="px-3 py-2 w-12"><span className="sr-only">{tr('Actions')}</span></th></tr></thead>

@@ -14,6 +14,7 @@
  * `planMove` only reads (the preview); `applyMove` runs the same plan and writes it.
  */
 import { checklistBlocker } from '../checklists/gate';
+import { runDoneChecks } from '../modules/hooks';
 import { and, eq, inArray } from 'drizzle-orm';
 import * as schema from '@veqsio/db';
 import { db } from '../db';
@@ -194,6 +195,13 @@ export async function planMove(issueKey: string, input: MoveInput): Promise<Move
   // a status mapping must not carry the issue into Done past its checklist
   const unchecked = target ? await checklistBlocker(db, issue.id, issue.statusId, target.id, toProject.id) : null;
   if (unchecked) blockers.push(unchecked);
+  if (target && target.id !== issue.statusId) {
+    const cats = new Map((await db.select({ id: schema.statuses.id, c: schema.statuses.category }).from(schema.statuses).where(inArray(schema.statuses.id, [target.id, issue.statusId]))).map((s) => [s.id, baseCategory(s.c)]));
+    if (cats.get(target.id) === 'done' && cats.get(issue.statusId) !== 'done') {
+      const refused = await runDoneChecks({ issueId: issue.id, tx: db });
+      if (refused) blockers.push(refused);
+    }
+  }
 
   return {
     issueId: issue.id, issueKey: issue.issueKey,
@@ -206,6 +214,12 @@ export async function planMove(issueKey: string, input: MoveInput): Promise<Move
     keptByName: { components: comp.kept, fixVersions: fix.kept, affectsVersions: aff.kept },
     subtasks, securityLevelId, newDescription, warnings, blockers, canApply: blockers.length === 0,
   };
+}
+
+/** Logged work, commits, branches and pull requests carry the issue key as text: they follow the issue to its new key. */
+async function rekey(tx: any, issueId: number, oldKey: string, newKey: string): Promise<void> {
+  await tx.update(schema.worklogs).set({ issueKey: newKey }).where(eq(schema.worklogs.issueId, issueId));
+  for (const t of [schema.devCommits, schema.devBranches, schema.devPullRequests]) await tx.update(t).set({ issueKey: newKey }).where(eq(t.issueKey, oldKey));
 }
 
 export async function applyMove(issueKey: string, input: MoveInput, userId: number): Promise<{ plan: MovePlan; newKey: string }> {
@@ -242,6 +256,7 @@ export async function applyMove(issueKey: string, input: MoveInput, userId: numb
       await tx.delete(schema.customFieldValues).where(and(eq(schema.customFieldValues.issueId, issue.id), inArray(schema.customFieldValues.customFieldId, plan.droppedFields.map((d) => Number(d.id.replace('customfield_', ''))))));
     }
     await tx.update(schema.issues).set(set).where(eq(schema.issues.id, issue.id));
+    await rekey(tx, issue.id, issue.issueKey, newKey);
 
     // components and versions re-linked by name, the rest dropped
     const relink = async (table: any, col: any, idCol: any, ids: Map<string, number>, oldNames: Array<{ id: number; name: string }>) => {
@@ -266,6 +281,7 @@ export async function applyMove(issueKey: string, input: MoveInput, userId: numb
       const subSet: Partial<typeof schema.issues.$inferInsert> = { projectId: targetProjectId, issueKey: subKeys.get(s.id)!, securityLevelId: plan.securityLevelId, updatedAt: new Date() };
       if (!keep && wf?.initialId) subSet.statusId = wf.initialId;
       await tx.update(schema.issues).set(subSet).where(eq(schema.issues.id, s.id));
+      await rekey(tx, s.id, s.issueKey, subKeys.get(s.id)!);
       await tx.delete(schema.sprintIssues).where(eq(schema.sprintIssues.issueId, s.id));
       await tx.insert(schema.issueHistory).values({ issueId: s.id, fieldName: 'project', oldValue: `${plan.from.project.key}:${plan.from.project.name}`, newValue: `${plan.to.project.key}:${plan.to.project.name}`, authorId: userId });
     }

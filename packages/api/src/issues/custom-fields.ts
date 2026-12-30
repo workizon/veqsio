@@ -97,10 +97,10 @@ function toCustomFieldValue(field: typeof schema.customFields.$inferSelect, val:
 }
 
 /** Custom field values for many issues in one query (keyed by issue id; issues without values are absent). */
-export async function getCustomFieldsBulk(issueIds: number[]): Promise<Map<number, CustomFieldRow[]>> {
+export async function getCustomFieldsBulk(issueIds: number[], ex: any = db): Promise<Map<number, CustomFieldRow[]>> {
   const out = new Map<number, CustomFieldRow[]>();
   if (issueIds.length === 0) return out;
-  const values = await db
+  const values: Array<{ custom_fields: typeof schema.customFields.$inferSelect; custom_field_values: typeof schema.customFieldValues.$inferSelect }> = await ex
     .select()
     .from(schema.customFieldValues)
     .innerJoin(schema.customFields, eq(schema.customFields.id, schema.customFieldValues.customFieldId))
@@ -114,8 +114,8 @@ export async function getCustomFieldsBulk(issueIds: number[]): Promise<Map<numbe
   return out;
 }
 
-export async function getCustomFields(issueId: number) {
-  return (await getCustomFieldsBulk([issueId])).get(issueId) ?? [];
+export async function getCustomFields(issueId: number, ex: any = db) {
+  return (await getCustomFieldsBulk([issueId], ex)).get(issueId) ?? [];
 }
 
 /** A web address that is safe to put in a link: http or https, no spaces or control characters. */

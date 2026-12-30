@@ -117,3 +117,5 @@ await import('./planning-poker.api');
 await import('./issue-checklists-diagrams.api');
 await import('./chat-apps.api');
 await import('./connectors.api');
+await import('./visibility-sweep.api');
+await import('./logic-audit.api');

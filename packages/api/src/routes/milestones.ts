@@ -4,6 +4,7 @@ import * as schema from '@veqsio/db';
 import { db } from '../db';
 import { requireAuth, type AppContext } from '../auth/middleware';
 import { checkProjectPermission } from '../middleware/permissions';
+import { canSeeIssue, issueVisibleSql } from '../security/issue-security';
 import {
   isOverdue, issueMilestonesBody, issuesOutsideProject, milestoneCreateBody, milestoneIssueBody, milestoneProgress, milestoneUpdateBody,
 } from '../milestones/rules';
@@ -41,7 +42,8 @@ async function loadMilestone(c: any) {
   return m ? { project, milestone: m } : null;
 }
 
-async function issuesOf(milestoneIds: number[]) {
+/** Issues of the milestones that the viewer may see (security levels; an issue that moved to another project no longer counts). */
+async function issuesOf(milestoneIds: number[], viewerId: number) {
   if (!milestoneIds.length) return [];
   return db.select({
     milestoneId: schema.milestoneIssues.milestoneId, key: schema.issues.issueKey, summary: schema.issues.summary, type: schema.issueTypes.name,
@@ -49,9 +51,10 @@ async function issuesOf(milestoneIds: number[]) {
   })
     .from(schema.milestoneIssues)
     .innerJoin(schema.issues, eq(schema.issues.id, schema.milestoneIssues.issueId))
+    .innerJoin(schema.milestones, and(eq(schema.milestones.id, schema.milestoneIssues.milestoneId), eq(schema.milestones.projectId, schema.issues.projectId)))
     .innerJoin(schema.issueTypes, eq(schema.issueTypes.id, schema.issues.issueTypeId))
     .innerJoin(schema.statuses, eq(schema.statuses.id, schema.issues.statusId))
-    .where(inArray(schema.milestoneIssues.milestoneId, milestoneIds))
+    .where(and(inArray(schema.milestoneIssues.milestoneId, milestoneIds), issueVisibleSql(viewerId)))
     .orderBy(asc(schema.issues.id));
 }
 
@@ -63,8 +66,8 @@ const serialize = (m: Milestone, issues: Awaited<ReturnType<typeof issuesOf>>, d
   ...(detail ? { issues: issues.map((i) => ({ key: i.key, summary: i.summary, type: i.type, status: i.status, statusCategory: i.category })) } : {}),
 });
 
-async function view(m: Milestone, detail: boolean) {
-  return serialize(m, await issuesOf([m.id]), detail);
+async function view(m: Milestone, detail: boolean, viewerId: number) {
+  return serialize(m, await issuesOf([m.id], viewerId), detail);
 }
 
 const uniqueName = (c: any) => c.json({ errorMessages: ['A milestone with this name already exists in the project'] }, 409);
@@ -73,7 +76,7 @@ app.get('/rest/api/2/project/:key/milestones', requireAuth, async (c) => {
   const project = await loadProject(c);
   if (!project) return notFound(c);
   const rows = await db.select().from(schema.milestones).where(eq(schema.milestones.projectId, project.id)).orderBy(asc(schema.milestones.targetDate), asc(schema.milestones.id));
-  const issues = await issuesOf(rows.map((r) => r.id));
+  const issues = await issuesOf(rows.map((r) => r.id), c.get('user')!.id);
   const canManage = await checkProjectPermission(c.get('user')!, project.id, 'PROJECT_ADMIN');
   return c.json({ milestones: rows.map((m) => serialize(m, issues.filter((i) => i.milestoneId === m.id), false)), canManage });
 });
@@ -88,13 +91,13 @@ app.post('/rest/api/2/project/:key/milestones', requireAuth, async (c) => {
   const [dup] = await db.select({ id: schema.milestones.id }).from(schema.milestones).where(and(eq(schema.milestones.projectId, project.id), eq(schema.milestones.name, b.name))).limit(1);
   if (dup) return uniqueName(c);
   const [m] = await db.insert(schema.milestones).values({ projectId: project.id, name: b.name, description: b.description, targetDate: b.targetDate ?? null, createdBy: c.get('user')!.id }).returning();
-  return c.json(await view(m, true), 201);
+  return c.json(await view(m, true, c.get('user')!.id), 201);
 });
 
 app.get('/rest/api/2/project/:key/milestones/:id', requireAuth, async (c) => {
   const found = await loadMilestone(c);
   if (!found) return notFound(c);
-  return c.json(await view(found.milestone, true));
+  return c.json(await view(found.milestone, true, c.get('user')!.id));
 });
 
 app.put('/rest/api/2/project/:key/milestones/:id', requireAuth, async (c) => {
@@ -119,7 +122,7 @@ app.put('/rest/api/2/project/:key/milestones/:id', requireAuth, async (c) => {
   const [m] = Object.keys(set).length
     ? await db.update(schema.milestones).set(set).where(eq(schema.milestones.id, found.milestone.id)).returning()
     : [found.milestone];
-  return c.json(await view(m, true));
+  return c.json(await view(m, true, c.get('user')!.id));
 });
 
 app.delete('/rest/api/2/project/:key/milestones/:id', requireAuth, async (c) => {
@@ -141,10 +144,10 @@ app.post('/rest/api/2/project/:key/milestones/:id/issues', requireAuth, async (c
   const [issue] = await db.select({ id: schema.issues.id, key: schema.issues.issueKey, projectId: schema.issues.projectId }).from(schema.issues)
     .where(eq(schema.issues.issueKey, parsed.data.issueKey.toUpperCase())).limit(1);
   // an issue of a project the caller cannot browse does not exist for them
-  if (!issue || (issue.projectId !== found.project.id && !(await checkProjectPermission(c.get('user')!, issue.projectId, 'BROWSE_PROJECTS')))) return notFound(c);
+  if (!issue || !(await canSeeIssue(c.get('user')!.id, issue.id)) || (issue.projectId !== found.project.id && !(await checkProjectPermission(c.get('user')!, issue.projectId, 'BROWSE_PROJECTS')))) return notFound(c);
   if (issuesOutsideProject([issue], found.project.id).length) return bad(c, [`${issue.key} is not in project ${found.project.projectKey}; a milestone only holds issues of its own project`]);
   await db.insert(schema.milestoneIssues).values({ milestoneId: found.milestone.id, issueId: issue.id }).onConflictDoNothing();
-  return c.json(await view(found.milestone, true), 201);
+  return c.json(await view(found.milestone, true, c.get('user')!.id), 201);
 });
 
 app.delete('/rest/api/2/project/:key/milestones/:id/issues/:issueKey', requireAuth, async (c) => {

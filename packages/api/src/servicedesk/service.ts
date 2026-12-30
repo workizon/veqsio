@@ -62,7 +62,7 @@ export async function computeSlas(desk: Desk, issueIds: number[], now = Date.now
     .where(eq(schema.slaDefinitions.serviceDeskId, desk.id)).orderBy(asc(schema.slaDefinitions.sortOrder), asc(schema.slaDefinitions.id))
   if (slas.length === 0) return result
 
-  const [goalRows, issueRows, statusRows, commentRows, historyRows, requestRows, calendars] = await Promise.all([
+  const [goalRows, issueRows, statusRows, commentRows, historyRows, requestRows, calendars, customerRows, agentRows, participantRows] = await Promise.all([
     db.select().from(schema.slaGoals).where(inArray(schema.slaGoals.slaId, slas.map((s) => s.id))),
     db.select().from(schema.issues).where(inArray(schema.issues.id, issueIds)),
     db.select().from(schema.statuses),
@@ -76,7 +76,17 @@ export async function computeSlas(desk: Desk, issueIds: number[], now = Date.now
     db.select({ issueId: schema.serviceRequests.issueId, requestTypeId: schema.serviceRequests.requestTypeId })
       .from(schema.serviceRequests).where(inArray(schema.serviceRequests.issueId, issueIds)),
     loadDeskCalendars(desk.id),
+    db.select({ userId: schema.serviceDeskCustomers.userId }).from(schema.serviceDeskCustomers).where(eq(schema.serviceDeskCustomers.serviceDeskId, desk.id)),
+    db.select({ userId: schema.serviceDeskAgents.userId }).from(schema.serviceDeskAgents).where(eq(schema.serviceDeskAgents.serviceDeskId, desk.id)),
+    db.select({ issueId: schema.serviceRequests.issueId, userId: schema.requestParticipants.userId }).from(schema.requestParticipants)
+      .innerJoin(schema.serviceRequests, eq(schema.serviceRequests.id, schema.requestParticipants.requestId)).where(inArray(schema.serviceRequests.issueId, issueIds)),
   ])
+  const agents = new Set(agentRows.map((a) => a.userId))
+  const deskCustomers = customerRows.map((r) => r.userId).filter((id) => !agents.has(id))
+  const participantsOf = Map.groupBy(participantRows.filter((p) => !agents.has(p.userId)), (p) => p.issueId)
+  const commentsOf = Map.groupBy(commentRows, (r) => r.issueId)
+  const historyOf = Map.groupBy(historyRows, (r) => r.issueId)
+  const customersOnly = new Set(deskCustomers)
 
   const statusById = new Map(statusRows.map((s) => [s.id, s]))
   const statusIdByName = new Map<string, number>()
@@ -114,9 +124,10 @@ export async function computeSlas(desk: Desk, issueIds: number[], now = Date.now
         createdAt: created, statusId: issue.statusId, assigneeId: issue.assigneeId, reporterId: issue.reporterId, resolved,
         resolvedAt: issue.resolvedAt?.getTime() ?? null, updatedAt: issue.updatedAt?.getTime() ?? null,
       },
-      history: historyRows.filter((h) => h.issueId === issue.id)
+      history: (historyOf.get(issue.id) ?? [])
         .map((h) => ({ field: h.fieldName, at: h.createdAt ? h.createdAt.getTime() : now, oldValue: h.oldValue, newValue: h.newValue })),
-      comments: commentRows.filter((c) => c.issueId === issue.id).map((c) => ({ at: c.createdAt ? c.createdAt.getTime() : now, authorId: c.authorId })),
+      customerIds: participantsOf.has(issue.id) ? new Set([...deskCustomers, ...participantsOf.get(issue.id)!.map((p) => p.userId)]) : customersOnly,
+      comments: (commentsOf.get(issue.id) ?? []).map((c) => ({ at: c.createdAt ? c.createdAt.getTime() : now, authorId: c.authorId })),
       statusIdByName: (n) => (n == null ? null : statusIdByName.get(n) ?? null),
     })
     const gi = { priorityId: issue.priorityId, issueTypeId: issue.issueTypeId, requestTypeId: reqTypeByIssue.get(issue.id) ?? null }

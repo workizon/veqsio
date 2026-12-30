@@ -23,6 +23,8 @@ export function buildTimeline(args: {
   history: TimelineHistoryRow[]
   /** Public comments only. */
   comments: TimelineCommentRow[]
+  /** People on the customer's side besides the reporter (participants, desk customers); their comments are not agent answers. */
+  customerIds?: ReadonlySet<number>
   statusIdByName: (name: string | null) => number | null
 }): TimelineEvent[] {
   const { issue, comments, statusIdByName } = args
@@ -55,7 +57,7 @@ export function buildTimeline(args: {
   }
 
   for (const c of comments) {
-    events.push({ at: c.at, kind: c.authorId != null && c.authorId === issue.reporterId ? 'comment_customer' : 'comment_agent' })
+    events.push({ at: c.at, kind: c.authorId != null && (c.authorId === issue.reporterId || args.customerIds?.has(c.authorId)) ? 'comment_customer' : 'comment_agent' })
   }
   return events
 }

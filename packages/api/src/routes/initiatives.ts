@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { canSeeIssue, issueVisibleSql } from '../security/issue-security';
 import * as schema from '@veqsio/db';
 import { db } from '../db';
 import { requireAuth, type AppContext } from '../auth/middleware';
@@ -47,7 +48,8 @@ async function ctxOf(user: User): Promise<Ctx> {
 interface LinkedProject { id: number; projectId: number; key: string; name: string }
 interface LinkedEpic { id: number; key: string; summary: string; projectId: number; projectKey: string; projectName: string; status: string }
 
-async function loadLinks(initiativeIds: number[]) {
+/** Links of the initiatives; epics hidden from the viewer by a security level are left out. */
+async function loadLinks(initiativeIds: number[], viewerId: number) {
   const empty = { projects: new Map<number, LinkedProject[]>(), epics: new Map<number, LinkedEpic[]>() };
   if (!initiativeIds.length) return empty;
   const projectRows = await db.select({ initiativeId: schema.initiativeProjects.initiativeId, id: schema.projects.id, key: schema.projects.projectKey, name: schema.projects.name })
@@ -62,26 +64,26 @@ async function loadLinks(initiativeIds: number[]) {
     .innerJoin(schema.issues, eq(schema.issues.id, schema.initiativeEpics.issueId))
     .innerJoin(schema.projects, eq(schema.projects.id, schema.issues.projectId))
     .innerJoin(schema.statuses, eq(schema.statuses.id, schema.issues.statusId))
-    .where(inArray(schema.initiativeEpics.initiativeId, initiativeIds));
+    .where(and(inArray(schema.initiativeEpics.initiativeId, initiativeIds), issueVisibleSql(viewerId)));
   for (const r of projectRows) (empty.projects.get(r.initiativeId) ?? empty.projects.set(r.initiativeId, []).get(r.initiativeId)!).push({ id: r.id, projectId: r.id, key: r.key, name: r.name });
   for (const r of epicRows) (empty.epics.get(r.initiativeId) ?? empty.epics.set(r.initiativeId, []).get(r.initiativeId)!).push(r);
   return empty;
 }
 
 /** Issues feeding the rollup: the children of the epics plus the non-epic issues of the projects (visible ones only). */
-async function loadRollupIssues(epics: LinkedEpic[], projects: LinkedProject[]) {
+async function loadRollupIssues(epics: LinkedEpic[], projects: LinkedProject[], viewerId: number) {
   const out: Array<RollupIssue & { parentId: number | null }> = [];
   if (epics.length) {
     const rows = await db.select({ id: schema.issues.id, projectId: schema.issues.projectId, parentId: schema.issues.parentId, category: schema.statuses.category })
       .from(schema.issues).innerJoin(schema.statuses, eq(schema.statuses.id, schema.issues.statusId))
-      .where(inArray(schema.issues.parentId, epics.map((e) => e.id)));
+      .where(and(inArray(schema.issues.parentId, epics.map((e) => e.id)), issueVisibleSql(viewerId)));
     out.push(...rows);
   }
   if (projects.length) {
     const rows = await db.select({ id: schema.issues.id, projectId: schema.issues.projectId, parentId: schema.issues.parentId, category: schema.statuses.category, type: schema.issueTypes.name })
       .from(schema.issues).innerJoin(schema.statuses, eq(schema.statuses.id, schema.issues.statusId))
       .innerJoin(schema.issueTypes, eq(schema.issueTypes.id, schema.issues.issueTypeId))
-      .where(inArray(schema.issues.projectId, projects.map((p) => p.id)));
+      .where(and(inArray(schema.issues.projectId, projects.map((p) => p.id)), issueVisibleSql(viewerId)));
     out.push(...rows.filter((r) => r.type.toLowerCase() !== 'epic'));
   }
   return out;
@@ -119,7 +121,7 @@ async function viewOf(ctx: Ctx, row: InitiativeRow, links: Awaited<ReturnType<ty
   const epics = trimToVisible(links.epics.get(row.id) ?? [], ctx.visible);
   const isOwner = row.ownerId === ctx.user.id;
   if (!canReadInitiative({ isAdmin: ctx.isAdmin, isOwner, visibleLinkCount: projects.length + epics.length })) return null;
-  const issues = await loadRollupIssues(epics, projects);
+  const issues = await loadRollupIssues(epics, projects, ctx.user.id);
   const progress = rollupProgress(issues, ctx.visible);
   const who = await usersById([row.ownerId]);
   const base = {
@@ -148,7 +150,7 @@ async function loadReadable(c: any, idParam = 'id') {
   const [row] = await db.select().from(schema.initiatives).where(eq(schema.initiatives.id, id)).limit(1);
   if (!row) return null;
   const ctx = await ctxOf(user);
-  const links = await loadLinks([row.id]);
+  const links = await loadLinks([row.id], user.id);
   const projects = trimToVisible(links.projects.get(row.id) ?? [], ctx.visible);
   const epics = trimToVisible(links.epics.get(row.id) ?? [], ctx.visible);
   const isOwner = row.ownerId === user.id;
@@ -166,7 +168,7 @@ async function ownerError(ownerId: number): Promise<string | null> {
 app.get('/rest/api/2/initiatives', requireAuth, async (c) => {
   const ctx = await ctxOf(c.get('user')!);
   const rows = await db.select().from(schema.initiatives).orderBy(desc(schema.initiatives.createdAt), desc(schema.initiatives.id)).limit(500);
-  const links = await loadLinks(rows.map((r) => r.id));
+  const links = await loadLinks(rows.map((r) => r.id), ctx.user.id);
   const latest = await latestUpdates(rows.map((r) => r.id));
   const out = [];
   for (const row of rows) {
@@ -194,7 +196,7 @@ app.post('/rest/api/2/initiatives', requireAuth, async (c) => {
     name: b.name, description: b.description, ownerId, status: b.status, startDate: b.startDate ?? null, targetDate: b.targetDate ?? null, createdBy: user.id,
   }).returning();
   const ctx = await ctxOf(user);
-  return c.json(await viewOf(ctx, row, await loadLinks([row.id]), true), 201);
+  return c.json(await viewOf(ctx, row, await loadLinks([row.id], ctx.user.id), true), 201);
 });
 
 /* ---- detail / update / delete ---- */
@@ -231,7 +233,7 @@ app.put('/rest/api/2/initiatives/:id', requireAuth, async (c) => {
   if (b.targetDate !== undefined) set.targetDate = b.targetDate;
   const [row] = await db.update(schema.initiatives).set(set).where(eq(schema.initiatives.id, found.row.id)).returning();
   // the owner may have handed the initiative over: answer with what the caller can still see
-  const view = await viewOf(found.ctx, row, await loadLinks([row.id]), true);
+  const view = await viewOf(found.ctx, row, await loadLinks([row.id], found.ctx.user.id), true);
   return c.json(view ?? { id: row.id, name: row.name });
 });
 
@@ -261,13 +263,13 @@ app.post('/rest/api/2/initiatives/:id/links', requireAuth, async (c) => {
     const [row] = await db.select({ id: schema.issues.id, projectId: schema.issues.projectId, type: schema.issueTypes.name })
       .from(schema.issues).innerJoin(schema.issueTypes, eq(schema.issueTypes.id, schema.issues.issueTypeId))
       .where(eq(schema.issues.issueKey, issueKey!.toUpperCase())).limit(1);
-    if (!row || !found.ctx.visible.has(row.projectId)) return notFound(c);
+    if (!row || !found.ctx.visible.has(row.projectId) || !(await canSeeIssue(found.ctx.user.id, row.id))) return notFound(c);
     if (row.type.toLowerCase() !== 'epic') return c.json({ errorMessages: ['Only epics can be linked; link the project to include all of its issues'] }, 400);
     const res = await db.insert(schema.initiativeEpics).values({ initiativeId: found.row.id, issueId: row.id }).onConflictDoNothing().returning();
     if (!res.length) return c.json({ errorMessages: ['Already linked'] }, 409);
   }
   await db.update(schema.initiatives).set({ updatedAt: new Date() }).where(eq(schema.initiatives.id, found.row.id));
-  return c.json(await viewOf(found.ctx, found.row, await loadLinks([found.row.id]), true), 201);
+  return c.json(await viewOf(found.ctx, found.row, await loadLinks([found.row.id], found.ctx.user.id), true), 201);
 });
 
 app.delete('/rest/api/2/initiatives/:id/projects/:projectKey', requireAuth, async (c) => {
@@ -287,7 +289,7 @@ app.delete('/rest/api/2/initiatives/:id/epics/:issueKey', requireAuth, async (c)
   if (!found) return notFound(c);
   if (!found.canManage) return forbidden(c);
   const [i] = await db.select({ id: schema.issues.id, projectId: schema.issues.projectId }).from(schema.issues).where(eq(schema.issues.issueKey, c.req.param('issueKey').toUpperCase())).limit(1);
-  if (!i) return notFound(c);
+  if (!i || !(await canSeeIssue(found.ctx.user.id, i.id))) return notFound(c);
   if (!found.ctx.isAdmin && !found.ctx.visible.has(i.projectId)) return notFound(c);
   const res = await db.delete(schema.initiativeEpics).where(and(eq(schema.initiativeEpics.initiativeId, found.row.id), eq(schema.initiativeEpics.issueId, i.id))).returning();
   return res.length ? c.json({}) : notFound(c);

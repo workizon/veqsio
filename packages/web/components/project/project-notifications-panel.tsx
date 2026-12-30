@@ -39,7 +39,7 @@ export function ProjectNotificationsPanel({ projectKey }: { projectKey: string }
         <Link href="/admin/notifications" className="ml-auto text-[var(--brand-500)] hover:underline">{tr('Edit notification schemes')}</Link>
       </div>
       {events.length > 0 && (
-        <div className="rounded-lg border border-[var(--surface-3)] overflow-x-auto">
+        <div className="rounded-lg border border-[var(--surface-3)] relative overflow-x-auto">
           <table className="w-full text-sm">
             <caption className="sr-only">{tr('Notification rules')}</caption>
             <thead><tr className="veqsio-table-header text-left"><th scope="col">{tr('Event')}</th>{COLS.map(([, n]) => <th key={n} scope="col" className="text-center">{n}</th>)}</tr></thead>
