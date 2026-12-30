@@ -2,6 +2,7 @@ import { describe, test, expect } from 'bun:test';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import { issueVisibleSql, redactIssueResponses, LEVEL_MEMBER_TYPES } from './issue-security';
 import { targetsOfPath } from './guard';
+import { issueIdOf, normalizeIssueKey } from './issue-ref';
 
 const dialect = new PgDialect();
 const render = (q: any) => dialect.sqlToQuery(q);
@@ -51,6 +52,35 @@ describe('guard path targets', () => {
   });
   test('encoded keys are decoded', () => {
     expect(targetsOfPath('/rest/api/2/issue/TEST%2D1')).toEqual([{ kind: 'issue', ref: 'TEST-1' }]);
+  });
+  // WOR-3100: the guard used to accept at most 9 digits while the handlers resolved up to 10, so a zero-padded id
+  // skipped the security-level check entirely.
+  test('zero-padded and 10-digit ids are parsed the same way the handlers parse them', () => {
+    expect(targetsOfPath('/rest/api/2/attachment/0000000012')).toEqual([{ kind: 'attachment', id: 12 }]);
+    expect(targetsOfPath('/rest/api/2/worklog/0000000003')).toEqual([{ kind: 'worklog', id: 3 }]);
+    expect(targetsOfPath('/rest/api/2/issueLink/0000000008')).toEqual([{ kind: 'link', id: 8 }]);
+    expect(targetsOfPath('/rest/api/2/approval/0000000004')).toEqual([{ kind: 'approval', id: 4 }]);
+    expect(targetsOfPath('/rest/api/2/issue/0000000123')).toEqual([{ kind: 'issue', ref: '0000000123' }]);
+  });
+  test('ids outside the 32-bit column range are not resolvable (the route answers 404 itself)', () => {
+    expect(targetsOfPath('/rest/api/2/attachment/99999999999')).toEqual([]);
+  });
+});
+
+describe('issue reference rule (WOR-3100)', () => {
+  test('issueIdOf matches the handlers: decimal, zero-padded and 10-digit ids below the integer limit', () => {
+    expect(issueIdOf('123')).toBe(123);
+    expect(issueIdOf('0000000012')).toBe(12);
+    expect(issueIdOf('0000000123')).toBe(123);
+    expect(issueIdOf('2147483646')).toBe(2147483646);
+    expect(issueIdOf('TEST-1')).toBeNull();
+    expect(issueIdOf('2147483647')).toBeNull();
+    expect(issueIdOf('99999999999')).toBeNull();
+  });
+  test('normalizeIssueKey makes lookups case-insensitive on the stored upper-case key', () => {
+    expect(normalizeIssueKey('wor-3100')).toBe('WOR-3100');
+    expect(normalizeIssueKey('Wor-3100')).toBe('WOR-3100');
+    expect(normalizeIssueKey('WOR-3100')).toBe('WOR-3100');
   });
 });
 

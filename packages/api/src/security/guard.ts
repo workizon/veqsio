@@ -9,6 +9,7 @@ import { sql } from 'drizzle-orm';
 import { db } from '../db';
 import type { AppContext } from '../auth/middleware';
 import { issueVisibleSql } from './issue-security';
+import { issueIdOf, normalizeIssueKey } from './issue-ref';
 
 const NOT_FOUND = { errorMessages: ['Issue does not exist or you do not have permission to see it.'] };
 /** /issue/<segment> values that are not issue references. */
@@ -24,7 +25,8 @@ export function targetsOfPath(path: string): Target[] {
     try { ref = decodeURIComponent(issue); } catch { /* keep raw */ }
     if (!RESERVED.has(ref)) out.push({ kind: 'issue', ref });
   }
-  const id = (re: RegExp) => { const m = re.exec(path)?.[1]; return m && /^\d{1,9}$/.test(m) ? Number(m) : null; };
+  // Same id rule as the handlers (issueIdOf): zero-padded and 10-digit ids resolve to the same row a route would.
+  const id = (re: RegExp) => { const m = re.exec(path)?.[1]; return m ? issueIdOf(m) : null; };
   const att = id(/\/attachment\/(\d+)/); if (att) out.push({ kind: 'attachment', id: att });
   const wl = id(/\/worklog\/(\d+)/); if (wl) out.push({ kind: 'worklog', id: wl });
   const ap = id(/\/approval\/(\d+)/); if (ap) out.push({ kind: 'approval', id: ap });
@@ -36,9 +38,10 @@ async function hidden(userId: number, t: Target): Promise<boolean> {
   const vis = issueVisibleSql(userId, 'i');
   let rows: Array<{ ok: boolean }>;
   if (t.kind === 'issue') {
-    const num = /^\d{1,9}$/.test(t.ref) ? Number(t.ref) : null;
+    const num = issueIdOf(t.ref);
+    // Issue keys are stored upper-case, so match the reference the way the handlers do (case-insensitively).
     // Only an existing issue can be hidden; unknown keys fall through to the route's own 404.
-    rows = (await db.execute(sql`SELECT (${vis}) AS ok FROM issues i WHERE ${num !== null ? sql`i.id = ${num}` : sql`i.issue_key = ${t.ref}`} LIMIT 1`)) as any;
+    rows = (await db.execute(sql`SELECT (${vis}) AS ok FROM issues i WHERE ${num !== null ? sql`i.id = ${num}` : sql`i.issue_key = ${normalizeIssueKey(t.ref)}`} LIMIT 1`)) as any;
   } else if (t.kind === 'attachment') {
     rows = (await db.execute(sql`SELECT (${vis}) AS ok FROM attachments a JOIN issues i ON i.id = a.issue_id WHERE a.id = ${t.id} LIMIT 1`)) as any;
   } else if (t.kind === 'approval') {

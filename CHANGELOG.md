@@ -4,6 +4,15 @@ All notable changes to Veqsio (community edition). The format follows [Keep a Ch
 version numbers follow [Semantic Versioning](https://semver.org/). Every `## [x.y.z]` section is published as the notes of the GitHub
 release `vx.y.z` (see `scripts/release.sh`). The enterprise edition (`veqsio-ee`) uses the same version numbers.
 
+## [1.8.1] - 2026-12-30
+
+[security]
+min-from: 1.8.0
+
+### Security
+
+- Fixed an authorization bypass in the issue security guard. The guard parsed identifiers by its own rules (at most 9 digits, issue keys compared case-sensitively) while the handlers resolved up to 10-digit zero-padded ids and upper-case keys. When the two disagreed the guard found no issue and skipped the security-level check, so a signed-in user excluded from an issue's level could reach it through its attachment, worklog, approval or issue-link routes. The guard now uses the same identifier rule as the handlers (shared `issueIdOf` helper) and resolves issue keys case-insensitively. Reported by Ugur Celik (@ucsurf).
+
 ## [1.8.0] - 2026-12-29
 
 ### Added

@@ -4,16 +4,18 @@ import { db } from '../db';
 import * as schema from '@veqsio/db';
 import { eq } from 'drizzle-orm';
 import { evaluateGlobal, evaluateProject, evaluateIssueAccess, entryGrantsSql } from '../permissions/evaluate';
+import { issueIdOf, normalizeIssueKey } from '../security/issue-ref';
 
 /* ------------------------------------------------------------------ */
 /*  Helpers to resolve project context from URL parameters             */
 /* ------------------------------------------------------------------ */
 
 export async function issueRefOf(idOrKey: string): Promise<{ id: number; projectId: number } | null> {
-  const num = Number(idOrKey);
-  const where = /^\d+$/.test(idOrKey) && Number.isSafeInteger(num) && num < 2147483647
+  // Shared with the request guard (security/issue-ref) so the two can never disagree about what an identifier means.
+  const num = issueIdOf(idOrKey);
+  const where = num !== null
     ? eq(schema.issues.id, num)
-    : eq(schema.issues.issueKey, idOrKey);
+    : eq(schema.issues.issueKey, normalizeIssueKey(idOrKey));
   const rows = await db.select({ id: schema.issues.id, projectId: schema.issues.projectId }).from(schema.issues).where(where).limit(1);
   return rows[0] ?? null;
 }
@@ -22,10 +24,7 @@ export async function projectIdOfIssue(idOrKey: string): Promise<number | null> 
   return (await issueRefOf(idOrKey))?.projectId ?? null;
 }
 
-const asId = (v: string | undefined): number | null => {
-  if (!v || !/^\d{1,9}$/.test(v)) return null;
-  return Number(v);
-};
+const asId = (v: string | undefined): number | null => (v ? issueIdOf(v) : null);
 
 /**
  * Which project does this request act on? Looks at the URL only (never the body):
