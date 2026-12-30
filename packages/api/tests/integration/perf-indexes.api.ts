@@ -21,6 +21,8 @@ describe('performance indexes', () => {
     await sql.begin(async (tx) => {
       await tx`set local enable_seqscan = off`;
       await tx`set local enable_bitmapscan = off`;
+      // on a nearly empty table reading any index and sorting one row costs the same: only an index that gives the order may win
+      await tx`set local enable_sort = off`;
       const plan = await tx`explain select id from issues where project_id = 1 order by created_at desc, id desc limit 50`;
       const text = plan.map((p) => Object.values(p)[0]).join('\n');
       expect(text).toContain('issues_project_created_idx');
